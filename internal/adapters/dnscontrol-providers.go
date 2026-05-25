@@ -27,8 +27,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/StackExchange/dnscontrol/v4/models"
-	dnscontrol "github.com/StackExchange/dnscontrol/v4/pkg/providers"
+	"github.com/DNSControl/dnscontrol/v4/models"
+	dnscontrol "github.com/DNSControl/dnscontrol/v4/pkg/providers"
 	"github.com/miekg/dns"
 
 	"git.happydns.org/happyDomain/model"
@@ -193,7 +193,7 @@ func (p *DNSControlAdapterNSProvider) GetZoneRecords(domain string) (ret []happy
 	// the BIND provider read and write <directory>/.zone for every zone.
 	dc := NewDNSControlDomainConfigName(domain)
 
-	records, err = p.DNSServiceProvider.GetZoneRecords(dc.Name, dc.Metadata)
+	records, err = p.DNSServiceProvider.GetZoneRecords(dc)
 	if err != nil {
 		return
 	}
@@ -236,7 +236,7 @@ func (p *DNSControlAdapterNSProvider) GetZoneCorrections(domain string, rrs []ha
 
 	// Retrieve current zone
 	var records models.Records
-	records, err = p.DNSServiceProvider.GetZoneRecords(dc.Name, dc.Metadata)
+	records, err = p.DNSServiceProvider.GetZoneRecords(dc)
 	if err != nil {
 		return nil, nbCorrections, err
 	}

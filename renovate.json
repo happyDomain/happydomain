@@ -22,7 +22,7 @@
     },
     {
       "matchPackageNames": [
-        "github.com/StackExchange/dnscontrol/v[[:digit:]]"
+        "github.com/DNSControl/dnscontrol/v[[:digit:]]"
       ],
       "enabled": false
     }

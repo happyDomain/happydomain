@@ -25,7 +25,7 @@ import (
 	"net"
 	"testing"
 
-	"github.com/StackExchange/dnscontrol/v4/models"
+	"github.com/DNSControl/dnscontrol/v4/models"
 	"github.com/miekg/dns"
 
 	adapter "git.happydns.org/happyDomain/internal/adapters"

@@ -25,7 +25,7 @@ import (
 	spaceship "github.com/libdns/spaceship"
 
 	"git.happydns.org/happyDomain/internal/adapters"
-	providerReg "git.happydns.org/happyDomain/internal/providerregistry"
+	providerReg "git.happydns.org/happyDomain/internal/provider"
 	"git.happydns.org/happyDomain/model"
 )
 
