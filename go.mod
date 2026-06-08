@@ -17,6 +17,7 @@ require (
 	github.com/gorilla/securecookie v1.1.2
 	github.com/gorilla/sessions v1.4.0
 	github.com/lib/pq v1.12.3
+	github.com/libdns/dreamhost v0.2.0
 	github.com/libdns/godaddy v1.1.0
 	github.com/libdns/ionos v1.2.0
 	github.com/libdns/libdns v1.1.1
@@ -37,6 +38,7 @@ require (
 )
 
 require (
+	github.com/adamantal/go-dreamhost v0.1.1 // indirect
 	github.com/aws/aws-sdk-go-v2/internal/v4a v1.4.24 // indirect
 	github.com/exoscale/egoscale/v3 v3.1.35 // indirect
 	github.com/fsnotify/fsnotify v1.10.1 // indirect
@@ -47,6 +49,8 @@ require (
 	github.com/spf13/pflag v1.0.10 // indirect
 	github.com/spf13/viper v1.21.0 // indirect
 	github.com/subosito/gotenv v1.6.0 // indirect
+	go.uber.org/multierr v1.11.0 // indirect
+	go.uber.org/zap v1.27.1 // indirect
 	go.yaml.in/yaml/v2 v2.4.3 // indirect
 )
 
