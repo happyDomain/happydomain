@@ -22,6 +22,7 @@
 package backup_test
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -81,7 +82,7 @@ func TestBackupCopiesStoredSecretsVerbatim(t *testing.T) {
 			secretProviderMessage(user.Id, 2, `{"host":"h","apikey":"hds:1:AQ:c2VhbGVk"}`),
 		},
 	}
-	if err := uc.Restore(context.Background(), in); err != nil {
+	if err := restoreDump(t, uc, context.Background(), in); err != nil {
 		t.Fatalf("Restore: %v", err)
 	}
 
@@ -122,7 +123,7 @@ func TestRestoreSealsClearAndKeepsSealed(t *testing.T) {
 			secretProviderMessage(owner, 2, `{"host":"h","apikey":"hds:1:AQ:c2VhbGVk"}`),
 		},
 	}
-	if err := uc.Restore(context.Background(), in); err != nil {
+	if err := restoreDump(t, uc, context.Background(), in); err != nil {
 		t.Fatalf("Restore: %v", err)
 	}
 
@@ -154,7 +155,7 @@ func TestRestoreRefusesRedactedSecrets(t *testing.T) {
 			secretProviderMessage(happydns.Identifier{0xaa}, 1, `{"host":"h","apikey":"`+happydns.RedactedSecret+`"}`),
 		},
 	}
-	if err := uc.Restore(context.Background(), in); err == nil {
+	if err := restoreDump(t, uc, context.Background(), in); err == nil {
 		t.Error("Restore of a redacted secret succeeded, want an error")
 	}
 	if _, err := db.GetProvider(happydns.Identifier{1}); err == nil {
@@ -176,7 +177,7 @@ func TestBackupUserRedactsSecretType(t *testing.T) {
 			secretProviderMessage(user.Id, 2, `{"host":"h","apikey":"hds:1:AQ:c2VhbGVk"}`),
 		},
 	}
-	if err := uc.Restore(context.Background(), in); err != nil {
+	if err := restoreDump(t, uc, context.Background(), in); err != nil {
 		t.Fatalf("Restore: %v", err)
 	}
 
@@ -250,7 +251,7 @@ func TestBackupRestoreSafes(t *testing.T) {
 		t.Fatal(err)
 	}
 	dstSecrets, _ := secret.NewManager(secret.Config{Policy: secret.PolicyInstance, InstanceKey: key, Safes: dst})
-	if err := backup.NewUsecase(dst, dstSecrets).Restore(context.Background(), &restored); err != nil {
+	if err := restoreDump(t, backup.NewUsecase(dst, dstSecrets), context.Background(), &restored); err != nil {
 		t.Fatalf("Restore: %v", err)
 	}
 
@@ -271,7 +272,7 @@ func TestBackupRestoreSafes(t *testing.T) {
 
 	// Restored again, as onto the instance it came from: the safe is updated
 	// in place and still opens what it sealed.
-	if err := backup.NewUsecase(dst, dstSecrets).Restore(context.Background(), &restored); err != nil {
+	if err := restoreDump(t, backup.NewUsecase(dst, dstSecrets), context.Background(), &restored); err != nil {
 		t.Fatalf("second Restore: %v", err)
 	}
 	if s, err := dst.GetSafeByOwner(owner, secret.KindInstance); err != nil || !s.Id.Equals(dump.Safes[0].Id) {
@@ -349,7 +350,7 @@ func TestRestoreRefusesSafesOfAnotherKeyset(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			if err := backup.NewUsecase(dst, dstSecrets).Restore(context.Background(), &dump); err == nil {
+			if err := restoreDump(t, backup.NewUsecase(dst, dstSecrets), context.Background(), &dump); err == nil {
 				t.Error("Restore succeeded, want the safe refused")
 			}
 			if _, err := dst.GetSafe(dump.Safes[0].Id); !errors.Is(err, happydns.ErrSafeNotFound) {
@@ -375,7 +376,7 @@ func TestRestoreHonoursContext(t *testing.T) {
 			secretProviderMessage(happydns.Identifier{0xaa}, 1, `{"host":"h","apikey":"legacy"}`),
 		},
 	}
-	if err := uc.Restore(ctx, in); !errors.Is(err, context.Canceled) {
+	if err := restoreDump(t, uc, ctx, in); !errors.Is(err, context.Canceled) {
 		t.Errorf("Restore: got %v, want context.Canceled", err)
 	}
 	if _, err := db.GetProvider(happydns.Identifier{1}); err == nil {
@@ -425,7 +426,7 @@ func TestBackupRestoreDefaultKeystores(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := backup.NewUsecase(dst, plaintextSecrets(t)).Restore(context.Background(), &restored); err != nil {
+	if err := restoreDump(t, backup.NewUsecase(dst, plaintextSecrets(t)), context.Background(), &restored); err != nil {
 		t.Fatalf("Restore: %v", err)
 	}
 
@@ -443,7 +444,94 @@ func TestBackupRestoreDefaultKeystores(t *testing.T) {
 
 	// A record naming no valid owner is reported, not applied.
 	bad := happydns.Backup{DefaultKeystores: map[string]string{"not-an-id": "instance"}}
-	if err := backup.NewUsecase(dst, plaintextSecrets(t)).Restore(context.Background(), &bad); err == nil {
+	if err := restoreDump(t, backup.NewUsecase(dst, plaintextSecrets(t)), context.Background(), &bad); err == nil {
 		t.Error("Restore accepted a default keystore of an invalid owner")
+	}
+}
+
+// legacyOrderBackup lays its fields out in the order of the happydns.Backup
+// struct before streaming backups, as json.Marshal wrote them then: the
+// providers come before the safes and the default keystores.
+type legacyOrderBackup struct {
+	Version          int
+	Providers        []*happydns.ProviderMessage
+	Safes            []*happydns.Safe
+	DefaultKeystores map[string]string `json:",omitempty"`
+}
+
+// A backup taken by a previous release lists the providers before the safes:
+// a clear value sealed on restore must still land in the owner's restored
+// safe, not in a new one created because that safe was not back yet.
+func TestRestoreLegacyOrderSafesBeforeProviders(t *testing.T) {
+	ctx := context.Background()
+	src, err := inmemory.Instantiate()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	h, _ := secret.GenerateInstanceKeyset()
+	key, _ := secret.NewInstanceKey(h)
+	srcSecrets, _ := secret.NewManager(secret.Config{Policy: secret.PolicyInstance, InstanceKey: key, Safes: src})
+
+	owner := happydns.Identifier{0xaa}
+	if err := src.CreateOrUpdateUser(&happydns.User{Id: owner, Email: "owner@example.com"}); err != nil {
+		t.Fatal(err)
+	}
+	p, err := providerUC.ParseProvider(secretProviderMessage(owner, 1, `{"host":"h","apikey":"precious"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := srcSecrets.SealObject(ctx, providerUC.SecretContext(p), p.Provider); err != nil {
+		t.Fatal(err)
+	}
+	if err := src.UpdateProvider(p); err != nil {
+		t.Fatal(err)
+	}
+
+	dump := dumpAll(t, backup.NewUsecase(src, srcSecrets))
+	if len(dump.Safes) != 1 {
+		t.Fatalf("backup safes = %+v, want the owner's safe", dump.Safes)
+	}
+
+	// The sealed provider, plus one still holding a clear value, as a
+	// backup taken before sealing existed would.
+	legacy := legacyOrderBackup{
+		Version:   dump.Version,
+		Providers: append(dump.Providers, secretProviderMessage(owner, 2, `{"host":"h","apikey":"clear"}`)),
+		Safes:     dump.Safes,
+	}
+	raw, err := json.Marshal(legacy)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	dst, err := inmemory.Instantiate()
+	if err != nil {
+		t.Fatal(err)
+	}
+	dstSecrets, _ := secret.NewManager(secret.Config{Policy: secret.PolicyInstance, InstanceKey: key, Safes: dst})
+	if err := backup.NewUsecase(dst, dstSecrets).RestoreReader(ctx, bytes.NewReader(raw)); err != nil {
+		t.Fatalf("Restore: %v", err)
+	}
+
+	if got := dumpAll(t, backup.NewUsecase(dst, dstSecrets)).Safes; len(got) != 1 || !got[0].Id.Equals(dump.Safes[0].Id) {
+		t.Fatalf("restored safes = %+v, want only the owner's safe %s", got, dump.Safes[0].Id.String())
+	}
+
+	for id, want := range map[byte]string{1: "precious", 2: "clear"} {
+		msg, err := dst.GetProvider(happydns.Identifier{id})
+		if err != nil {
+			t.Fatalf("GetProvider(%d): %v", id, err)
+		}
+		back, err := providerUC.ParseProvider(msg)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := dstSecrets.OpenObject(ctx, providerUC.SecretContext(back), back.Provider); err != nil {
+			t.Fatalf("provider %d does not open: %v", id, err)
+		}
+		if got := back.Provider.(*BackupSecretProvider).ApiKey.Reveal(); got != want {
+			t.Errorf("provider %d key = %q, want %q", id, got, want)
+		}
 	}
 }

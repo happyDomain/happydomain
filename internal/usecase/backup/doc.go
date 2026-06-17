@@ -22,6 +22,6 @@
 // Package backup implements the admin-level use case for exporting and
 // restoring the full happyDomain database. It walks every owned resource
 // (users, auth users, domains, zones, providers, sessions, checker plans
-// and discovery state) and produces a happydns.Backup payload suitable for
-// later restoration via the same package.
+// and discovery state) and streams it as a JSON document shaped like
+// happydns.Backup, which RestoreReader can later decode and apply.
 package backup

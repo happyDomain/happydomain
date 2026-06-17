@@ -209,8 +209,8 @@ func redactProviderMessage(pm *happydns.ProviderMessage) (*happydns.ProviderMess
 // streamUserScoped writes the Users, Domains, DomainsLogs, Zones, Providers
 // and Sessions fields of the users yielded by each. stripSessionID and
 // redactProviders are for an export leaving happyDomain, which must not carry
-// anything that still opens a door. WriteBackup keeps both, as Restore has to
-// put working sessions and providers back.
+// anything that still opens a door. WriteBackup keeps both, as RestoreReader
+// has to put working sessions and providers back.
 func (u *Usecase) streamUserScoped(s *jsonStreamer, addErr func(string), stripSessionID, redactProviders bool, each userSeq) {
 	// Users.
 	users := s.arrayField("Users")
@@ -325,7 +325,7 @@ func (u *Usecase) streamUserScoped(s *jsonStreamer, addErr func(string), stripSe
 	sessions.end()
 }
 
-// WriteBackup streams a complete backup as JSON to w, for Restore.
+// WriteBackup streams a complete backup as JSON to w, for RestoreReader.
 // Per-record errors go into the trailing "Errors" field: the returned error
 // only reports a broken stream, once the HTTP status is already sent.
 func (u *Usecase) WriteBackup(w io.Writer) error {
@@ -341,6 +341,20 @@ func (u *Usecase) WriteBackup(w io.Writer) error {
 	// UserAuth.
 	uai, err := u.store.ListAllAuthUsers()
 	streamIteratorField(s, "UsersAuth", "AuthUsers", uai, err, addErr, nil)
+
+	// Safes first, as RestoreReader applies fields in document order: the
+	// sealed values of the providers only open with them, and with
+	// the instance keyset, which is not part of the backup.
+	safeIter, err := u.store.ListAllSafes()
+	streamIteratorField(s, "Safes", "Safes", safeIter, err, addErr, nil)
+
+	// The keystore each owner chose for new secrets.
+	if defaults, err := u.store.ListDefaultKeystores(); err != nil {
+		addErr(fmt.Sprintf("unable to retrieve default keystores: %s", err.Error()))
+	} else if len(defaults) > 0 {
+		s.beginField("DefaultKeystores")
+		s.marshal(defaults)
+	}
 
 	// User-scoped tables, one user at a time.
 	u.streamUserScoped(s, addErr, false, false, func(fn func(*happydns.User)) {
@@ -367,19 +381,6 @@ func (u *Usecase) WriteBackup(w io.Writer) error {
 
 	recIter, err := u.store.ListAllRecords()
 	streamIteratorField(s, "NotificationRecords", "NotificationRecords", recIter, err, addErr, nil)
-
-	// Safes: the sealed values of the providers only open with them, and with
-	// the instance keyset, which is not part of the backup.
-	safeIter, err := u.store.ListAllSafes()
-	streamIteratorField(s, "Safes", "Safes", safeIter, err, addErr, nil)
-
-	// The keystore each owner chose for new secrets.
-	if defaults, err := u.store.ListDefaultKeystores(); err != nil {
-		addErr(fmt.Sprintf("unable to retrieve default keystores: %s", err.Error()))
-	} else if len(defaults) > 0 {
-		s.beginField("DefaultKeystores")
-		s.marshal(defaults)
-	}
 
 	// Global, unbounded tables: streamed one record at a time.
 	cfgIter, err := u.store.ListAllCheckerConfigurations()
@@ -525,33 +526,108 @@ func (u *Usecase) WriteBackupUser(w io.Writer, user *happydns.User) error {
 	return s.w.Flush()
 }
 
-func (u *Usecase) Restore(ctx context.Context, backup *happydns.Backup) error {
-	if current := u.store.SchemaVersion(); backup.Version != 0 && backup.Version != current {
-		return fmt.Errorf("backup schema version %d does not match current database schema version %d", backup.Version, current)
+// The restore* helpers apply a single decoded record when it needs more than
+// one store call (parsing, sealing secrets, nil guards); RestoreReader hands
+// the other records straight to the store.
+
+func (u *Usecase) restoreProvider(ctx context.Context, provider *happydns.ProviderMessage) error {
+	p, err := providerUC.ParseProvider(provider)
+	if err != nil {
+		return err
 	}
+
+	// Sealed values are restored as they are; clear ones, from a backup
+	// taken before sealing existed, are sealed under the current policy.
+	if err := u.secrets.SealObjectInto(ctx, providerUC.SecretContext(p), p.Provider, secret.Destination{}.UnderPolicy()); err != nil {
+		return fmt.Errorf("provider %s: %w", p.Id.String(), err)
+	}
+
+	return u.store.UpdateProvider(p)
+}
+
+// restoreDomainLogs applies every log of a single domain. Only the domain id is
+// needed to key the logs, so the full Domain need not be reconstructed.
+func (u *Usecase) restoreDomainLogs(domainID string, logs []*happydns.DomainLog) error {
+	id, err := happydns.NewIdentifierFromString(domainID)
+	if err != nil {
+		return fmt.Errorf("invalid domain id %q in DomainsLogs: %w", domainID, err)
+	}
+	d := &happydns.Domain{Id: id}
 
 	var errs error
-
-	// UserAuth
-	for _, ua := range backup.UsersAuth {
-		errs = errors.Join(errs, u.store.UpdateAuthUser(ua))
+	for _, l := range logs {
+		errs = errors.Join(errs, u.store.UpdateDomainLog(d, l))
 	}
+	return errs
+}
 
-	// Users
-	for _, user := range backup.Users {
-		if err := u.store.CreateOrUpdateUser(user); err != nil {
-			errs = errors.Join(errs, err)
-		}
+func (u *Usecase) restoreDomainWatch(w *happydns.DomainWatch) error {
+	if w == nil {
+		return nil
 	}
+	return u.store.RestoreDomainWatch(w)
+}
 
-	// Safes, before the providers: sealing a clear value restored below
-	// must find the owner's safe rather than create another one.
-	for _, safe := range backup.Safes {
-		errs = errors.Join(errs, u.restoreSafe(ctx, safe))
+func (u *Usecase) restoreZoneTemplate(t *happydns.ZoneTemplateMessage) error {
+	if t == nil {
+		return nil
 	}
+	return u.store.RestoreZoneTemplate(t)
+}
 
-	// The keystore each owner chose, once their safes are back.
-	for owner, ref := range backup.DefaultKeystores {
+func (u *Usecase) restoreZone(zmsg *happydns.ZoneMessage) error {
+	zone, err := zoneUC.ParseZone(zmsg)
+	if err != nil {
+		return err
+	}
+	return u.store.UpdateZone(zone)
+}
+
+func (u *Usecase) restoreCheckerConfiguration(ctx context.Context, cfg *happydns.CheckerOptionsPositional) error {
+	if cfg == nil {
+		return nil
+	}
+	// After the safes: secret options in clear are sealed.
+	opts, err := checkerUC.RestoreOptions(ctx, u.secrets, cfg.CheckName, cfg.UserId, cfg.DomainId, cfg.ServiceId, cfg.Options)
+	if err != nil {
+		return fmt.Errorf("options of %s: %w", cfg.CheckName, err)
+	}
+	return u.store.UpdateCheckerConfiguration(cfg.CheckName, cfg.UserId, cfg.DomainId, cfg.ServiceId, opts)
+}
+
+func (u *Usecase) restoreChannel(ch *happydns.NotificationChannel) error {
+	if ch == nil {
+		return nil
+	}
+	return u.store.RestoreChannel(ch)
+}
+
+func (u *Usecase) restorePreference(pref *happydns.NotificationPreference) error {
+	if pref == nil {
+		return nil
+	}
+	return u.store.RestorePreference(pref)
+}
+
+func (u *Usecase) restoreState(state *happydns.NotificationState) error {
+	if state == nil {
+		return nil
+	}
+	return u.store.PutState(state)
+}
+
+func (u *Usecase) restoreNotificationRecord(rec *happydns.NotificationRecord) error {
+	if rec == nil {
+		return nil
+	}
+	return u.store.RestoreRecord(rec)
+}
+
+// restoreDefaultKeystores applies the keystore each owner chose, once their
+// safes are back.
+func (u *Usecase) restoreDefaultKeystores(defaults map[string]string) error {
+	var errs error
+	for owner, ref := range defaults {
 		id, err := happydns.NewIdentifierFromString(owner)
 		if err != nil {
 			errs = errors.Join(errs, fmt.Errorf("default keystore of %q: %w", owner, err))
@@ -559,151 +635,154 @@ func (u *Usecase) Restore(ctx context.Context, backup *happydns.Backup) error {
 		}
 		errs = errors.Join(errs, u.store.PutDefaultKeystore(id, ref))
 	}
+	return errs
+}
 
-	// Providers
-	for _, provider := range backup.Providers {
-		p, err := providerUC.ParseProvider(provider)
-		if err != nil {
-			errs = errors.Join(errs, err)
-			continue
-		}
-
-		// Sealed values are restored as they are; clear ones, from a backup
-		// taken before sealing existed, are sealed under the current policy.
-		if err := u.secrets.SealObjectInto(ctx, providerUC.SecretContext(p), p.Provider, secret.Destination{}.UnderPolicy()); err != nil {
-			errs = errors.Join(errs, fmt.Errorf("provider %s: %w", p.Id.String(), err))
-			continue
-		}
-
-		errs = errors.Join(errs, u.store.UpdateProvider(p))
+func (u *Usecase) restoreSnapshot(snap *happydns.ObservationSnapshot) error {
+	if err := u.store.RestoreSnapshot(snap); err != nil {
+		return err
 	}
 
-	// Domains
-	for _, domain := range backup.Domains {
-		if err := u.store.UpdateDomain(domain); err != nil {
-			errs = errors.Join(errs, err)
-		} else {
-			// Domain logs
-			for _, l := range backup.DomainsLogs[domain.Id.String()] {
-				errs = errors.Join(errs, u.store.UpdateDomainLog(domain, l))
+	var errs error
+	for key := range snap.Data {
+		existing, _ := u.store.GetCachedObservation(snap.Target, key)
+		if existing == nil || snap.CollectedAt.After(existing.CollectedAt) {
+			if err := u.store.PutCachedObservation(snap.Target, key, &happydns.ObservationCacheEntry{
+				SnapshotID:  snap.Id,
+				CollectedAt: snap.CollectedAt,
+			}); err != nil {
+				errs = errors.Join(errs, err)
 			}
 		}
 	}
+	return errs
+}
 
-	// Zones
-	for _, zmsg := range backup.Zones {
-		zone, err := zoneUC.ParseZone(zmsg)
+// RestoreReader applies a backup from r one record at a time, so that a large
+// dump cannot exhaust memory on small hosts.
+//
+// Records are applied in document order, which carries the dependencies between
+// record types (see happydns.Backup). Older backups list the providers before
+// the safes: those are held back to the end, so their clear values get sealed
+// into the restored safes rather than new ones. Store errors are joined; a
+// malformed document stops the restore and returns the json error, joined to
+// the store errors met before it, so callers can answer with a client error.
+// What came before the malformed part is already applied.
+func (u *Usecase) RestoreReader(ctx context.Context, r io.Reader) error {
+	dec := json.NewDecoder(r)
+
+	tok, err := dec.Token()
+	if err != nil {
+		return err
+	}
+	if d, ok := tok.(json.Delim); !ok || d != '{' {
+		return fmt.Errorf("invalid backup: expected a JSON object")
+	}
+
+	// errs collects the store errors; a decoding error stops the restore at
+	// once, as the decoder no longer knows where it stands in the document.
+	var errs error
+	fail := func(decErr error) error {
+		if errs == nil {
+			return decErr
+		}
+		return errors.Join(decErr, errs)
+	}
+
+	safesSeen := false
+	var heldProviders []*happydns.ProviderMessage
+	for dec.More() {
+		keyTok, err := dec.Token()
 		if err != nil {
-			errs = errors.Join(errs, err)
-		} else {
-			errs = errors.Join(errs, u.store.UpdateZone(zone))
+			return fail(err)
 		}
-	}
+		key, _ := keyTok.(string)
 
-	// Sessions
-	for _, session := range backup.Sessions {
-		errs = errors.Join(errs, u.store.UpdateSession(session))
-	}
-
-	for _, w := range backup.DomainWatches {
-		if w == nil {
-			continue
-		}
-		errs = errors.Join(errs, u.store.RestoreDomainWatch(w))
-	}
-
-	for _, t := range backup.ZoneTemplates {
-		if t == nil {
-			continue
-		}
-		errs = errors.Join(errs, u.store.RestoreZoneTemplate(t))
-	}
-
-	// Notification channels, then the preferences pointing at them, under
-	// their own identifiers.
-	for _, ch := range backup.NotificationChannels {
-		if ch == nil {
-			continue
-		}
-		errs = errors.Join(errs, u.store.RestoreChannel(ch))
-	}
-	for _, pref := range backup.NotificationPreferences {
-		if pref == nil {
-			continue
-		}
-		errs = errors.Join(errs, u.store.RestorePreference(pref))
-	}
-	for _, state := range backup.NotificationStates {
-		if state == nil {
-			continue
-		}
-		errs = errors.Join(errs, u.store.PutState(state))
-	}
-	for _, rec := range backup.NotificationRecords {
-		if rec == nil {
-			continue
-		}
-		errs = errors.Join(errs, u.store.RestoreRecord(rec))
-	}
-
-	// Checker configurations.
-	for _, cfg := range backup.CheckerConfigurations {
-		if cfg == nil {
-			continue
-		}
-		// After the safes: secret options in clear are sealed.
-		opts, err := checkerUC.RestoreOptions(ctx, u.secrets, cfg.CheckName, cfg.UserId, cfg.DomainId, cfg.ServiceId, cfg.Options)
-		if err != nil {
-			errs = errors.Join(errs, fmt.Errorf("options of %s: %w", cfg.CheckName, err))
-			continue
-		}
-		errs = errors.Join(errs, u.store.UpdateCheckerConfiguration(cfg.CheckName, cfg.UserId, cfg.DomainId, cfg.ServiceId, opts))
-	}
-
-	// Check plans.
-	for _, plan := range backup.CheckPlans {
-		errs = errors.Join(errs, u.store.RestoreCheckPlan(plan))
-	}
-
-	// Check evaluations (reference plans, restored above).
-	for _, eval := range backup.CheckEvaluations {
-		errs = errors.Join(errs, u.store.RestoreEvaluation(eval))
-	}
-
-	// Executions.
-	for _, exec := range backup.Executions {
-		errs = errors.Join(errs, u.store.RestoreExecution(exec))
-	}
-
-	// Discovery entries. Restored after snapshots (referenced indirectly via
-	// target + producer, no FK), before observation refs which carry snapshot
-	// pointers that must resolve at lookup time.
-	for _, entry := range backup.DiscoveryEntries {
-		errs = errors.Join(errs, u.store.RestoreDiscoveryEntry(entry))
-	}
-
-	// Discovery observation refs.
-	for _, ref := range backup.DiscoveryObservationRefs {
-		errs = errors.Join(errs, u.store.RestoreDiscoveryObservationRef(ref))
-	}
-
-	// Observation snapshots (restored last; rebuild cache from snapshot data).
-	for _, snap := range backup.ObservationSnapshots {
-		if err := u.store.RestoreSnapshot(snap); err != nil {
-			errs = errors.Join(errs, err)
-			continue
-		}
-		for key := range snap.Data {
-			existing, _ := u.store.GetCachedObservation(snap.Target, key)
-			if existing == nil || snap.CollectedAt.After(existing.CollectedAt) {
-				if err := u.store.PutCachedObservation(snap.Target, key, &happydns.ObservationCacheEntry{
-					SnapshotID:  snap.Id,
-					CollectedAt: snap.CollectedAt,
-				}); err != nil {
-					errs = errors.Join(errs, err)
-				}
+		var decErr error
+		switch key {
+		case "Version":
+			var v int
+			if err := dec.Decode(&v); err != nil {
+				return fail(err)
 			}
+			if current := u.store.SchemaVersion(); v != 0 && v != current {
+				return fmt.Errorf("backup schema version %d does not match current database schema version %d", v, current)
+			}
+		case "UsersAuth":
+			decErr = decodeArray(dec, u.store.UpdateAuthUser, &errs)
+		case "Users":
+			decErr = decodeArray(dec, u.store.CreateOrUpdateUser, &errs)
+		case "Safes":
+			// Before the providers: sealing a clear value restored below
+			// must find the owner's safe rather than create another one.
+			safesSeen = true
+			decErr = decodeArray(dec, func(safe *happydns.Safe) error { return u.restoreSafe(ctx, safe) }, &errs)
+		case "DefaultKeystores":
+			var defaults map[string]string
+			if decErr = dec.Decode(&defaults); decErr == nil {
+				errs = errors.Join(errs, u.restoreDefaultKeystores(defaults))
+			}
+		case "Providers":
+			if !safesSeen {
+				// Former order: the safes, and the default keystores,
+				// may still follow.
+				decErr = decodeArray(dec, func(pm *happydns.ProviderMessage) error {
+					heldProviders = append(heldProviders, pm)
+					return nil
+				}, &errs)
+			} else {
+				decErr = decodeArray(dec, func(pm *happydns.ProviderMessage) error { return u.restoreProvider(ctx, pm) }, &errs)
+			}
+		case "Domains":
+			decErr = decodeArray(dec, u.store.UpdateDomain, &errs)
+		case "DomainsLogs":
+			decErr = u.decodeDomainsLogs(dec, &errs)
+		case "Zones":
+			decErr = decodeArray(dec, u.restoreZone, &errs)
+		case "Sessions":
+			decErr = decodeArray(dec, u.store.UpdateSession, &errs)
+		case "DomainWatches":
+			decErr = decodeArray(dec, u.restoreDomainWatch, &errs)
+		case "ZoneTemplates":
+			decErr = decodeArray(dec, u.restoreZoneTemplate, &errs)
+		case "NotificationChannels":
+			decErr = decodeArray(dec, u.restoreChannel, &errs)
+		case "NotificationPreferences":
+			decErr = decodeArray(dec, u.restorePreference, &errs)
+		case "NotificationStates":
+			decErr = decodeArray(dec, u.restoreState, &errs)
+		case "NotificationRecords":
+			decErr = decodeArray(dec, u.restoreNotificationRecord, &errs)
+		case "CheckerConfigurations":
+			decErr = decodeArray(dec, func(cfg *happydns.CheckerOptionsPositional) error { return u.restoreCheckerConfiguration(ctx, cfg) }, &errs)
+		case "CheckPlans":
+			decErr = decodeArray(dec, u.store.RestoreCheckPlan, &errs)
+		case "CheckEvaluations":
+			decErr = decodeArray(dec, u.store.RestoreEvaluation, &errs)
+		case "Executions":
+			decErr = decodeArray(dec, u.store.RestoreExecution, &errs)
+		case "DiscoveryEntries":
+			decErr = decodeArray(dec, u.store.RestoreDiscoveryEntry, &errs)
+		case "DiscoveryObservationRefs":
+			decErr = decodeArray(dec, u.store.RestoreDiscoveryObservationRef, &errs)
+		case "ObservationSnapshots":
+			decErr = decodeArray(dec, u.restoreSnapshot, &errs)
+		default:
+			// E.g. the export-only "Errors".
+			decErr = skipValue(dec)
 		}
+		if decErr != nil {
+			return fail(decErr)
+		}
+	}
+
+	// Consume the closing '}'.
+	if _, err := dec.Token(); err != nil {
+		return fail(err)
+	}
+
+	for _, pm := range heldProviders {
+		errs = errors.Join(errs, u.restoreProvider(ctx, pm))
 	}
 
 	return errs
@@ -727,4 +806,91 @@ func (u *Usecase) restoreSafe(ctx context.Context, safe *happydns.Safe) error {
 		return err
 	}
 	return u.store.UpdateSafe(safe)
+}
+
+// decodeArray applies a JSON array element by element. Apply errors are joined
+// into applyErrs and do not stop it; a decode error does, and is returned
+// unwrapped for callers to inspect its json type.
+func decodeArray[T any](dec *json.Decoder, apply func(T) error, applyErrs *error) error {
+	tok, err := dec.Token()
+	if err != nil {
+		return err
+	}
+	if tok == nil {
+		// JSON null in place of the array.
+		return nil
+	}
+	if d, ok := tok.(json.Delim); !ok || d != '[' {
+		return fmt.Errorf("invalid backup: expected a JSON array")
+	}
+
+	for dec.More() {
+		var item T
+		if err := dec.Decode(&item); err != nil {
+			return err
+		}
+		if err := apply(item); err != nil {
+			*applyErrs = errors.Join(*applyErrs, err)
+		}
+	}
+
+	// Consume the closing ']'.
+	_, err = dec.Token()
+	return err
+}
+
+// decodeDomainsLogs applies the DomainsLogs object one domain at a time: a
+// single domain's logs are bounded, so they can be decoded as one slice. Errors
+// are split as in decodeArray.
+func (u *Usecase) decodeDomainsLogs(dec *json.Decoder, applyErrs *error) error {
+	tok, err := dec.Token()
+	if err != nil {
+		return err
+	}
+	if tok == nil {
+		return nil
+	}
+	if d, ok := tok.(json.Delim); !ok || d != '{' {
+		return fmt.Errorf("invalid backup: DomainsLogs must be a JSON object")
+	}
+
+	for dec.More() {
+		keyTok, err := dec.Token()
+		if err != nil {
+			return err
+		}
+		domainID, _ := keyTok.(string)
+
+		var logs []*happydns.DomainLog
+		if err := dec.Decode(&logs); err != nil {
+			return err
+		}
+		*applyErrs = errors.Join(*applyErrs, u.restoreDomainLogs(domainID, logs))
+	}
+
+	// Consume the closing '}'.
+	_, err = dec.Token()
+	return err
+}
+
+// skipValue discards the next JSON value without buffering it.
+func skipValue(dec *json.Decoder) error {
+	depth := 0
+	for {
+		tok, err := dec.Token()
+		if err != nil {
+			return err
+		}
+		if d, ok := tok.(json.Delim); ok {
+			switch d {
+			case '[', '{':
+				depth++
+			case ']', '}':
+				depth--
+			}
+		}
+		if depth == 0 {
+			return nil
+		}
+	}
 }
