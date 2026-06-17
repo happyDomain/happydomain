@@ -157,11 +157,17 @@ export async function exportUserData(user: User): Promise<{ text: string; errors
         throw new Error(body.errmsg ?? "Export failed");
     }
     const text = await res.text();
-    if (res.status === 207) {
-        const parsed = JSON.parse(text) as { errors?: string[] };
-        return { text, errors: parsed.errors ?? [] };
+    // The export is streamed, so the status is always 200: partial failures are
+    // only reported in the document's trailing "Errors" field.
+    let errors: string[] = [];
+    try {
+        const parsed = JSON.parse(text) as { Errors?: string[] | null };
+        errors = parsed.Errors ?? [];
+    } catch {
+        // A stream broken mid-way leaves an invalid document.
+        errors = ["The export was interrupted and is incomplete."];
     }
-    return { text, errors: [] };
+    return { text, errors };
 }
 
 export async function isAuthUser(user: User): Promise<boolean> {

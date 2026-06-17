@@ -171,20 +171,19 @@ func (uc *UserController) ChangeUserSettings(c *gin.Context) {
 //	@Produce		json
 //	@Param			uid	path	string	true	"User identifier"
 //	@Security		securitydefinitions.basic
-//	@Success		200	{object}	happydns.Backup	"User data export (complete)"
-//	@Success		207	{object}	happydns.Backup	"Partial user data export; check the errors field"
+//	@Success		200	{object}	happydns.Backup	"User data export; partial failures are listed in the Errors field"
 //	@Failure		401	{object}	happydns.ErrorResponse	"Authentication failure"
 //	@Failure		403	{object}	happydns.ErrorResponse	"Not your account"
 //	@Router			/users/{uid}/export.json [get]
 func (uc *UserController) ExportUserData(c *gin.Context) {
 	user := c.MustGet("user").(*happydns.User)
-	backup := uc.backupUC.BackupUser(user)
+	// Streamed, so the 200 is already sent when an error occurs: it can only
+	// be logged.
 	c.Header("Content-Disposition", `attachment; filename="happydomain-export.json"`)
-	status := http.StatusOK
-	if len(backup.Errors) > 0 {
-		status = http.StatusMultiStatus
+	c.Header("Content-Type", "application/json; charset=utf-8")
+	if err := uc.backupUC.WriteBackupUser(c.Writer, user); err != nil {
+		log.Printf("%s: error while streaming user export: %s", c.ClientIP(), err.Error())
 	}
-	c.JSON(status, backup)
 }
 
 // DeleteMyUser deletes the current user's account.
