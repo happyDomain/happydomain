@@ -74,6 +74,7 @@
     });
 </script>
 
+<a href="#main-content" class="skip-link">{$t("common.skip-to-content")}</a>
 {#if $appConfig.msg_header}
     <div
         class={"text-center fw-semibold py-1 " +
@@ -90,7 +91,11 @@
 {/if}
 <Header sw_state={data.sw_state} />
 
-<main class="flex-fill d-flex flex-column justify-content-center bg-body">
+<main
+    id="main-content"
+    tabindex="-1"
+    class="flex-fill d-flex flex-column justify-content-center bg-body"
+>
     {@render children?.()}
 </main>
 
