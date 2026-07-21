@@ -22,7 +22,6 @@
 package providers // import "git.happydns.org/happyDomain/providers"
 
 import (
-	_ "github.com/DNSControl/dnscontrol/v4/providers/hetzner"
 	_ "github.com/DNSControl/dnscontrol/v4/providers/hetznerv2"
 
 	"git.happydns.org/happyDomain/internal/adapters"
@@ -31,14 +30,10 @@ import (
 )
 
 type HetznerAPI struct {
-	APIVersion string `json:"api_version,omitempty" happydomain:"label=API Version,choices=v2;v1,default=v2,required,description=API version to use (v2 recommended for Cloud DNS)"`
-	APIToken   string `json:"api_token,omitempty" happydomain:"label=API Token,placeholder=xxxxxxxxxx,required,secret,description=Hetzner API token from https://dns.hetzner.com/settings/api-token (v1) or Cloud Console (v2)"`
+	APIToken string `json:"api_token,omitempty" happydomain:"label=API Token,placeholder=xxxxxxxxxx,required,secret,description=Hetzner API token from the Cloud Console"`
 }
 
 func (s *HetznerAPI) DNSControlName() string {
-	if s.APIVersion == "v1" {
-		return "HETZNER"
-	}
 	return "HETZNER_V2"
 }
 
@@ -47,12 +42,6 @@ func (s *HetznerAPI) InstantiateProvider() (happydns.ProviderActuator, error) {
 }
 
 func (s *HetznerAPI) ToDNSControlConfig() (map[string]string, error) {
-	// v1 uses api_key, v2 uses api_token
-	if s.APIVersion == "v1" {
-		return map[string]string{
-			"api_key": s.APIToken,
-		}, nil
-	}
 	return map[string]string{
 		"api_token": s.APIToken,
 	}, nil

@@ -274,7 +274,7 @@ func (p *DNSControlAdapterNSProvider) CreateDomain(fqdn string) error {
 
 	dc := NewDNSControlDomainConfigName(fqdn)
 
-	return zc.EnsureZoneExists(dc.Name, dc.Metadata)
+	return zc.EnsureZoneExists(dc)
 }
 
 // ListZones retrieves a list of all zones (domains) managed by this provider.
