@@ -52,6 +52,7 @@
     import { servicesSpecs, servicesSpecsLoaded } from "$lib/stores/services";
     import { thisZone } from "$lib/stores/thiszone";
     import { t } from "$lib/translations";
+    import { trapFocus } from "$lib/utils/focustrap";
 
     interface Props {
         domain: Domain;
@@ -70,6 +71,30 @@
     function toggle(): void {
         isOpen = !isOpen;
     }
+
+    // Unlike its Modal, sveltestrap's Offcanvas neither moves focus into the
+    // panel nor keeps it there, nor returns it to the trigger on close.
+    const uid = $props.id();
+    const panelId = `offcanvas-${uid}`;
+
+    $effect(() => {
+        if (!isOpen) return;
+
+        const trigger = document.activeElement as HTMLElement | null;
+        let release: (() => void) | undefined;
+
+        // Wait for the panel to turn visible, focus() is a no-op until then.
+        const frame = requestAnimationFrame(() => {
+            const panel = document.getElementById(panelId);
+            if (panel) release = trapFocus(panel, panelId);
+        });
+
+        return () => {
+            cancelAnimationFrame(frame);
+            release?.();
+            if (trigger?.isConnected) trigger.focus();
+        };
+    });
 
     controls.Open = Open;
 
@@ -118,6 +143,7 @@
 </script>
 
 <Offcanvas
+    id={panelId}
     header={service._svctype && $servicesSpecsLoaded ? $servicesSpecs[service._svctype].name : ""}
     {isOpen}
     {toggle}

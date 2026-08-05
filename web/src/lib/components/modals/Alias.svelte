@@ -39,12 +39,13 @@
         Input,
         InputGroup,
         InputGroupText,
-        Modal,
         ModalBody,
         ModalFooter,
         ModalHeader,
         Spinner,
     } from "@sveltestrap/sveltestrap";
+
+    import Modal from "$lib/components/Modal.svelte";
 
     import { addZoneService } from "$lib/api/zone";
     import { ServiceCombined } from "$lib/model/service.svelte";

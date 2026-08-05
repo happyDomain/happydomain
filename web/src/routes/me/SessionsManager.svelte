@@ -31,13 +31,14 @@
         InputGroup,
         ListGroup,
         ListGroupItem,
-        Modal,
         ModalBody,
         ModalFooter,
         ModalHeader,
         Row,
         Spinner,
     } from "@sveltestrap/sveltestrap";
+
+    import Modal from "$lib/components/Modal.svelte";
 
     import {
         addSession,

@@ -34,7 +34,9 @@
 
     // @ts-ignore
     import { escape } from "html-escaper";
-    import { Modal, ModalBody } from "@sveltestrap/sveltestrap";
+    import { ModalBody } from "@sveltestrap/sveltestrap";
+
+    import Modal from "$lib/components/Modal.svelte";
 
     import DomainInput from "$lib/components/inputs/Domain.svelte";
     import ModalFooter from "$lib/components/modals/Footer.svelte";
