@@ -89,7 +89,7 @@
             "others": "More actions on {{domain}}"
         },
         "alert": {
-            "remove": "This action only removes {{domain}} from your happyDomain managed domains. All history and abstracted zones will be discarded. The domain {{domain}} remains fully intact at the provider. Are you sure you want to continue?",
+            "remove": "This action only removes {{domain}} from your HappyDomain managed domains. All history and abstracted zones will be discarded. The domain {{domain}} remains fully intact at the provider. Are you sure you want to continue?",
             "unable-retrieve": {
                 "description": "Unfortunately, we were unable to retrieve information for the domain {{domain}}:",
                 "title": "Unable to retrieve domain information"
@@ -123,7 +123,7 @@
             "confirm": "Confirm & Apply",
             "back": "Back"
         },
-        "attached-new": "New domain attached to happyDomain!",
+        "attached-new": "New domain attached to HappyDomain!",
         "commit-msg": "What's changed?",
         "create-new-key": "Create new {{id}} key",
         "discard": "Discard",
@@ -142,7 +142,7 @@
         "stop": "Stop managing this domain",
         "view": {
             "abstract": "Abstract zone",
-            "cancel-title": "Keep my domain in happyDomain",
+            "cancel-title": "Keep my domain in HappyDomain",
             "description": "Review the modifications that will be applied to {{domain}}",
             "live": "Live records",
             "monitoring": "Monitoring",
@@ -198,7 +198,7 @@
         "address": "Email address is required",
         "address-valid": "A valid email address is required",
         "domain-access": "An error occurs when trying to access domain's list.",
-        "domain-attach": "An error occurs when attaching the domain to happyDomain",
+        "domain-attach": "An error occurs when attaching the domain to HappyDomain",
         "domain-have": "It appears you don't have any domain name registered on this provider.",
         "domain-import": "An error occurs when trying to synchronize this domain:",
         "domain-list": "This provider doesn't permit to list existing domains. Use the above form to add one.",
@@ -222,7 +222,7 @@
             "content": "Invalid session, you have been logged out: {{err}}. Please login again."
         },
         "settings-change": "Unable to change your settings",
-        "account-no-auth": "You're using happyDomain without authentication. You cannot manage other account properties.",
+        "account-no-auth": "You're using HappyDomain without authentication. You cannot manage other account properties.",
         "domain-all-imported": "This account on {{provider}} doesn't have any more domain to import.",
         "too-high": "Number too high, max: {{max}}",
         "too-low": "Number too low, min: {{min}}",
@@ -296,12 +296,12 @@
         "welcome": {
             "beta": {
                 "intro": "It's beta software! 🏗️",
-                "part1": "happyDomain is functional but still very much a work in progress.  If something doesn't work, please",
+                "part1": "HappyDomain is functional but still very much a work in progress.  If something doesn't work, please",
                 "report": "tell us what's wrong",
                 "part2": ". We're highly responsive and each reported bug helps us improve the tool for everyone. Thanks in advance 🙏"
             },
-            "purpose": "{{happyDomain}} makes domain management simple and intuitive. Whether you have one domain or hundreds, our platform gives you a centralized way to manage them all.",
-            "use": "Use {{happyDomain}} as a replacement interface to your usual domain name provider. It'll still rely on your provider's infrastructure, via our simple interface.",
+            "purpose": "HappyDomain makes domain management simple and intuitive. Whether you have one domain or hundreds, our platform gives you a centralized way to manage them all.",
+            "use": "Use HappyDomain as a replacement interface to your usual domain name provider. It'll still rely on your provider's infrastructure, via our simple interface.",
             "unified": {
                 "title": "Unified Management",
                 "description": "Manage all your domains in one place, regardless of where they're registered."
@@ -328,15 +328,15 @@
         },
         "import": {
             "title": "Import Your Domains",
-            "intro": "Select the domains you want to manage with happyDomain.",
+            "intro": "Select the domains you want to manage with HappyDomain.",
             "imported": "Imported"
         },
         "explore": {
             "understood": "Understood!",
             "done": "You're all set!",
             "bravo": "{{count:eq; 1:Your domain is; default:Your domains are}} now properly configured and ready to use.",
-            "title": "Explore happyDomain Features",
-            "intro": "Now that your domain is set up, discover all the powerful features happyDomain has to offer:",
+            "title": "Explore HappyDomain Features",
+            "intro": "Now that your domain is set up, discover all the powerful features HappyDomain has to offer:",
             "history": {
                 "title": "Record History",
                 "description": "Track all changes made to your DNS records with version history and rollback options.",
@@ -358,8 +358,8 @@
             "soon": "soon"
         },
         "no-sale": {
-            "title": "You need to own a domain to use happyDomain.",
-            "description": "{{happyDomain}} does not sell domains yet. To start using our interface, you need to buy a domain from one of our supported providers.",
+            "title": "You need to own a domain to use HappyDomain.",
+            "description": "HappyDomain does not sell domains yet. To start using our interface, you need to buy a domain from one of our supported providers.",
             "buy-advice": "We'll provide some guidance in the near future on how to easily buy a domain name. So stay tuned and get in touch with us if you can help us build a comprehensive guide."
         }
     },
@@ -502,7 +502,7 @@
     },
     "upgrade": {
         "title": "An update is available!",
-        "content": "A new version of happyDomain is already available. To enable it, please click here to refresh the page."
+        "content": "A new version of HappyDomain is already available. To enable it, please click here to refresh the page."
     },
     "wait": {
         "asking-domains": "Asking provider for the existing domains...",
@@ -523,7 +523,7 @@
         "propagation": "Publishing your changes…"
     },
     "settings": {
-        "subtitle": "Tailor your happyDomain experience to your needs",
+        "subtitle": "Tailor your HappyDomain experience to your needs",
         "fieldhint": {
             "title": "Field hints",
             "description": "Choose how to display help text for form fields",
@@ -553,7 +553,7 @@
         },
         "sessions": "Sessions",
         "showrrtypes": "Show resource type associated with services (for users familiar with DNS)",
-        "success": "Continue to enjoy happyDomain.",
+        "success": "Continue to enjoy HappyDomain.",
         "success-change": "Your settings has been saved.",
         "title": "Settings",
         "applyconfirm": {
@@ -642,8 +642,8 @@
             "fill-form": "Fill in the form above to generate records.",
             "generating": "Generating…",
             "no-records": "No records generated.",
-            "cta-title": "Handle DNS complexity with happyDomain",
-            "cta-text": "happyDomain lets you manage all your DNS records through a visual interface — no zone file editing required.",
+            "cta-title": "Handle DNS complexity with HappyDomain",
+            "cta-text": "HappyDomain lets you manage all your DNS records through a visual interface — no zone file editing required.",
             "cta-button": "Create a free account"
         }
     },

@@ -126,7 +126,7 @@ func (uc *RecoverAccountUsecase) SendLink(user *happydns.UserAuth) error {
 
 	return uc.mailer.SendMail(
 		&mail.Address{Name: toName, Address: user.Email},
-		"Recover your happyDomain account",
+		"Recover your HappyDomain account",
 		fmt.Sprintf(`Hi %s,
 
 You've just ask on our platform to recover your account.

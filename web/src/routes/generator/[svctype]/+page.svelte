@@ -73,13 +73,13 @@
 
 <svelte:head>
     {#if svcSpec}
-        <title>{$t("generator.svctype.title", { name: svcSpec.name })} - happyDomain</title>
+        <title>{$t("generator.svctype.title", { name: svcSpec.name })} - HappyDomain</title>
         <meta
             name="description"
             content={$t("generator.svctype.description", { name: svcSpec.name })}
         />
     {:else}
-        <title>{$t("generator.svctype.page-title")} - happyDomain</title>
+        <title>{$t("generator.svctype.page-title")} - HappyDomain</title>
     {/if}
 </svelte:head>
 

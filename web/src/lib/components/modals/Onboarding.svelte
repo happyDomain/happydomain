@@ -164,7 +164,7 @@
                     </h3>
                     <Row class="align-items-center mb-2">
                         <label class="col-auto" for="locale-select">
-                            Choose happy<span class="fw-bold">Domain</span> language:
+                            Choose HappyDomain language:
                         </label>
                         <Col>
                             <LocaleSelect size="sm" />
