@@ -30,7 +30,7 @@
 <Container class="my-3">
     <Row>
         <Col xs="4" class="d-flex flex-column">
-            <img src="/img/cat-error.webp" alt="The error cat" class="rounded rounded-4" />
+            <img src="/img/error-illustration.webp" alt="A person and a cat sitting on a rock, looking at a city and a blank signpost" class="rounded rounded-4" />
         </Col>
         <Col xs="8" class="d-flex flex-column pt-2">
             <div class="d-none d-sm-block my-4"></div>

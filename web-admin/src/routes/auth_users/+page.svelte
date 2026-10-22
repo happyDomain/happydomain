@@ -87,7 +87,7 @@
     {:then authUsersR}
         {@const authUsers = authUsersR.data}
         <div class="table-responsive">
-            <Table hover bordered>
+            <Table hover striped>
                 <thead>
                     <tr>
                         <th>ID</th>

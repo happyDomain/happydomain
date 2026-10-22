@@ -112,7 +112,7 @@
             return (i.id && i.id.toLowerCase().indexOf(query) > -1) || (i.email && i.email.toLowerCase().indexOf(query) > -1);
         })}
         <div class="table-responsive">
-            <Table hover bordered>
+            <Table hover striped>
                 <thead>
                     <tr>
                         <th>ID</th>

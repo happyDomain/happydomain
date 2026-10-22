@@ -38,10 +38,10 @@
 </script>
 
 <tr
-    style="cursor: pointer"
+    style="cursor: pointer; vertical-align: middle"
     onclick={() => navigate("/domains/" + encodeURIComponent(domain.domain))}
 >
-    <td class="fw-semibold">{domain.domain}</td>
+    <td class="fw-semibold font-monospace">{domain.domain}</td>
     <td>{domain.group || ""}</td>
     <td>
         <ProviderLink id_provider={domain.id_provider} onclick={(e) => e.stopPropagation()} />

@@ -102,7 +102,7 @@
     {:then providersR}
         {@const providers = providersR.data || []}
         <div class="table-responsive">
-            <Table hover bordered>
+            <Table hover striped>
                 <thead>
                     <tr>
                         <th>ID</th>

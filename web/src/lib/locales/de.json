@@ -25,9 +25,12 @@
             "security-operations": "sicherheitsrelevanten Gründen",
             "receive-update": "Halten Sie mich über zukünftige große Verbesserungen auf dem Laufenden",
             "signup": "Registrieren!",
-            "success": "Registrierung erfolgreich durchgeführt!"
+            "success": "Registrierung erfolgreich durchgeführt!",
+            "title": "Erstellen Sie Ihr Konto"
         },
-        "see-again": "Schön, Sie wiederzusehen!"
+        "see-again": "Schön, Sie wiederzusehen!",
+        "login-call": "Melden Sie sich an, um Ihre Domains zu verwalten.",
+        "welcome": "Willkommen!"
     },
     "common": {
         "add": "Hinzufügen",
@@ -59,12 +62,9 @@
         "run": "Anfrage ausführen!",
         "survey": "Eine Bemerkung? Ein Kommentar? Zögern Sie nicht, uns zu schreiben!",
         "update": "Aktualisieren",
-        "welcome": {
-            "start": "Willkommen bei ",
-            "end": "!"
-        },
         "help": "Hilfe!",
-        "records": "{{count:eq; 0:kein {{type}} Eintrag; 1:{{type}} Eintrag; default:{{type}} Einträge}}"
+        "records": "{{count:eq; 0:kein {{type}} Eintrag; 1:{{type}} Eintrag; default:{{type}} Einträge}}",
+        "welcome": "Willkommen bei HappyDomain!"
     },
     "domains": {
         "kind": "Domain",
@@ -238,7 +238,8 @@
         "provider-features": "Unterstützte Anbieter",
         "signup": "Registrieren",
         "signin": "Anmelden",
-        "quick-menu": "Schnellzugriff"
+        "quick-menu": "Schnellzugriff",
+        "help": "Hilfe"
     },
     "onboarding": {
         "steps": {

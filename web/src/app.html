@@ -4,15 +4,28 @@
     <meta charset="utf-8" />
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width">
-    <link rel="icon" href="/favicon.ico" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="manifest" href="/manifest.json">
-    <meta name="theme-color" content="#1cb487"/>
-    <link rel="apple-touch-icon" sizes="192x192" href="/img/icons/apple-touch-icon.png">
+    <meta name="theme-color" content="#f4f5f5" media="(prefers-color-scheme: light)"/>
+    <meta name="theme-color" content="#1c1c1c" media="(prefers-color-scheme: dark)"/>
+    <link rel="apple-touch-icon" sizes="180x180" href="/img/icons/apple-touch-icon.png">
     <meta property="og:url" content="https://www.happydomain.org/">
     <meta property="og:type" content="website">
     <meta property="og:title" content="happyDomain">
     <meta property="og:description" content="Finally a simple interface for domain names.">
     <meta property="og:image" content="https://www.happydomain.org/img/og.webp">
+    <script>
+      // Follow the system colour scheme; Bootstrap reads data-bs-theme.
+      (function () {
+        var mq = window.matchMedia("(prefers-color-scheme: dark)");
+        function apply() {
+          document.documentElement.setAttribute("data-bs-theme", mq.matches ? "dark" : "light");
+        }
+        apply();
+        mq.addEventListener("change", apply);
+      })();
+    </script>
     %sveltekit.head%
   </head>
   <body>

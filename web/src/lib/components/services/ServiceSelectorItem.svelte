@@ -53,7 +53,7 @@
         </div>
     {/if}
     <div class="flex-fill">
-        <strong class="text-dark">{svc.name}</strong>
+        <strong class="text-body-emphasis">{svc.name}</strong>
         {#if reason}
             <small class="font-italic text-danger">{reason}</small>
         {:else}

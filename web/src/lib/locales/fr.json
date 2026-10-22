@@ -24,9 +24,12 @@
             "security-operations": "événements liés à la sécurité",
             "receive-update": "Tenez-moi informé des futures améliorations",
             "signup": "Je m'inscris !",
-            "success": "Votre compte a été créé avec succès !"
+            "success": "Votre compte a été créé avec succès !",
+            "title": "Créez votre compte"
         },
-        "see-again": "Ravi de vous revoir !"
+        "see-again": "Ravi de vous revoir !",
+        "login-call": "Connectez-vous pour gérer vos domaines.",
+        "welcome": "Bienvenue !"
     },
     "common": {
         "add": "Ajouter",
@@ -60,10 +63,7 @@
         "no-content": "Aucun contenu",
         "no-thing": "Aucun {{thing}}",
         "new-row": "Nouvelle ligne",
-        "welcome": {
-            "start": "Bienvenue sur ",
-            "end": " !"
-        }
+        "welcome": "Bienvenue sur HappyDomain !"
     },
     "domains": {
         "kind": "un domaine",
@@ -202,7 +202,28 @@
         "base64": "Chaîne base64 invalide.",
         "base64-illegal-char": "Charactère incorrect utilisé.",
         "base64-unfinished": "La chaîne est incomplète.",
-        "suggestion": "Voulez-vous dire: {{suggestion}}"
+        "suggestion": "Voulez-vous dire: {{suggestion}}",
+        "page": {
+            "back": "Page précédente",
+            "forbidden": {
+                "content": "Vous n'êtes pas autorisé à voir cette page. Peut-être êtes-vous connecté avec un autre compte ?",
+                "title": "Accès refusé"
+            },
+            "home": "Retour à l'accueil",
+            "message": "Message",
+            "not-found": {
+                "content": "La page que vous cherchez n'existe pas, ou a été déplacée.",
+                "title": "Page introuvable"
+            },
+            "route": "Route",
+            "status": "Statut",
+            "technical": "Détails techniques",
+            "time": "Heure",
+            "unexpected": {
+                "content": "HappyDomain a rencontré une erreur inattendue. Ce n'est pas de votre faute : signalez-la-nous, et nous la corrigerons.",
+                "title": "Quelque chose s'est mal passé"
+            }
+        }
     },
     "history": {
         "committed-on": "Enregistrée le",
@@ -234,7 +255,8 @@
         "signup": "S'inscrire",
         "signin": "S'identifier",
         "quick-menu": "Accès rapide",
-        "my-providers": "Les hébergeurs de mes domaines"
+        "my-providers": "Les hébergeurs de mes domaines",
+        "help": "Aide"
     },
     "onboarding": {
         "steps": {
@@ -487,7 +509,23 @@
         "field-description-more-info": "Plus d'information ici",
         "resolver-description": "Il s'agit du serveur à qui nous allons demander les informations.",
         "ttl": "Temps de cache restant",
-        "showDNSSEC": "Afficher les enregistrements DNSSEC dans la réponse (s'il y en a)"
+        "showDNSSEC": "Afficher les enregistrements DNSSEC dans la réponse (s'il y en a)",
+        "guide": {
+            "dnssec": {
+                "text": "Dans les paramètres personnalisés, affichez les enregistrements DNSSEC pour contrôler les signatures d'une zone.",
+                "title": "Inspectez DNSSEC"
+            },
+            "intro": "Demandez à un serveur DNS ce qu'il répond pour un domaine, exactement comme le recevrait n'importe quel visiteur sur Internet. Pratique pour contrôler une zone avant ou après une modification.",
+            "mail": {
+                "text": "Consultez les enregistrements MX et TXT (SPF, DKIM, DMARC) pour comprendre pourquoi des messages sont rejetés ou finissent en spam.",
+                "title": "Diagnostiquez vos e-mails"
+            },
+            "propagation": {
+                "text": "Après avoir publié une zone, interrogez plusieurs résolveurs pour voir s'ils servent déjà les nouveaux enregistrements ou gardent encore les anciens en cache.",
+                "title": "Vérifiez qu'un changement est en ligne"
+            },
+            "title": "À quoi sert le résolveur DNS ?"
+        }
     },
     "provider": {
         "all": "Tous les fournisseurs",

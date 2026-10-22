@@ -131,7 +131,7 @@
             sm={4}
             md={3}
             class="py-2 sticky-top d-flex flex-column justify-content-between"
-            style="background-color: #edf5f2; overflow-y: auto; max-height: 100vh; z-index: 0"
+            style="background-color: var(--bs-secondary-bg); overflow-y: auto; max-height: 100vh; z-index: 0"
         >
             {#if $domains_idx[selectedDomain]}
                 {@const isZonePage =

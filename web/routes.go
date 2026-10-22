@@ -126,6 +126,7 @@ func DeclareRoutes(cfg *happydns.Options, router *gin.RouterGroup, captchaVerifi
 	router.GET("/fonts/*path", immutable, serveFile)
 	router.GET("/img/*path", immutable, serveFile)
 	router.GET("/favicon.ico", immutable, serveFile)
+	router.GET("/favicon.svg", immutable, serveFile)
 	router.GET("/manifest.json", serveManifest)
 	router.GET("/robots.txt", serveFile)
 	router.GET("/service-worker.js", serveFile)

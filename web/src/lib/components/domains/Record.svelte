@@ -57,6 +57,6 @@
 
 <style>
     .record:hover {
-        background: #ccc;
+        background: var(--hd-bg-hover);
     }
 </style>

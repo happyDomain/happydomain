@@ -25,9 +25,12 @@
             "security-operations": "razones de seguridad",
             "receive-update": "Mantenme informado sobre futuras mejoras importantes",
             "signup": "¡Registrarse!",
-            "success": "¡Registro realizado con éxito!"
+            "success": "¡Registro realizado con éxito!",
+            "title": "Crea tu cuenta"
         },
-        "see-again": "¡Felices de verte de nuevo!"
+        "see-again": "¡Felices de verte de nuevo!",
+        "login-call": "Inicia sesión para gestionar tus dominios.",
+        "welcome": "¡Bienvenido!"
     },
     "common": {
         "add": "Añadir",
@@ -59,12 +62,9 @@
         "run": "¡Ejecutar la consulta!",
         "survey": "¿Una observación? ¿Un comentario para compartir? ¡No dudes en escribirnos!",
         "update": "Actualizar",
-        "welcome": {
-            "start": "¡Bienvenido a ",
-            "end": "!"
-        },
         "help": "¡Ayuda!",
-        "records": "{{count:eq; 0:ningún registro {{type}}; 1:registro {{type}}; default:registros {{type}}}}"
+        "records": "{{count:eq; 0:ningún registro {{type}}; 1:registro {{type}}; default:registros {{type}}}}",
+        "welcome": "¡Bienvenido a HappyDomain!"
     },
     "domains": {
         "kind": "dominio",
@@ -238,7 +238,8 @@
         "provider-features": "Proveedores compatibles",
         "signup": "Registrarse",
         "signin": "Iniciar sesión",
-        "quick-menu": "Acceso Rápido"
+        "quick-menu": "Acceso Rápido",
+        "help": "Ayuda"
     },
     "onboarding": {
         "steps": {

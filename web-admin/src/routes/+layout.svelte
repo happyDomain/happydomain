@@ -24,6 +24,10 @@
 <script lang="ts">
     import "../app.scss";
     import "bootstrap-icons/font/bootstrap-icons.css";
+    import "@fontsource-variable/lexend";
+    import "@fontsource-variable/roboto";
+    import "@fontsource-variable/jetbrains-mono";
+    import "@fontsource-variable/jetbrains-mono/wght-italic.css";
 
     import { goto } from "$app/navigation";
     import { page } from "$app/state";
@@ -39,7 +43,6 @@
         NavLink,
     } from "@sveltestrap/sveltestrap";
 
-    import Logo from "$lib/components/Logo.svelte";
     import Toaster from "$lib/components/Toaster.svelte";
     import { appConfig } from "$lib/stores/config";
     import { providers } from "$lib/stores/providers";
@@ -70,14 +73,14 @@
     style="z-index: 100"
     container="md"
     expand="md"
-    color="light"
 >
     <NavbarBrand
         href="/"
         style="padding: 0; margin: -.5rem 1rem -.5rem 0;"
         target="_self"
     >
-        <Logo />
+        <img src="/img/happyDomain-mark.svg" alt="HappyDomain" height="26" class="d-sm-none" />
+        <img src="/img/happyDomain.svg" alt="HappyDomain" height="25" class="d-none d-sm-inline" />
         <Badge color="danger" class="d-none d-sm-inline">ADMIN</Badge>
     </NavbarBrand>
     <NavbarToggler on:click={() => (isOpen = !isOpen)} />
@@ -105,7 +108,7 @@
     </Collapse>
 </Navbar>
 
-<main class="flex-fill d-flex flex-column justify-content-center bg-light">
+<main class="flex-fill d-flex flex-column justify-content-center bg-body">
     {@render children?.()}
 </main>
 

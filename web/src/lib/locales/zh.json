@@ -26,9 +26,12 @@
             "receive-update": "有重大更新时通知我",
             "signup": "马上注册",
             "success": "注册成功！",
-            "login-now": "现在可以用账号登录了。"
+            "login-now": "现在可以用账号登录了。",
+            "title": "创建您的账户"
         },
-        "see-again": "欢迎回家！"
+        "see-again": "欢迎回家！",
+        "login-call": "登录以管理您的域名。",
+        "welcome": "欢迎！"
     },
     "common": {
         "add": "新增",
@@ -63,12 +66,9 @@
         "survey": "有话说？尽管告诉我们！",
         "update": "更新",
         "update-what": "更新{{what}}",
-        "welcome": {
-            "start": "欢迎来到 ",
-            "end": "！"
-        },
         "help": "求助",
-        "records": "{{count:eq; 0:暂无 {{type}} 记录; 1:1 条 {{type}} 记录; default:{{type}} 记录}}"
+        "records": "{{count:eq; 0:暂无 {{type}} 记录; 1:1 条 {{type}} 记录; default:{{type}} 记录}}",
+        "welcome": "欢迎来到 HappyDomain！"
     },
     "domains": {
         "title": "我的域名",
@@ -261,7 +261,8 @@
         "provider-features": "支持的提供商",
         "signup": "注册",
         "signin": "登录",
-        "quick-menu": "快捷菜单"
+        "quick-menu": "快捷菜单",
+        "help": "帮助"
     },
     "onboarding": {
         "steps": {

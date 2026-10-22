@@ -68,7 +68,7 @@
     <div style="max-width: 100%;" class="w-100 pt-1 mb-5">
         <PageTitle title={$t("zones.viewer")} subtitle={$t("zones.viewer-subtitle")} domain={data.domain.domain}>
             {#if isHistorical}
-                <span class="badge bg-warning text-dark">
+                <span class="badge text-bg-warning">
                     <Icon name="clock-history" />
                     {$t("history.title")}
                 </span>

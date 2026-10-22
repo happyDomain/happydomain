@@ -26,9 +26,12 @@
             "receive-update": "Keep me informed of future big improvements",
             "signup": "Sign up!",
             "success": "Registration successfully performed!",
-            "login-now": "You can now login with your credentials."
+            "login-now": "You can now login with your credentials.",
+            "title": "Create your account"
         },
-        "see-again": "Happy to see you again!"
+        "see-again": "Happy to see you again!",
+        "login-call": "Sign in to manage your domains.",
+        "welcome": "Welcome!"
     },
     "common": {
         "add": "Add",
@@ -64,12 +67,9 @@
         "spinning": "Spinning",
         "update": "Update",
         "update-what": "Update {{what}}",
-        "welcome": {
-            "start": "Welcome to ",
-            "end": "!"
-        },
         "help": "Help!",
-        "records": "{{count:eq; 0:no {{type}} record; 1:{{type}} record; default:{{type}} records}}"
+        "records": "{{count:eq; 0:no {{type}} record; 1:{{type}} record; default:{{type}} records}}",
+        "welcome": "Welcome to HappyDomain!"
     },
     "domains": {
         "title": "Your domains",
@@ -229,7 +229,28 @@
         "base64": "Invalid base64 string.",
         "base64-illegal-char": "Illegal character used.",
         "base64-unfinished": "Unfinished string.",
-        "suggestion": "Did you mean: {{suggestion}}"
+        "suggestion": "Did you mean: {{suggestion}}",
+        "page": {
+            "back": "Previous page",
+            "forbidden": {
+                "content": "You are not allowed to see this page. Maybe you are logged in with another account?",
+                "title": "Access denied"
+            },
+            "home": "Back to home",
+            "message": "Message",
+            "not-found": {
+                "content": "The page you are looking for doesn't exist, or has moved.",
+                "title": "Page not found"
+            },
+            "route": "Route",
+            "status": "Status",
+            "technical": "Technical details",
+            "time": "Time",
+            "unexpected": {
+                "content": "HappyDomain hit an unexpected error. It's not your fault: tell us about it, and we'll fix it.",
+                "title": "Something went wrong"
+            }
+        }
     },
     "history": {
         "committed-on": "Committed on",
@@ -261,7 +282,8 @@
         "provider-features": "Supported providers",
         "signup": "Sign up",
         "signin": "Sign in",
-        "quick-menu": "Quick Access"
+        "quick-menu": "Quick Access",
+        "help": "Help"
     },
     "onboarding": {
         "steps": {
@@ -584,7 +606,23 @@
         "results-description": "DNS records found for {{domain}} ({{type}} records)",
         "results-description-default": "DNS records found for your query",
         "ttl": "Remaining time in cache",
-        "showDNSSEC": "Show DNSSEC records in answer (if any)"
+        "showDNSSEC": "Show DNSSEC records in answer (if any)",
+        "guide": {
+            "dnssec": {
+                "text": "In the custom settings, show the DNSSEC records to check the signatures of a zone.",
+                "title": "Inspect DNSSEC"
+            },
+            "intro": "Ask a DNS server what it answers for a domain, just as any visitor on the Internet would get it. Handy to check a zone before or after a change.",
+            "mail": {
+                "text": "Look up the MX and TXT records (SPF, DKIM, DMARC) to understand why messages are rejected or end up in spam.",
+                "title": "Troubleshoot email"
+            },
+            "propagation": {
+                "text": "After publishing a zone, query several resolvers to see whether they already serve the new records or still keep the old ones in cache.",
+                "title": "Check that a change is live"
+            },
+            "title": "What is the DNS resolver for?"
+        }
     },
     "generator": {
         "title": "DNS Record Generators",
