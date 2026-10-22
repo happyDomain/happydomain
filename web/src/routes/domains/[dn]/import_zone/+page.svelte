@@ -24,7 +24,8 @@
 <script lang="ts">
     import { navigate } from "$lib/stores/config";
 
-    import { Alert, Icon, Spinner } from "@sveltestrap/sveltestrap";
+    import { Alert, Icon } from "@sveltestrap/sveltestrap";
+    import TileLoader from "$lib/components/TileLoader.svelte";
 
     import PageTitle from "$lib/components/PageTitle.svelte";
     import type { Domain } from "$lib/model/domain";
@@ -59,12 +60,12 @@
     <PageTitle title={$t("zones.retrieve")} domain={data.domain.domain} subtitle={$t("zones.retrieve-subtitle")} />
     {#await rz}
         <div class="mt-4 text-center flex-fill">
-            <Spinner />
+            <TileLoader class="mb-2" />
             <p>{$t("wait.importing")}</p>
         </div>
     {:then}
         <div class="mt-4 text-center flex-fill">
-            <Spinner />
+            <TileLoader class="mb-2" />
             <p>{$t("wait.wait")}</p>
         </div>
     {:catch main_error}

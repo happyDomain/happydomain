@@ -22,7 +22,8 @@
 -->
 
 <script lang="ts">
-    import { Alert, Col, Container, Icon, Row, Spinner } from "@sveltestrap/sveltestrap";
+    import { Alert, Col, Container, Icon, Row } from "@sveltestrap/sveltestrap";
+    import TileLoader from "$lib/components/TileLoader.svelte";
 
     import { validateEmail } from "$lib/api/user";
     import { appConfig, navigate } from "$lib/stores/config";
@@ -91,7 +92,7 @@
                     </Alert>
                 {:else if data.user}
                     <div class="d-flex flex-column align-items-center py-4">
-                        <Spinner color="primary" class="mb-3" />
+                        <TileLoader class="mb-2" />
                         <p class="text-body-secondary mb-0">{$t("wait.wait")}</p>
                     </div>
                 {:else}

@@ -22,7 +22,8 @@
 -->
 
 <script lang="ts">
-    import { Button, Col, Icon, Row, Spinner } from "@sveltestrap/sveltestrap";
+    import { Button, Col, Icon, Row } from "@sveltestrap/sveltestrap";
+    import TileLoader from "$lib/components/TileLoader.svelte";
 
     import AliasModal from "$lib/components/modals/Alias.svelte";
     import PageTitle from "$lib/components/PageTitle.svelte";
@@ -51,17 +52,17 @@
 
 {#if !data.domain}
     <div class="mt-5 text-center flex-fill">
-        <Spinner />
+        <TileLoader class="mb-2" />
         <p>{$t("wait.loading")}</p>
     </div>
 {:else if !data.domain.zone_history || data.domain.zone_history.length == 0}
     <div class="mt-4 text-center flex-fill">
-        <Spinner />
+        <TileLoader class="mb-2" />
         <p>{$t("wait.importing")}</p>
     </div>
 {:else if !$thisZone || !$sortedDomains}
     <div class="mt-4 text-center flex-fill">
-        <Spinner />
+        <TileLoader class="mb-2" />
         <p>{$t("wait.loading")}</p>
     </div>
 {:else}

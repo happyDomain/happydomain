@@ -23,7 +23,7 @@
 
 <script lang="ts">
     import type { ClassValue } from "svelte/elements";
-    import { Spinner } from "@sveltestrap/sveltestrap";
+    import TileLoader from "$lib/components/TileLoader.svelte";
 
     import PageTitle from "$lib/components/PageTitle.svelte";
     import ImgProvider from "$lib/components/providers/ImgProvider.svelte";
@@ -82,13 +82,13 @@
 </PageTitle>
 {#if $providersSpecs == null}
     <div class="mt-5 d-flex justify-content-center align-items-center gap-2 {className}">
-        <Spinner color="primary" />
+        <TileLoader />
         {$t("wait.retrieving-setting")}
     </div>
 {:else}
     {#if form.form == null}
         <div class="d-flex flex-fill justify-content-center align-items-center gap-2 {className}">
-            <Spinner color="primary" />
+            <TileLoader />
             {$t("wait.retrieving-setting")}
         </div>
     {:else}
