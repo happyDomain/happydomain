@@ -69,7 +69,7 @@
             "end": "!"
         },
         "help": "Help!",
-        "records": "{{n:eq; 0:no {{type}} record; 1:{{type}} record; default:{{type}} records}}"
+        "records": "{{count:eq; 0:no {{type}} record; 1:{{type}} record; default:{{type}} records}}"
     },
     "domains": {
         "title": "Your domains",

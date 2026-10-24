@@ -54,7 +54,7 @@
         "spinning": "Chargement",
         "update": "Mettre à jour",
         "help": "Besoin d'aide ?",
-        "records": "{{n:eq; 0:aucun enregistrement {{type}}; 1:enregistrement {{type}}; default:enregistrements {{type}}}}",
+        "records": "{{count:eq; 0:aucun enregistrement {{type}}; 1:enregistrement {{type}}; default:enregistrements {{type}}}}",
         "survey": "Une remarque ? un commentaire à partager ? N'hésitez pas à nous écrire !",
         "delete-thing": "Supprimer {{thing}}",
         "no-content": "Aucun contenu",

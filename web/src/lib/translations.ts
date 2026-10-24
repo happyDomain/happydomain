@@ -34,7 +34,6 @@ interface Params {
     provider?: string;
     "security-operations"?: string;
     "first-step"?: string;
-    n?: number;
     count?: number;
     min?: number;
     max?: number;
