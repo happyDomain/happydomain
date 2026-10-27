@@ -23,7 +23,7 @@
 
 <script module lang="ts">
     export const controls = {
-        Open (domain: string): void { },
+        Open (_domain: string, _previousSteps?: number): void { },
     };
 </script>
 
@@ -43,8 +43,8 @@
 
     let { origin, zone, historyId }: Props = $props();
 
-    function Open(domain: string): void {
-        ctrlServiceSelector.Open(domain);
+    function Open(domain: string, previousSteps = 0): void {
+        ctrlServiceSelector.Open(domain, previousSteps);
     }
 
     controls.Open = Open;

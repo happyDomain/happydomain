@@ -44,6 +44,9 @@ interface Params {
     nbSelected?: number;
     countdown?: string;
     error?: string;
+    step?: number;
+    service?: string;
+    query?: string;
     // add more parameters that are used here
 }
 
