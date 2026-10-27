@@ -269,7 +269,13 @@
         "see": "Display the zone at this time",
         "title": "History of changes to the zone ",
         "subtitle": "Browse all past versions of your zone",
-        "used-on": "Last used on"
+        "used-on": "Last used on",
+        "compare-with": "Changes compared to",
+        "draft": "draft",
+        "empty": "No history yet for this zone.",
+        "live": "live",
+        "no-diff": "No difference between these two versions.",
+        "provider-zone": "the zone currently at the provider"
     },
     "logs": {
         "date": "Date",

@@ -241,7 +241,13 @@
         "see": "Voir la zone à ce moment",
         "title": "Historique des changements la zone ",
         "subtitle": "Retrouvez toutes les versions passées de votre zone",
-        "used-on": "Dernière utilisation le"
+        "used-on": "Dernière utilisation le",
+        "compare-with": "Changements par rapport à",
+        "draft": "brouillon",
+        "empty": "Pas encore d'historique pour cette zone.",
+        "live": "en ligne",
+        "no-diff": "Aucune différence entre ces deux versions.",
+        "provider-zone": "la zone actuellement chez l'hébergeur"
     },
     "logs": {
         "date": "Date",

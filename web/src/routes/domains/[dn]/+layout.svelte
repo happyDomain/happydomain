@@ -32,7 +32,10 @@
     import SelectDomain from "$lib/components/domains/SelectDomain.svelte";
     import type { Domain } from "$lib/model/domain";
     import type { ZoneMeta } from "$lib/model/zone";
+    import HistoryTimeline from "$lib/components/zones/HistoryTimeline.svelte";
     import { domainLink, domains_idx, refreshDomains } from "$lib/stores/domains";
+    import { getZone, thisZone } from "$lib/stores/thiszone";
+    import { invalidateZoneDiff } from "$lib/stores/zonediff";
     import { t } from "$lib/translations";
     import ButtonZonePublish from "./ButtonZonePublish.svelte";
     import ModalDiffZone from "./ModalDiffZone.svelte";
@@ -91,6 +94,25 @@
         }
     }
 
+    // Each publication adds a snapshot to the history: refresh what the
+    // current page shows of it.
+    function zoneApplied(zm: ZoneMeta): void {
+        refreshDomains().then(() => {
+            if (page.route.id?.startsWith("/domains/[dn]/history")) {
+                navigate(
+                    "/domains/" +
+                        encodeURIComponent(domainLink(selectedDomain)) +
+                        "/history/" +
+                        encodeURIComponent(zm.id),
+                    { invalidateAll: true },
+                );
+            } else if ($thisZone) {
+                // The diff summaries compare against the zone reloaded here.
+                getZone(data.domain, $thisZone.id).then(() => invalidateZoneDiff());
+            }
+        });
+    }
+
     let deleteInProgress = $state(false);
     function detachDomain(): void {
         deleteInProgress = true;
@@ -145,7 +167,24 @@
                     <SelectDomain bind:selectedDomain />
                 </div>
 
-                {#if page.route.id && (page.route.id.startsWith("/domains/[dn]/history") || page.route.id.startsWith("/domains/[dn]/logs") || page.route.id.startsWith("/domains/[dn]/[[historyid]]/export"))}
+                {#if page.route.id && page.route.id.startsWith("/domains/[dn]/history")}
+                    <a
+                        href="/domains/{encodeURIComponent(domainLink(selectedDomain))}"
+                        class="sidebar-back d-flex align-items-center gap-1 mt-3 text-muted text-decoration-none fw-semibold"
+                    >
+                        <Icon name="chevron-left" />
+                        {$t("zones.return-to")}
+                    </a>
+                    {#if page.data.historyDomain}
+                        <div class="min-h-0 overflow-y-auto">
+                            <HistoryTimeline
+                                domain={page.data.historyDomain}
+                                selected={page.params.zid}
+                                dn={encodeURIComponent(domainLink(selectedDomain))}
+                            />
+                        </div>
+                    {/if}
+                {:else if page.route.id && (page.route.id.startsWith("/domains/[dn]/logs") || page.route.id.startsWith("/domains/[dn]/[[historyid]]/export"))}
                     <a
                         href="/domains/{encodeURIComponent(domainLink(selectedDomain))}"
                         class="sidebar-back d-flex align-items-center gap-1 mt-3 text-muted text-decoration-none fw-semibold"
@@ -211,6 +250,6 @@
 
 <ModalDomainDelete on:detachDomain={detachDomain} />
 
-<ModalDiffZone domain={data.domain} {selectedHistory} />
+<ModalDiffZone domain={data.domain} {selectedHistory} onapplied={zoneApplied} />
 
 <ServiceDetailsOffcanvas domain={data.domain} {selectedHistory} />
