@@ -110,7 +110,8 @@
             "prepare-info": "Le fournisseur exécutera {{nbDiffs}} correction(s) pour vos {{nbSelected}} modification(s) sélectionnée(s) :",
             "prepare-warning": "Le nombre de corrections diffère de votre sélection. Veuillez vérifier avant de confirmer.",
             "confirm": "Confirmer et appliquer",
-            "back": "Retour"
+            "back": "Retour",
+            "refresh": "Comparer à nouveau avec l'hébergeur"
         },
         "attached-new": "Nouveau domaine lié à HappyDomain!",
         "commit-msg": "Qu'est-ce qui a changé ?",

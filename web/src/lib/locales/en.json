@@ -124,7 +124,8 @@
             "prepare-info": "The provider will execute {{nbDiffs}} correction(s) for your {{nbSelected}} selected change(s):",
             "prepare-warning": "The number of corrections differs from your selection. Please review before confirming.",
             "confirm": "Confirm & Apply",
-            "back": "Back"
+            "back": "Back",
+            "refresh": "Compare again with the provider"
         },
         "attached-new": "New domain attached to HappyDomain!",
         "commit-msg": "What's changed?",

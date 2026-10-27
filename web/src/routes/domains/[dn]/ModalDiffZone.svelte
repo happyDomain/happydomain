@@ -67,6 +67,7 @@
     let { domain, selectedHistory = "", isOpen = $bindable(false) }: Props = $props();
 
     let zoneDiffLength = $state(0);
+    let diffComputed = $state(false);
     let zoneDiffCreated = $state(0);
     let zoneDiffDeleted = $state(0);
     let zoneDiffModified = $state(0);
@@ -86,6 +87,7 @@
 
     function Open(): void {
         zoneDiffLength = 0;
+        diffComputed = false;
         selectedDiff = null;
         isOpen = true;
         propagationInProgress = false;
@@ -95,12 +97,21 @@
         diffCommitMsg = "";
     }
 
+    // The provider may have changed since the comparison was cached: ask
+    // again, for the publish button as well.
+    function refreshDiff(): void {
+        diffComputed = false;
+        zoneDiffLength = 0;
+        invalidateZoneDiff();
+    }
+
     function receiveError(evt: CustomEvent): void {
         isOpen = false;
         throw evt.detail;
     }
 
     function computedDiff(evt: CustomEvent): void {
+        diffComputed = true;
         zoneDiffLength = evt.detail.zoneDiffLength;
         zoneDiffCreated = evt.detail.zoneDiffCreated;
         zoneDiffDeleted = evt.detail.zoneDiffDeleted;
@@ -238,10 +249,24 @@
         {/if}
     </ModalBody>
     <ModalFooter>
+        {#if preparePhase === "select" && !propagationInProgress && !prepareInProgress}
+            <Button
+                color="secondary"
+                outline
+                class="me-auto"
+                title={$t("domains.apply.refresh")}
+                disabled={!diffComputed}
+                on:click={refreshDiff}
+            >
+                <Icon name="arrow-clockwise" aria-hidden="true" />
+                <span class="visually-hidden">{$t("domains.apply.refresh")}</span>
+            </Button>
+        {/if}
         {#if preparePhase === "select"}
             {#if zoneDiffLength > 0 && !(prepareInProgress || propagationInProgress)}
                 <Input
                     id="commitmsg"
+                    class="order-first"
                     placeholder={$t("domains.commit-msg")}
                     bsSize="sm"
                     bind:value={diffCommitMsg}
