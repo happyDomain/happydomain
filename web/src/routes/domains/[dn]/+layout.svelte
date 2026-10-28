@@ -33,6 +33,8 @@
     import type { Domain } from "$lib/model/domain";
     import type { ZoneMeta } from "$lib/model/zone";
     import HistoryTimeline from "$lib/components/zones/HistoryTimeline.svelte";
+    import LogDaysTimeline from "$lib/components/domains/LogDaysTimeline.svelte";
+    import { groupLogsByDay, isProblem } from "$lib/domain_logs";
     import { domainLink, domains_idx, refreshDomains } from "$lib/stores/domains";
     import { getZone, thisZone } from "$lib/stores/thiszone";
     import { invalidateZoneDiff } from "$lib/stores/zonediff";
@@ -184,7 +186,31 @@
                             />
                         </div>
                     {/if}
-                {:else if page.route.id && (page.route.id.startsWith("/domains/[dn]/logs") || page.route.id.startsWith("/domains/[dn]/[[historyid]]/export"))}
+                {:else if page.route.id && page.route.id.startsWith("/domains/[dn]/logs")}
+                    <a
+                        href="/domains/{encodeURIComponent(domainLink(selectedDomain))}"
+                        class="sidebar-back d-flex align-items-center gap-1 mt-3 text-muted text-decoration-none fw-semibold"
+                    >
+                        <Icon name="chevron-left" />
+                        {$t("zones.return-to")}
+                    </a>
+                    {#if page.data.logs}
+                        {@const onlyProblems = page.url.searchParams.get("only") === "problems"}
+                        <div class="min-h-0 overflow-y-auto">
+                            <LogDaysTimeline
+                                days={groupLogsByDay(
+                                    onlyProblems ? page.data.logs.filter(isProblem) : page.data.logs,
+                                )}
+                                {onlyProblems}
+                                filterHref={(only) =>
+                                    "/domains/" +
+                                    encodeURIComponent(domainLink(selectedDomain)) +
+                                    "/logs" +
+                                    (only ? "?only=problems" : "")}
+                            />
+                        </div>
+                    {/if}
+                {:else if page.route.id && page.route.id.startsWith("/domains/[dn]/[[historyid]]/export")}
                     <a
                         href="/domains/{encodeURIComponent(domainLink(selectedDomain))}"
                         class="sidebar-back d-flex align-items-center gap-1 mt-3 text-muted text-decoration-none fw-semibold"

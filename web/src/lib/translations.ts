@@ -47,6 +47,7 @@ interface Params {
     step?: number;
     service?: string;
     query?: string;
+    date?: string;
     // add more parameters that are used here
 }
 
