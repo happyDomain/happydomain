@@ -77,7 +77,6 @@
     <NavbarBrand
         href="/"
         style="padding: 0; margin: -.5rem 1rem -.5rem 0;"
-        target="_self"
     >
         <img src="/img/happyDomain-mark.svg" alt="HappyDomain" height="26" class="d-sm-none" />
         <img src="/img/happyDomain.svg" alt="HappyDomain" height="25" class="d-none d-sm-inline" />
