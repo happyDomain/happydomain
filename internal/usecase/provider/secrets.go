@@ -25,6 +25,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log"
 	"slices"
 	"sync"
 
@@ -294,6 +295,7 @@ func (s *Service) OwnerObjects(ctx context.Context, owner happydns.Identifier) (
 		}
 		p, err := ParseProvider(msg)
 		if err != nil {
+			log.Printf("Keystores: provider %s left out, its secrets are not listed: %s", meta.Id.String(), err.Error())
 			continue
 		}
 		ids, err := secret.SafesOf(p.Provider)

@@ -272,6 +272,9 @@ Before building HappyDomain, install:
 
 This last command will create a binary `happyDomain` you can use standalone. Run it the same way as in [From binary](#from-binary).
 
+Add the `nocloud` tag (`-tags swagger,web,nocloud`) to build a light binary, about a third smaller: it leaves out the providers pulling the heaviest SDKs (AWS Route 53, Azure, Google Cloud, Oracle Cloud, Exoscale, SoftLayer, DreamHost and Akamai Edge DNS), and talks to Cloudflare, Alibaba Cloud and Huawei Cloud through libdns instead of DNSControl.
+A light binary cannot read the providers of the left out types created by a full one: keystores do not list their secrets, and redacted backups export them without their settings.
+
 ### Development environment
 
 If you want to contribute to the frontend, instead of regenerating the frontend assets every time you make a change (with `go generate`), you can use the development tools:
