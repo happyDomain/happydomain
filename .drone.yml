@@ -75,7 +75,7 @@ steps:
       - go install github.com/google/go-licenses@v1.6.0
       - go-licenses report ./cmd/happyDomain --template .drone-notice.tpl > deploy/NOTICE.go
       - cat deploy/NOTICE.go deploy/NOTICE.web deploy/NOTICE.web-admin > deploy/NOTICE
-      - rm deploy/NOTICE.go deploy/NOTICE.web deploy/NOTICE.web-admin
+      - rm deploy/NOTICE.go
     environment:
       CGO_ENABLED: 0
       GOFLAGS: "-tags=netgo,swagger,web,nomsgpack"
@@ -91,6 +91,42 @@ steps:
     environment:
       CGO_ENABLED: 1
       GOFLAGS: "-tags=netgo,swagger,web,nomsgpack"
+    when:
+      event:
+        - tag
+
+  # Light variant, without the heaviest cloud providers
+  - name: backend-commit light
+    image: golang:1-alpine
+    commands:
+      - apk add --no-cache git
+      - go build -trimpath -ldflags '-s -w -X "main.Version=${DRONE_BRANCH}-${DRONE_COMMIT}"' -o deploy/happydomain-light-${DRONE_STAGE_OS}-${DRONE_STAGE_ARCH} ./cmd/happyDomain/
+      - ln deploy/happydomain-light-${DRONE_STAGE_OS}-${DRONE_STAGE_ARCH} happydomain-light
+    environment:
+      CGO_ENABLED: 0
+      GOFLAGS: "-tags=netgo,swagger,web,nomsgpack,nocloud"
+    when:
+      event:
+        - push
+        - cron
+      branch:
+        - master
+
+  - name: backend-tag light
+    image: golang:1-alpine
+    commands:
+      - apk add --no-cache git
+      - go build -trimpath -ldflags '-s -w -X main.Version=${DRONE_SEMVER}' -o deploy/happydomain-light-${DRONE_STAGE_OS}-${DRONE_STAGE_ARCH} ./cmd/happyDomain/
+      - ln deploy/happydomain-light-${DRONE_STAGE_OS}-${DRONE_STAGE_ARCH} happydomain-light
+      # The light binary bundles other modules (libdns): its own NOTICE
+      # renovate: datasource=go depName=github.com/google/go-licenses
+      - go install github.com/google/go-licenses@v1.6.0
+      - go-licenses report ./cmd/happyDomain --template .drone-notice.tpl > deploy/NOTICE-light.go
+      - cat deploy/NOTICE-light.go deploy/NOTICE.web deploy/NOTICE.web-admin > deploy/NOTICE-light
+      - rm deploy/NOTICE-light.go deploy/NOTICE.web deploy/NOTICE.web-admin
+    environment:
+      CGO_ENABLED: 0
+      GOFLAGS: "-tags=netgo,swagger,web,nomsgpack,nocloud"
     when:
       event:
         - tag
@@ -195,6 +231,45 @@ steps:
       dockerfile: Dockerfile-builded
       build_args:
         - VERSION=${DRONE_SEMVER}
+      username:
+        from_secret: docker_username
+      password:
+        from_secret: docker_password
+    when:
+      event:
+        - tag
+
+  - name: publish light on Docker Hub
+    image: plugins/docker
+    settings:
+      repo: happydomain/happydomain
+      auto_tag: true
+      auto_tag_suffix: light-${DRONE_STAGE_OS}-${DRONE_STAGE_ARCH}
+      dockerfile: Dockerfile-builded
+      build_args:
+        - VERSION=${DRONE_BRANCH}-${DRONE_COMMIT}
+        - BINARY=happydomain-light
+      username:
+        from_secret: docker_username
+      password:
+        from_secret: docker_password
+    when:
+      event:
+        - push
+        - cron
+      branch:
+        - master
+
+  - name: publish light on Docker Hub (tag)
+    image: plugins/docker
+    settings:
+      repo: happydomain/happydomain
+      auto_tag: true
+      auto_tag_suffix: light-${DRONE_STAGE_OS}-${DRONE_STAGE_ARCH}
+      dockerfile: Dockerfile-builded
+      build_args:
+        - VERSION=${DRONE_SEMVER}
+        - BINARY=happydomain-light
       username:
         from_secret: docker_username
       password:
@@ -330,12 +405,43 @@ steps:
       event:
         - tag
 
+  # Light variant, only for the image: no arm64 light binary is released
+  - name: backend-commit light
+    image: golang:1-alpine
+    commands:
+      - apk add --no-cache git
+      - go build -trimpath -ldflags '-s -w -X "main.Version=${DRONE_BRANCH}-${DRONE_COMMIT}"' -o happydomain-light ./cmd/happyDomain/
+    environment:
+      CGO_ENABLED: 0
+      GOFLAGS: "-tags=netgo,swagger,web,nomsgpack,nocloud"
+    when:
+      event:
+        - push
+        - cron
+      branch:
+        - master
+
+  - name: backend-tag light
+    image: golang:1-alpine
+    commands:
+      - apk add --no-cache git
+      - go build -trimpath -ldflags '-s -w -X main.Version=${DRONE_SEMVER}' -o happydomain-light ./cmd/happyDomain/
+    environment:
+      CGO_ENABLED: 0
+      GOFLAGS: "-tags=netgo,swagger,web,nomsgpack,nocloud"
+    when:
+      event:
+        - tag
+
   - name: vet and tests
     image: golang:1-alpine
     commands:
       - apk --no-cache add build-base git
       - go vet ./...
       - go test ./...
+      # Light build: the providers swapped for libdns
+      - go vet -tags nocloud ./...
+      - go test -tags nocloud ./providers/...
     environment:
       CGO_ENABLED: 0
 
@@ -440,6 +546,45 @@ steps:
       event:
         - tag
 
+  - name: publish light on Docker Hub
+    image: plugins/docker
+    settings:
+      repo: happydomain/happydomain
+      auto_tag: true
+      auto_tag_suffix: light-${DRONE_STAGE_OS}-${DRONE_STAGE_ARCH}
+      dockerfile: Dockerfile-builded
+      build_args:
+        - VERSION=${DRONE_BRANCH}-${DRONE_COMMIT}
+        - BINARY=happydomain-light
+      username:
+        from_secret: docker_username
+      password:
+        from_secret: docker_password
+    when:
+      event:
+        - push
+        - cron
+      branch:
+        - master
+
+  - name: publish light on Docker Hub (tag)
+    image: plugins/docker
+    settings:
+      repo: happydomain/happydomain
+      auto_tag: true
+      auto_tag_suffix: light-${DRONE_STAGE_OS}-${DRONE_STAGE_ARCH}
+      dockerfile: Dockerfile-builded
+      build_args:
+        - VERSION=${DRONE_SEMVER}
+        - BINARY=happydomain-light
+      username:
+        from_secret: docker_username
+      password:
+        from_secret: docker_password
+    when:
+      event:
+        - tag
+
   - name: publish release on gitea
     image: plugins/gitea-release
     settings:
@@ -504,6 +649,25 @@ steps:
         from_secret: docker_username
       password:
         from_secret: docker_password
+
+  - name: publish light on Docker Hub
+    image: plugins/manifest
+    settings:
+      auto_tag: true
+      ignore_missing: true
+      spec: .drone-manifest-light.yml
+      username:
+        from_secret: docker_username
+      password:
+        from_secret: docker_password
+    when:
+      event:
+        - push
+        - cron
+        - tag
+      ref:
+        - refs/heads/master
+        - refs/tags/*
 
 trigger:
   branch:
