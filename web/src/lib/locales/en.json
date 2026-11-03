@@ -101,6 +101,7 @@
             "audit": "View changes logs",
             "checks": "Domain checks",
             "history": "View changes history",
+            "manage-checks": "Manage checks",
             "propagate": "Publish my changes",
             "reimport": "Fetch current deployed zone",
             "rollback": "Roll back to this version",
@@ -197,6 +198,7 @@
             }
         },
         "edit-records": "Edit zone records",
+        "view-checks": "View check results",
         "meta": {
             "provider": "Provider",
             "last-publish": "Last publish",

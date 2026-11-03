@@ -59,6 +59,16 @@ function setup(readonly: boolean) {
 }
 
 describe("DomainActionsMenu", () => {
+    it("leads to the checks of the domain, whatever they found", async () => {
+        render(DomainActionsMenu, setup(false));
+
+        await userEvent.setup().click(screen.getByRole("button", { name: /More actions/ }));
+        expect(await screen.findByText("Manage checks")).toHaveAttribute(
+            "href",
+            "/domains/example.com./checkers",
+        );
+    });
+
     it("offers to import a zone and to save it through a writable provider", async () => {
         render(DomainActionsMenu, setup(false));
 

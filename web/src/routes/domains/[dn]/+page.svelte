@@ -22,7 +22,7 @@
 -->
 
 <script lang="ts">
-    import { domainCheckerLinks, domainLinks, serviceCheckerLinks } from "$links";
+    import { domainCheckerLinks, serviceCheckerLinks } from "$links";
     import { page } from "$app/state";
 
     import { Button, Icon } from "@sveltestrap/sveltestrap";
@@ -81,9 +81,9 @@
             <Button
                 color="primary"
                 class="fw-semibold"
-                href={domainLinks().subdomain(encodeURIComponent(domainLink(domain.id)), "@")}
+                href={domainCheckerLinks(domainLink(domain.id)).list}
             >
-                {$t("domains.edit-records")}
+                {$t("domains.view-checks")}
                 <Icon name="chevron-right" />
             </Button>
             <dl class="vstack gap-1 align-items-end small mb-0">

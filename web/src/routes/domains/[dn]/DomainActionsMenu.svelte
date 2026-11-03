@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { domainCheckerLinks } from "$links";
     import { goto } from "$app/navigation";
     import { resolve } from "$app/paths";
     import {
@@ -101,6 +102,9 @@
         </DropdownItem>
         <DropdownItem href={`/domains/${domainLink(selectedDomain)}/logs`}>
             {$t("domains.actions.audit")}
+        </DropdownItem>
+        <DropdownItem href={domainCheckerLinks(domainLink(selectedDomain)).list}>
+            {$t("domains.actions.manage-checks")}
         </DropdownItem>
         <DropdownItem on:click={() => ctrlDomainWhois.Open()}>
             {$t("domains.actions.whois")}

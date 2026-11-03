@@ -114,6 +114,7 @@
             "checks": "Contrôles du domaine",
             "do-migration": "Migrer maintenant",
             "history": "Voir l'historique des changements",
+            "manage-checks": "Gérer les vérifications",
             "propagate": "Diffuser mes changements",
             "reimport": "Récupérer la zone actuelle",
             "rollback": "Revenir à cette version",
@@ -212,6 +213,7 @@
             }
         },
         "edit-records": "Modifier les enregistrements",
+        "view-checks": "Voir les résultats des vérifications",
         "meta": {
             "provider": "Hébergeur",
             "last-publish": "Dernière publication",
