@@ -52,12 +52,7 @@ func (uc *ListRecordsUsecase) List(svc *happydns.Service, origin string, default
 	}
 
 	for i, record := range records {
-		records[i] = helpers.CopyRecord(record)
-
-		records[i].Header().Name = helpers.DomainJoin(records[i].Header().Name, svc.Domain)
-		if origin != "" {
-			records[i] = helpers.RRAbsolute(records[i], origin)
-		}
+		records[i] = helpers.RecordAbsolute(helpers.CopyRecord(record), origin, svc.Domain)
 
 		if records[i].Header().Ttl == 0 {
 			records[i].Header().Ttl = defaultTTL

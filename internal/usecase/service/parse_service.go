@@ -31,8 +31,20 @@ import (
 
 // ParseService deserialises a ServiceMessage into a typed Service value.
 // It looks up the concrete ServiceBody type by msg.Type, then JSON-decodes
-// msg.Service into it.
+// msg.Service into it, and validates the field values.
 func ParseService(msg *happydns.ServiceMessage) (svc *happydns.Service, err error) {
+	svc, err = DecodeService(msg)
+	if err != nil {
+		return
+	}
+
+	err = forms.ValidateStructValues(svc.Service)
+	return
+}
+
+// DecodeService is ParseService without the validation of the field values,
+// for readers that must accept a service the user has not completed yet.
+func DecodeService(msg *happydns.ServiceMessage) (svc *happydns.Service, err error) {
 	svc = &happydns.Service{}
 
 	svc.ServiceMeta = msg.ServiceMeta
@@ -47,10 +59,5 @@ func ParseService(msg *happydns.ServiceMessage) (svc *happydns.Service, err erro
 	svc.Type = intsvc.CanonicalServiceType(msg.Type)
 
 	err = json.Unmarshal(msg.Service, &svc.Service)
-	if err != nil {
-		return
-	}
-
-	err = forms.ValidateStructValues(svc.Service)
 	return
 }

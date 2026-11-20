@@ -23,15 +23,19 @@ package checker
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"maps"
 	"slices"
 	"sync"
 
 	checkerPkg "git.happydns.org/happyDomain/internal/dnschecker"
 	"git.happydns.org/happyDomain/internal/forms"
+	"git.happydns.org/happyDomain/internal/helpers"
 	"git.happydns.org/happyDomain/internal/secret"
+	serviceUC "git.happydns.org/happyDomain/internal/usecase/service"
 	"git.happydns.org/happyDomain/model"
 )
 
@@ -753,7 +757,7 @@ func (u *CheckerOptionsUsecase) buildAutoFillContext(
 	if err != nil {
 		return ctx, fmt.Errorf("loading zone for auto-fill: %w", err)
 	}
-	ctx[happydns.AutoFillZone] = zone
+	ctx[happydns.AutoFillZone] = zoneWithAbsoluteNames(zone, domain.DomainName)
 
 	// Resolve service if target has a ServiceId.
 	// Search WIP first, then latest published, then older history.
@@ -772,9 +776,13 @@ func (u *CheckerOptionsUsecase) buildAutoFillContext(
 			for subdomain, services := range z.Services {
 				for _, svc := range services {
 					if svc.Id.Equals(*serviceId) {
+						abs, err := serviceWithAbsoluteNames(svc, domain.DomainName)
+						if err != nil {
+							return ctx, fmt.Errorf("decoding the %s of %q for auto-fill: %w", svc.Type, subdomain, err)
+						}
 						ctx[happydns.AutoFillSubdomain] = string(subdomain)
 						ctx[happydns.AutoFillServiceType] = svc.Type
-						ctx[happydns.AutoFillService] = svc
+						ctx[happydns.AutoFillService] = abs
 						return ctx, nil
 					}
 				}
@@ -892,4 +900,52 @@ func sdkEntries(stored []*happydns.StoredDiscoveryEntry) []happydns.DiscoveryEnt
 		})
 	}
 	return out
+}
+
+// Checkers receive fully qualified names, so that none of them has to rebuild
+// them from the two relative forms services are stored in.
+
+// serviceWithAbsoluteNames returns a copy of msg with fully qualified names,
+// built from its Domain as publication does, leaving the stored service in
+// its relative form. The values are not
+// validated: reporting what an unfinished service lacks is the checker's job.
+// Only a service that cannot be decoded at all makes it fail.
+func serviceWithAbsoluteNames(msg *happydns.ServiceMessage, origin string) (*happydns.ServiceMessage, error) {
+	svc, err := serviceUC.DecodeService(msg)
+	if err != nil {
+		return nil, err
+	}
+
+	helpers.ServiceAbsolute(svc.Service, origin, svc.Domain)
+
+	raw, err := json.Marshal(svc.Service)
+	if err != nil {
+		return nil, err
+	}
+
+	return &happydns.ServiceMessage{ServiceMeta: msg.ServiceMeta, Service: raw}, nil
+}
+
+// zoneWithAbsoluteNames returns a copy of zone whose services carry fully
+// qualified names. A service that cannot be decoded is left out, so that
+// checkers only ever see absolute names: none of them could make anything of
+// it, and the zone cannot be displayed nor published until it is fixed.
+func zoneWithAbsoluteNames(zone *happydns.ZoneMessage, origin string) *happydns.ZoneMessage {
+	ret := &happydns.ZoneMessage{
+		ZoneMeta: zone.ZoneMeta,
+		Services: make(map[happydns.Subdomain][]*happydns.ServiceMessage, len(zone.Services)),
+	}
+
+	for subdomain, services := range zone.Services {
+		for _, svc := range services {
+			abs, err := serviceWithAbsoluteNames(svc, origin)
+			if err != nil {
+				log.Printf("Checker auto-fill: leaving out the %s of %q: %s", svc.Type, subdomain, err)
+				continue
+			}
+			ret.Services[subdomain] = append(ret.Services[subdomain], abs)
+		}
+	}
+
+	return ret
 }

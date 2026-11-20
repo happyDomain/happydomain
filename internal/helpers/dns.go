@@ -325,6 +325,80 @@ func RRAbsolute(rr happydns.Record, origin string) happydns.Record {
 	return rr
 }
 
+var recordType = reflect.TypeFor[happydns.Record]()
+
+// RecordAbsolute turns a record as a service stores it into the record as it
+// is published: its owner, relative to subdomain, is joined to it, then owner
+// and rdata names are made absolute from origin, unless origin is empty.
+func RecordAbsolute(rr happydns.Record, origin, subdomain string) happydns.Record {
+	rr.Header().Name = DomainJoin(rr.Header().Name, subdomain)
+	if origin != "" {
+		rr = RRAbsolute(rr, origin)
+	}
+	return rr
+}
+
+// ServiceAbsolute applies RecordAbsolute in place to every record held by the
+// service body, subdomain being the service's Domain.
+func ServiceAbsolute(body any, origin, subdomain string) {
+	eachRecord(reflect.ValueOf(body), func(rr happydns.Record) {
+		RecordAbsolute(rr, origin, subdomain)
+	})
+}
+
+// eachRecord calls f on every record reachable from v, through pointers,
+// interfaces, the struct fields encoding/json serializes, slices, arrays and
+// maps.
+func eachRecord(v reflect.Value, f func(happydns.Record)) {
+	switch v.Kind() {
+	case reflect.Interface:
+		if !v.IsNil() {
+			eachRecord(v.Elem(), f)
+		}
+	case reflect.Pointer:
+		if v.IsNil() {
+			return
+		}
+		if v.Type().Implements(recordType) {
+			// An embedded unexported record is read-only to reflect.
+			if v.CanInterface() {
+				f(v.Interface().(happydns.Record))
+			}
+			return
+		}
+		eachRecord(v.Elem(), f)
+	case reflect.Struct:
+		t := v.Type()
+		for i := 0; i < v.NumField(); i++ {
+			sf := t.Field(i)
+			if !sf.IsExported() {
+				if !sf.Anonymous {
+					continue
+				}
+				// Same rule as encoding/json: exported fields of an
+				// embedded unexported struct are promoted and serialized.
+				ft := sf.Type
+				if ft.Kind() == reflect.Pointer {
+					ft = ft.Elem()
+				}
+				if ft.Kind() != reflect.Struct {
+					continue
+				}
+			}
+			eachRecord(v.Field(i), f)
+		}
+	case reflect.Slice, reflect.Array:
+		for i := 0; i < v.Len(); i++ {
+			eachRecord(v.Index(i), f)
+		}
+	case reflect.Map:
+		iter := v.MapRange()
+		for iter.Next() {
+			eachRecord(iter.Value(), f)
+		}
+	}
+}
+
 func CopyRecord(rr happydns.Record) happydns.Record {
 	if dnsrr, ok := rr.(dns.RR); ok {
 		return dns.Copy(dnsrr)

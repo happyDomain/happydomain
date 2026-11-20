@@ -1293,3 +1293,123 @@ func TestEmptyRDataNames_PseudoType(t *testing.T) {
 		t.Errorf("an ALIAS with a target: got %v, want none", got)
 	}
 }
+
+func TestServiceAbsolute(t *testing.T) {
+	hdr := func(name string, rrtype uint16) dns.RR_Header {
+		return dns.RR_Header{Name: name, Rrtype: rrtype, Class: dns.ClassINET, Ttl: 3600}
+	}
+
+	type nested struct {
+		CNAME *dns.CNAME
+	}
+	body := &struct {
+		MXs     []*dns.MX
+		NS      happydns.Record
+		Nested  nested
+		ByName  map[string]*dns.PTR
+		private *dns.CNAME
+	}{
+		MXs: []*dns.MX{
+			{Hdr: hdr("", dns.TypeMX), Preference: 10, Mx: "mx"},
+			{Hdr: hdr("", dns.TypeMX), Preference: 20, Mx: "mx.provider.net."},
+		},
+		NS:      &dns.NS{Hdr: hdr("", dns.TypeNS), Ns: "@"},
+		Nested:  nested{CNAME: &dns.CNAME{Hdr: hdr("_dmarc", dns.TypeCNAME), Target: "smtp.mail"}},
+		ByName:  map[string]*dns.PTR{"a": {Hdr: hdr("10", dns.TypePTR), Ptr: "host"}},
+		private: &dns.CNAME{Hdr: hdr("", dns.TypeCNAME), Target: "web"},
+	}
+
+	ServiceAbsolute(body, "example.com", "mail")
+
+	got := []string{
+		body.MXs[0].String(),
+		body.MXs[1].String(),
+		body.NS.String(),
+		body.Nested.CNAME.String(),
+		body.ByName["a"].String(),
+	}
+	want := []string{
+		"mail.example.com.\t3600\tIN\tMX\t10 mx.example.com.",
+		"mail.example.com.\t3600\tIN\tMX\t20 mx.provider.net.",
+		"mail.example.com.\t3600\tIN\tNS\texample.com.",
+		"_dmarc.mail.example.com.\t3600\tIN\tCNAME\tsmtp.mail.example.com.",
+		"10.mail.example.com.\t3600\tIN\tPTR\thost.example.com.",
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("got  %q\nwant %q", got, want)
+	}
+
+	if body.private.Target != "web" {
+		t.Errorf("unexported fields must be left alone, got %q", body.private.Target)
+	}
+}
+
+type embeddedRecords struct {
+	SRVs []*dns.SRV
+}
+
+type embeddedRecordList []*dns.SRV
+
+type embeddedRecord struct {
+	*dns.CNAME
+}
+
+// Exported fields of an embedded unexported struct are serialized by
+// encoding/json, so they must be made absolute too.
+func TestServiceAbsolute_EmbeddedUnexported(t *testing.T) {
+	srv := func() *dns.SRV {
+		return &dns.SRV{
+			Hdr:    dns.RR_Header{Name: "_sip._tcp", Rrtype: dns.TypeSRV, Class: dns.ClassINET, Ttl: 3600},
+			Port:   5060,
+			Target: "srv",
+		}
+	}
+	want := "_sip._tcp.example.com.\t3600\tIN\tSRV\t0 0 5060 srv.example.com."
+
+	byValue := &struct {
+		embeddedRecords
+		Name string
+	}{embeddedRecords: embeddedRecords{SRVs: []*dns.SRV{srv()}}}
+	ServiceAbsolute(byValue, "example.com.", "")
+	if got := byValue.SRVs[0].String(); got != want {
+		t.Errorf("embedded struct: got %q, want %q", got, want)
+	}
+
+	byPointer := &struct {
+		*embeddedRecords
+	}{&embeddedRecords{SRVs: []*dns.SRV{srv()}}}
+	ServiceAbsolute(byPointer, "example.com.", "")
+	if got := byPointer.SRVs[0].String(); got != want {
+		t.Errorf("embedded pointer: got %q, want %q", got, want)
+	}
+
+	// encoding/json skips embedded unexported non-struct types.
+	skipped := &struct {
+		embeddedRecordList
+	}{embeddedRecordList{srv()}}
+	ServiceAbsolute(skipped, "example.com.", "")
+	if got := skipped.embeddedRecordList[0].Target; got != "srv" {
+		t.Errorf("embedded non-struct must be left alone, got %q", got)
+	}
+
+	// An embedded unexported record cannot be reached through Interface().
+	type holder struct {
+		*embeddedRecord
+	}
+	record := &struct {
+		Inner holder
+	}{holder{&embeddedRecord{&dns.CNAME{Hdr: dns.RR_Header{Rrtype: dns.TypeCNAME}, Target: "web"}}}}
+	ServiceAbsolute(record, "example.com.", "")
+}
+
+func TestServiceAbsolute_Apex(t *testing.T) {
+	for _, subdomain := range []string{"", "@"} {
+		mx := &dns.MX{Hdr: dns.RR_Header{Rrtype: dns.TypeMX, Class: dns.ClassINET, Ttl: 3600}, Preference: 10, Mx: "mx"}
+
+		ServiceAbsolute(&struct{ MX *dns.MX }{mx}, "example.com.", subdomain)
+
+		if want := "example.com.\t3600\tIN\tMX\t10 mx.example.com."; mx.String() != want {
+			t.Errorf("subdomain %q: got %q, want %q", subdomain, mx.String(), want)
+		}
+	}
+}
