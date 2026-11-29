@@ -26,16 +26,13 @@
 
     import { deleteZoneService } from "$lib/api/zone";
     import { controls as ctrlNewAlias } from "$lib/components/modals/Alias.svelte";
-    import { controls as ctrlRecord } from "$lib/components/modals/Record.svelte";
     import { controls as ctrlNewService } from "$lib/components/services/NewServicePath.svelte";
     import { fqdn, unreverseDomain } from "$lib/dns";
     import type { Domain } from "$lib/model/domain";
     import type { HappydnsService } from "$lib/api-base/types.gen";
-    import { ZoneViewGrid, ZoneViewRecords } from "$lib/model/usersettings";
     import { navigate } from "$lib/stores/config";
     import { servicesSpecs } from "$lib/stores/services";
     import { thisAliases, thisZone } from "$lib/stores/thiszone";
-    import { userSession } from "$lib/stores/usersession";
     import { t } from "$lib/translations";
 
     interface Props {
@@ -222,27 +219,15 @@
             <Icon name="link" />
         </Button>
     {/if}
-    {#if !showResources || ($userSession.settings && $userSession.settings.zoneview !== ZoneViewGrid)}
-        {#if $userSession.settings && $userSession.settings.zoneview === ZoneViewRecords}
-            <Button
-                type="button"
-                color="primary"
-                size="sm"
-                title={$t("domains.add-a-record")}
-                on:click={() => ctrlRecord.Open(null, dn)}
-            >
-                <Icon name="plus" />
-            </Button>
-        {:else}
-            <Button
-                type="button"
-                color="primary"
-                size="sm"
-                title={$t("domains.add-a-service")}
-                on:click={() => ctrlNewService.Open(dn)}
-            >
-                <Icon name="plus" />
-            </Button>
-        {/if}
+    {#if !showResources}
+        <Button
+            type="button"
+            color="primary"
+            size="sm"
+            title={$t("domains.add-a-service")}
+            on:click={() => ctrlNewService.Open(dn)}
+        >
+            <Icon name="plus" />
+        </Button>
     {/if}
 </div>

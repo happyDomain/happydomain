@@ -364,7 +364,6 @@
         "update": "Actualizar este servicio",
         "form-new": "Añadir un nuevo servicio a {{domain}}",
         "new": "Nuevo servicio",
-        "new-description": "Haz clic aquí para añadir un nuevo servicio a este subdominio.",
         "default-ttl": "TTL predeterminado",
         "ttl": "TTL",
         "ttl-long": "Tiempo de vida",
@@ -456,14 +455,7 @@
         "showrrtypes": "Mostrar tipo de recurso asociado con servicios (para usuarios familiarizados con DNS)",
         "success": "Continúa disfrutando de HappyDomain.",
         "success-change": "Tu configuración ha sido guardada.",
-        "title": "Configuración",
-        "zoneview": {
-            "grid": "Vista de cuadrícula (más fácil)",
-            "list": "Vista de lista (más rápida)",
-            "records": "Lista con registros (avanzado)",
-            "title": "Diseño de vista de zona",
-            "description": "Elige cómo quieres mostrar tus zonas de dominio"
-        }
+        "title": "Configuración"
     },
     "record": {
         "A": "Dirección IPv4",

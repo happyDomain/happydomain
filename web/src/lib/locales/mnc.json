@@ -393,7 +393,6 @@
         "update": "服务 be šangname",
         "form-new": "{{domain}} de 服务 be nongtime",
         "new": "Acingga 服务",
-        "new-description": "Ere de gidame, 服务 be nongtime.",
         "default-ttl": "默认 TTL",
         "ttl": "TTL",
         "ttl-long": "TTL (生存时间)",

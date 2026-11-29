@@ -102,6 +102,8 @@
         "and-more-filtered": "{{count:eq; 0:no more filtered domain; 1:1 more filtered domain; default:{{count}} more filtered domains}}",
         "add-a-subdomain": "Add a subdomain",
         "add-a-service": "Add a service",
+        "add-a-service-to": "Add a service to",
+        "service-details": "Service details",
         "add-alias": "Add alias",
         "add-an-alias": "Add an alias to {{domain}}",
         "add-title": "New Domain",
@@ -459,13 +461,13 @@
     },
     "service": {
         "add": "Add service",
+        "actions": "Service actions",
         "all": "All",
         "delete": "Delete this service",
         "edit": "Edit this service",
         "update": "Update this service",
         "form-new": "Add a new service to {{domain}}",
         "new": "New service",
-        "new-description": "Click here to add a new service to this subdomain.",
         "default-ttl": "Default TTL",
         "ttl": "TTL",
         "ttl-long": "Time-To-Live",
@@ -597,13 +599,6 @@
             "unexpected": "Ask on unexpected differences",
             "always": "Always ask",
             "never": "Never ask, overwrite on publish"
-        },
-        "zoneview": {
-            "grid": "Grid view (easiest)",
-            "list": "List view (fastest)",
-            "records": "List with records (advanced)",
-            "title": "Zone view layout",
-            "description": "Choose how you want to display your domain zones"
         }
     },
     "record": {

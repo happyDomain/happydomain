@@ -396,7 +396,6 @@
         "update": "Ĝisdatigi servon",
         "form-new": "Aldoni servon por {{domain}}",
         "new": "Nova servo",
-        "new-description": "Klaku ĉi tie por aldoni servon.",
         "default-ttl": "Defaŭlta TTL",
         "ttl": "TTL",
         "ttl-long": "Tempo Por Vivi",
@@ -490,14 +489,7 @@
         "showrrtypes": "Montri resursajn tipojn asociitajn kun servo (por spertuloj)",
         "success": "Ĝuu HappyDomain plu.",
         "success-change": "Viaj agordoj estis konservitaj.",
-        "title": "Agordoj",
-        "zoneview": {
-            "grid": "Krada vido (plej simpla)",
-            "list": "Lista vido (plej rapida)",
-            "records": "Listo kun rikordoj (spertula)",
-            "title": "Zona vido",
-            "description": "Elektu kiel vi volas montri vian domajnan zonon"
-        }
+        "title": "Agordoj"
     },
     "record": {
         "A": "IPv4-adreso",

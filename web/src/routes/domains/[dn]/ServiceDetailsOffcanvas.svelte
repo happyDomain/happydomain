@@ -41,16 +41,14 @@
     } from "@sveltestrap/sveltestrap";
 
     import { getServiceSpec } from "$lib/api/service_specs";
-    import { deleteZoneService, updateZoneService } from "$lib/api/zone";
     import ServiceBadges from "./[[historyid]]/ServiceBadges.svelte";
+    import { deleteService as doDeleteService, isDeletable, saveService, servicePath } from "./serviceActions";
     import PropagationStatus from "$lib/components/services/PropagationStatus.svelte";
     import RecordLine from "$lib/components/services/editors/RecordLine.svelte";
     import { collectRRs } from "$lib/dns";
     import type { Domain } from "$lib/model/domain";
     import { navigate } from "$lib/stores/config";
-    import { domainLink } from "$lib/stores/domains";
     import { servicesSpecs, servicesSpecsLoaded } from "$lib/stores/services";
-    import { thisZone } from "$lib/stores/thiszone";
     import { t } from "$lib/translations";
     import { trapFocus } from "$lib/utils/focustrap";
 
@@ -101,11 +99,10 @@
     let deleteInProgress = $state(false);
 
     function deleteService() {
-        if (!service || !$thisZone) return;
+        if (!service) return;
         deleteInProgress = true;
-        deleteZoneService(domain, $thisZone.id, service).then(
-            (z) => {
-                thisZone.set(z);
+        doDeleteService(domain, service).then(
+            () => {
                 deleteInProgress = false;
                 isOpen = false;
             },
@@ -116,20 +113,15 @@
         );
     }
 
-    let canDelete = $derived(
-        !!service?._id &&
-            service._svctype !== "abstract.Origin" &&
-            service._svctype !== "abstract.NSOnlyOrigin",
-    );
+    let canDelete = $derived(!!service && isDeletable(service));
 
     let ttlSaveInProgress = $state(false);
 
     function saveTtl() {
-        if (!service || !$thisZone) return;
+        if (!service) return;
         ttlSaveInProgress = true;
-        updateZoneService(domain, $thisZone.id, service).then(
-            (z) => {
-                thisZone.set(z);
+        saveService(domain, service).then(
+            () => {
                 setTimeout(() => {
                     ttlSaveInProgress = false;
                 }, 500);
@@ -229,9 +221,7 @@
                 outline
                 on:click={() => {
                     isOpen = false;
-                    navigate(
-                        `/domains/${encodeURIComponent(domainLink(domain.id))}/${encodeURIComponent(selectedHistory ?? "")}/${encodeURIComponent(service._domain ? service._domain : "@")}/${encodeURIComponent(service._id!)}`,
-                    );
+                    navigate(servicePath(domain, selectedHistory ?? "", service));
                 }}
             >
                 <Icon name="pencil" />
