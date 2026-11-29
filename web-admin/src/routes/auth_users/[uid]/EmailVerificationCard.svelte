@@ -34,7 +34,7 @@
 
     import type { HappydnsUserAuth } from '$lib/api-admin';
     import {
-        putAuthByUid,
+        patchAuthByUid,
         postAuthByUidValidationLink,
         postAuthByUidSendValidationEmail,
         postAuthByUidValidateEmail,
@@ -126,12 +126,11 @@
 
         actionLoading = 'validate_email';
         try {
-            const { error: err } = await putAuthByUid({
+            const { error: err } = await patchAuthByUid({
                 path: { uid },
-                body: {
-                    email: authUser.email,
-                    emailVerification: undefined
-                }
+                // An explicit null is required to clear the field: undefined
+                // would be dropped from the JSON body.
+                body: { emailVerification: null } as any,
             });
             if (err) throw new Error((err as any)?.errmsg || String(err));
             onRefresh();

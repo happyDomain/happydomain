@@ -39,7 +39,7 @@
     } from "@sveltestrap/sveltestrap";
 
     import type { HappydnsUserAuth } from '$lib/api-admin';
-    import { putAuthByUid } from '$lib/api-admin';
+    import { patchAuthByUid } from '$lib/api-admin';
     import { toasts } from '$lib/stores/toasts';
     import { toDatetimeLocal, fromDatetimeLocal } from '$lib/utils';
 
@@ -94,7 +94,7 @@
                 body.emailVerification = null;
             }
 
-            const { error: err } = await putAuthByUid({
+            const { error: err } = await patchAuthByUid({
                 path: { uid: authUser.id ?? '' },
                 body: body
             });

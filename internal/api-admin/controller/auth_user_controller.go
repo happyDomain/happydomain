@@ -161,16 +161,16 @@ func (ac *AuthUserController) GetAuthUser(c *gin.Context) {
 	c.JSON(http.StatusOK, user)
 }
 
-// UpdateAuthUser updates an existing user account.
+// UpdateAuthUser replaces an existing user account.
 //
-//	@Summary		Update user
+//	@Summary		Replace user
 //	@Schemes
-//	@Description	Update an existing user account's information.
+//	@Description	Replace an existing user account with the given data; fields absent from the body are reset.
 //	@Tags			admin-users
 //	@Accept			json
 //	@Produce		json
 //	@Param			uid		path		string				true	"User identifier (email or ID)"
-//	@Param			body	body		happydns.UserAuth	true	"Updated user data"
+//	@Param			body	body		happydns.UserAuth	true	"Complete user data"
 //	@Success		200		{object}	happydns.UserAuth
 //	@Failure		400		{object}	happydns.ErrorResponse	"Invalid input"
 //	@Failure		404		{object}	happydns.ErrorResponse	"User not found"
@@ -179,8 +179,36 @@ func (ac *AuthUserController) GetAuthUser(c *gin.Context) {
 func (ac *AuthUserController) UpdateAuthUser(c *gin.Context) {
 	user := c.MustGet("authuser").(*happydns.UserAuth)
 
-	uu := &happydns.UserAuth{}
-	err := c.ShouldBindJSON(&uu)
+	ac.saveAuthUser(c, user, &happydns.UserAuth{})
+}
+
+// PatchAuthUser updates the given fields of an existing user account.
+//
+//	@Summary		Update user
+//	@Schemes
+//	@Description	Update the given fields of an existing user account; fields absent from the body are kept, null clears them.
+//	@Tags			admin-users
+//	@Accept			json
+//	@Produce		json
+//	@Param			uid		path		string				true	"User identifier (email or ID)"
+//	@Param			body	body		happydns.UserAuth	true	"Fields to update"
+//	@Success		200		{object}	happydns.UserAuth
+//	@Failure		400		{object}	happydns.ErrorResponse	"Invalid input"
+//	@Failure		404		{object}	happydns.ErrorResponse	"User not found"
+//	@Failure		500		{object}	happydns.ErrorResponse
+//	@Router			/auth/{uid} [patch]
+func (ac *AuthUserController) PatchAuthUser(c *gin.Context) {
+	user := c.MustGet("authuser").(*happydns.UserAuth)
+
+	// Decode on top of a copy of the stored user, so that fields absent from
+	// the request body are kept instead of being reset to their zero value.
+	uu := *user
+	ac.saveAuthUser(c, user, &uu)
+}
+
+// saveAuthUser decodes the request body into uu, then saves it as user.
+func (ac *AuthUserController) saveAuthUser(c *gin.Context, user *happydns.UserAuth, uu *happydns.UserAuth) {
+	err := c.ShouldBindJSON(uu)
 	if err != nil {
 		c.AbortWithStatusJSON(http.StatusBadRequest, happydns.ErrorResponse{Message: fmt.Sprintf("Something is wrong in received data: %s", err.Error())})
 		return
