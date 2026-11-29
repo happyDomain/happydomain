@@ -25,7 +25,7 @@
     import { Button, Icon, Input } from "@sveltestrap/sveltestrap";
     import { t } from "$lib/translations";
     import type { Domain } from "$lib/model/domain";
-    import type { dnsResource, dnsRR } from "$lib/dns_rr";
+    import { getRrtype, newRR, type dnsResource, type dnsTypeSSHFP } from "$lib/dns_rr";
 
     interface Props {
         dn: string;
@@ -37,20 +37,23 @@
     let { dn, origin, readonly = false, value = $bindable({}) }: Props = $props();
     const type = "svcs.SSHFPs";
 
-    // Initialize sshfp array if needed - cast to array type
-    if (!value["sshfp"]) {
-        value["sshfp"] = [] as any;
+    // The service body holds its records under "SSHFP", which dnsResource
+    // does not know about.
+    const body = value as Record<string, unknown>;
+    if (!body["SSHFP"]) {
+        body["SSHFP"] = [];
     }
 
-    // Type-safe accessor for sshfp records as array
-    const getSSHFPArray = (): dnsRR[] => (value["sshfp"] as any) as dnsRR[];
+    // Read back through the body on each access: the state proxy hands out the
+    // reactive array, which a plain assignment expression would not.
+    const getSSHFPArray = (): dnsTypeSSHFP[] => body["SSHFP"] as dnsTypeSSHFP[];
 
     function addSSHFP() {
-        const sshfpArray = getSSHFPArray();
-        if (!sshfpArray) {
-            value["sshfp"] = [] as any;
-        }
-        getSSHFPArray().push({ Algorithm: 1, Type: 1, FingerPrint: "" } as any);
+        getSSHFPArray().push({
+            ...(newRR("", getRrtype("SSHFP")) as dnsTypeSSHFP),
+            Algorithm: 1,
+            Type: 1,
+        });
     }
 
     function deleteSSHFP(idx: number) {

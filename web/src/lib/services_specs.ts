@@ -16,6 +16,44 @@ export const servicesSpecs: Record<string, ServiceInfos> = {
             "nearAlone": true
         }
     },
+    "abstract.CalDAV": {
+        "name": "CalDAV (Calendar)",
+        "_svctype": "abstract.CalDAV",
+        "description": "",
+        "family": "abstract",
+        "categories": [
+            "service",
+            "groupware"
+        ],
+        "record_types": null,
+        "restrictions": {
+            "nearAlone": true,
+            "needTypes": [
+                33,
+                16
+            ],
+            "single": true
+        }
+    },
+    "abstract.CardDAV": {
+        "name": "CardDAV (Address Book)",
+        "_svctype": "abstract.CardDAV",
+        "description": "",
+        "family": "abstract",
+        "categories": [
+            "service",
+            "groupware"
+        ],
+        "record_types": null,
+        "restrictions": {
+            "nearAlone": true,
+            "needTypes": [
+                33,
+                16
+            ],
+            "single": true
+        }
+    },
     "abstract.Delegation": {
         "name": "Delegation",
         "_svctype": "abstract.Delegation",
@@ -78,6 +116,24 @@ export const servicesSpecs: Record<string, ServiceInfos> = {
         "record_types": null,
         "restrictions": {}
     },
+    "abstract.Kerberos": {
+        "name": "Kerberos",
+        "_svctype": "abstract.Kerberos",
+        "description": "",
+        "family": "abstract",
+        "categories": [
+            "service",
+            "authentication"
+        ],
+        "record_types": null,
+        "restrictions": {
+            "nearAlone": true,
+            "needTypes": [
+                33
+            ],
+            "single": true
+        }
+    },
     "abstract.KeybaseVerif": {
         "name": "Keybase Verification",
         "_svctype": "abstract.KeybaseVerif",
@@ -90,6 +146,34 @@ export const servicesSpecs: Record<string, ServiceInfos> = {
         "restrictions": {
             "nearAlone": true
         }
+    },
+    "abstract.LDAP": {
+        "name": "LDAP Directory",
+        "_svctype": "abstract.LDAP",
+        "description": "",
+        "family": "abstract",
+        "categories": [
+            "service"
+        ],
+        "record_types": null,
+        "restrictions": {
+            "nearAlone": true,
+            "needTypes": [
+                33
+            ],
+            "single": true
+        }
+    },
+    "abstract.LibravatarServer": {
+        "name": "Federated Avatar",
+        "_svctype": "abstract.LibravatarServer",
+        "description": "",
+        "family": "abstract",
+        "categories": [
+            "service"
+        ],
+        "record_types": null,
+        "restrictions": {}
     },
     "abstract.MatrixIM": {
         "name": "Matrix IM",
@@ -172,6 +256,24 @@ export const servicesSpecs: Record<string, ServiceInfos> = {
         "family": "abstract",
         "categories": [
             "email"
+        ],
+        "record_types": null,
+        "restrictions": {
+            "nearAlone": true,
+            "needTypes": [
+                33
+            ],
+            "single": true
+        }
+    },
+    "abstract.SIP": {
+        "name": "SIP / VoIP",
+        "_svctype": "abstract.SIP",
+        "description": "",
+        "family": "abstract",
+        "categories": [
+            "service",
+            "voip"
         ],
         "record_types": null,
         "restrictions": {
@@ -268,6 +370,46 @@ export const servicesSpecs: Record<string, ServiceInfos> = {
             "single": true
         }
     },
+    "svcs.Alias": {
+        "name": "Alias",
+        "_svctype": "svcs.Alias",
+        "description": "Maps an alias to another (canonical) domain.",
+        "family": "",
+        "categories": [
+            "alias"
+        ],
+        "record_types": [
+            5,
+            39,
+            65280,
+            65281,
+            65284,
+            65282,
+            65283,
+            65285
+        ],
+        "restrictions": {
+            "single": true
+        }
+    },
+    "svcs.BIMI": {
+        "name": "BIMI",
+        "_svctype": "svcs.BIMI",
+        "description": "",
+        "family": "",
+        "categories": [
+            "email"
+        ],
+        "record_types": [
+            16
+        ],
+        "restrictions": {
+            "nearAlone": true,
+            "needTypes": [
+                16
+            ]
+        }
+    },
     "svcs.CAAPolicy": {
         "name": "Certification Authority Authorization",
         "_svctype": "svcs.CAAPolicy",
@@ -282,25 +424,6 @@ export const servicesSpecs: Record<string, ServiceInfos> = {
         "restrictions": {
             "needTypes": [
                 257
-            ],
-            "single": true
-        }
-    },
-    "svcs.CNAME": {
-        "name": "Alias",
-        "_svctype": "svcs.CNAME",
-        "description": "Maps an alias to another (canonical) domain.",
-        "family": "",
-        "categories": [
-            "alias"
-        ],
-        "record_types": [
-            5
-        ],
-        "restrictions": {
-            "alone": true,
-            "needTypes": [
-                5
             ],
             "single": true
         }
@@ -357,6 +480,43 @@ export const servicesSpecs: Record<string, ServiceInfos> = {
             "needTypes": [
                 16
             ]
+        }
+    },
+    "svcs.DMARCReport": {
+        "name": "DMARC allow receiving reports",
+        "_svctype": "svcs.DMARCReport",
+        "description": "",
+        "family": "",
+        "categories": [
+            "email"
+        ],
+        "record_types": [
+            16
+        ],
+        "restrictions": {
+            "nearAlone": true,
+            "needTypes": [
+                16
+            ]
+        }
+    },
+    "svcs.ForSale": {
+        "name": "Domain For Sale",
+        "_svctype": "svcs.ForSale",
+        "description": "",
+        "family": "",
+        "categories": [
+            "service"
+        ],
+        "record_types": [
+            16
+        ],
+        "restrictions": {
+            "nearAlone": true,
+            "needTypes": [
+                16
+            ],
+            "single": true
         }
     },
     "svcs.MTA_STS": {

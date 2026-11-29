@@ -402,6 +402,20 @@
             "contact-phone": "Contact Phone",
             "add-contact-email": "Add contact email",
             "add-contact-phone": "Add contact phone"
+        },
+        "FORSALE": {
+            "intro": "Let potential buyers know this domain name is for sale. Add as much or as little detail as you want.",
+            "fval": "Price",
+            "ftxt": "Message",
+            "furi": "Link",
+            "fcod": "Code",
+            "add": "Add:",
+            "price-currency": "USD",
+            "price-amount": "750",
+            "text-placeholder": "Call for info.",
+            "uri-placeholder": "https://example.com/for-sale",
+            "code-placeholder": "EXCO-S2lscm95IHdhcyBoZXJl",
+            "too-long": "{{count}} octets, {{max}} maximum"
         }
     },
     "service": {
