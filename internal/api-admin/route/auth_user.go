@@ -40,6 +40,7 @@ func declareUserAuthsRoutes(router *gin.RouterGroup, dep Dependencies, store sto
 
 	apiUsersRoutes.GET("", ac.GetAuthUser)
 	apiUsersRoutes.PUT("", ac.UpdateAuthUser)
+	apiUsersRoutes.PATCH("", ac.PatchAuthUser)
 	apiUsersRoutes.DELETE("", ac.DeleteAuthUser)
 
 	apiUsersRoutes.POST("/recover_link", ac.RecoverUserAcct)
