@@ -32,6 +32,17 @@ import (
 	"git.happydns.org/happyDomain/model"
 )
 
+// NewUserRequest is what an administrator gives to create a user: the
+// identifier, dates and default settings are filled in by the server.
+type NewUserRequest struct {
+	// Email is the User's login and means of contact.
+	Email string `json:"email" binding:"required,email"`
+}
+
+func (r *NewUserRequest) GetUserId() happydns.Identifier { return nil }
+func (r *NewUserRequest) GetEmail() string               { return r.Email }
+func (r *NewUserRequest) JoinNewsletter() bool           { return false }
+
 type UserController struct {
 	userService happydns.UserUsecase
 	store       user.UserStorage
@@ -93,20 +104,21 @@ func (uc *UserController) GetUsers(c *gin.Context) {
 //	@Tags			admin-users
 //	@Accept			json
 //	@Produce		json
-//	@Param			body	body		happydns.User			true	"User information"
+//	@Param			body	body		controller.NewUserRequest	true	"User information"
 //	@Success		200		{object}	happydns.User			"The created user"
 //	@Failure		400		{object}	happydns.ErrorResponse	"Invalid input"
 //	@Failure		500		{object}	happydns.ErrorResponse
 //	@Router			/users [post]
 func (uc *UserController) NewUser(c *gin.Context) {
-	uu := &happydns.User{}
-	err := c.ShouldBindJSON(&uu)
+	var req NewUserRequest
+	err := c.ShouldBindJSON(&req)
 	if err != nil {
 		c.AbortWithStatusJSON(http.StatusBadRequest, happydns.ErrorResponse{Message: fmt.Sprintf("Something is wrong in received data: %s", err.Error())})
 		return
 	}
 
-	happydns.ApiResponse(c, uu, uc.store.CreateOrUpdateUser(uu))
+	uu, err := uc.userService.CreateUser(&req)
+	happydns.ApiResponse(c, uu, err)
 }
 
 // deleteUsers deletes all users from the database.
