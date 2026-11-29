@@ -58,15 +58,24 @@ afterEach(() => {
 });
 
 describe("ModalSaveAsTemplate", () => {
+    // The focus trap attaches one frame after the dialog shows up, and moves
+    // focus to it then: typing before that would lose keystrokes to it.
+    async function open(): Promise<void> {
+        controls.Open();
+        await waitFor(() =>
+            expect(screen.getByRole("dialog")).toHaveAttribute("aria-modal", "true"),
+        );
+    }
+
     it("saves the zone shown as a template", async () => {
         const user = userEvent.setup();
         const saved = { id: "t1", name: "Mail" } as ZoneTemplate;
         api.createZoneTemplate.mockResolvedValue(saved);
         zoneTemplates.set([]);
         render(ModalSaveAsTemplate, { domain, selectedHistory: "z1" });
-        controls.Open();
+        await open();
 
-        await user.type(await screen.findByLabelText("Name"), "Mail");
+        await user.type(screen.getByLabelText("Name"), "Mail");
         await user.type(screen.getByLabelText("Description"), "Our mail servers");
         await user.click(screen.getByRole("button", { name: "Save the template" }));
 
@@ -95,9 +104,9 @@ describe("ModalSaveAsTemplate", () => {
         const user = userEvent.setup();
         api.createZoneTemplate.mockResolvedValue({ id: "t1", name: "Mail" });
         render(ModalSaveAsTemplate, { domain, selectedHistory: "z1" });
-        controls.Open();
+        await open();
 
-        await user.type(await screen.findByLabelText("Name"), "Mail");
+        await user.type(screen.getByLabelText("Name"), "Mail");
         await user.click(screen.getByRole("button", { name: "Save the template" }));
 
         await waitFor(() => expect(toasts.addToast).toHaveBeenCalled());
@@ -109,9 +118,9 @@ describe("ModalSaveAsTemplate", () => {
         const user = userEvent.setup();
         api.createZoneTemplate.mockResolvedValue({ id: "t1", name: "Mail" });
         render(ModalSaveAsTemplate, { domain });
-        controls.Open();
+        await open();
 
-        await user.type(await screen.findByLabelText("Name"), "Mail");
+        await user.type(screen.getByLabelText("Name"), "Mail");
         await user.click(screen.getByRole("button", { name: "Save the template" }));
 
         await waitFor(() =>
@@ -125,9 +134,9 @@ describe("ModalSaveAsTemplate", () => {
         const user = userEvent.setup();
         api.createZoneTemplate.mockRejectedValue(new Error("quota reached"));
         render(ModalSaveAsTemplate, { domain, selectedHistory: "z1" });
-        controls.Open();
+        await open();
 
-        await user.type(await screen.findByLabelText("Name"), "Mail");
+        await user.type(screen.getByLabelText("Name"), "Mail");
         await user.click(screen.getByRole("button", { name: "Save the template" }));
 
         expect(await screen.findByText("quota reached")).toBeVisible();

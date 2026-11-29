@@ -37,13 +37,13 @@
         Input,
         InputGroup,
         Label,
-        Modal,
         ModalBody,
         ModalFooter,
         ModalHeader,
         Spinner,
     } from "@sveltestrap/sveltestrap";
 
+    import Modal from "$lib/components/Modal.svelte";
     import { putUsersByUidProvidersByPid, deleteUsersByUidProvidersByPid } from '$lib/api-admin';
     import type { HappydnsProvider } from '$lib/api-admin';
     import { toasts } from '$lib/stores/toasts';
