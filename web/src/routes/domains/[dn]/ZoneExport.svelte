@@ -32,6 +32,7 @@
     import TileLoader from "$lib/components/TileLoader.svelte";
     import type { Domain } from "$lib/model/domain";
     import { t } from "$lib/translations";
+    import { downloadBlob } from "$lib/utils/checkers";
 
     hljs.registerLanguage("dns", dns);
 
@@ -59,6 +60,11 @@
         });
     }
 
+    function downloadZone(content: string): void {
+        const name = domain.domain.replace(/\.$/, "") || "root";
+        downloadBlob(content, `${name}.zone`, "text/dns");
+    }
+
     function highlight(content: string): string {
         return hljs.highlight(content, { language: "dns" }).value;
     }
@@ -70,7 +76,17 @@
         domain={domain.domain}
         subtitle={$t("domains.view.subtitle")}
     >
-        <div class="flex-fill d-flex flex-column justify-content-end mb-2">
+        <div class="flex-fill d-flex justify-content-end align-items-end gap-2 mb-2">
+            <Button
+                color="secondary"
+                outline
+                size="sm"
+                onclick={() => zoneContent && downloadZone(zoneContent)}
+                disabled={!zoneContent}
+            >
+                <i class="bi bi-download"></i>
+                {$t("common.download")}
+            </Button>
             <Button
                 color="secondary"
                 outline

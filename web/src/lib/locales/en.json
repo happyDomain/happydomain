@@ -51,6 +51,7 @@
         "skip-to-content": "Skip to main content",
         "continue": "Continue",
         "create-thing": "Create {{thing}}",
+        "download": "Download",
         "delete": "Delete",
         "domain": "Domain or subdomain",
         "edit": "Edit",

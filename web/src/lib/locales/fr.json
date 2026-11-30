@@ -52,6 +52,7 @@
         "not-supported": "Non pris en charge",
         "continue": "Continuer",
         "create-thing": "Créer {{thing}}",
+        "download": "Télécharger",
         "delete": "Supprimer",
         "domain": "Domaine ou sous-domaine",
         "edit": "Modifier",
