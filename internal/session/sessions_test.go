@@ -117,3 +117,50 @@ func Test_SessionStore_BearerToken(t *testing.T) {
 		t.Error("expected nothing stored under the token")
 	}
 }
+
+// Test_SessionStore_BasicAuth checks the token is accepted from either field
+// of HTTP Basic credentials: git clients and most tools ask for a username
+// and a password, and the convention is to give the token as the password.
+func Test_SessionStore_BasicAuth(t *testing.T) {
+	db, _ := inmemory.Instantiate()
+	user := &happydns.User{Id: happydns.Identifier([]byte("user")), Email: "user@example.com"}
+
+	created, err := sessionUC.NewService(db).CreateUserSession(user, "git")
+	if err != nil {
+		t.Fatalf("unexpected error creating the session: %v", err)
+	}
+
+	store := session.NewSessionStore(&happydns.Options{}, db, securecookie.GenerateRandomKey(32))
+
+	cases := []struct {
+		name     string
+		username string
+		password string
+		found    bool
+	}{
+		{"token as username", created.Token, "", true},
+		{"token as username, any password", created.Token, "x-oauth-basic", true},
+		{"token as password", "user@example.com", created.Token, true},
+		{"token as password, empty username", "", created.Token, true},
+		{"no token", "user@example.com", "hunter2", false},
+		{"unknown token as password", "user@example.com", strings.Repeat("A", sessionUC.SessionIDLen), false},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			req := httptest.NewRequest("GET", "/api/git/example.com.git/info/refs", nil)
+			req.SetBasicAuth(tc.username, tc.password)
+
+			sess, _ := store.New(req, session.COOKIE_NAME)
+			if sess.IsNew == tc.found {
+				t.Fatalf("session found = %v, want %v", !sess.IsNew, tc.found)
+			}
+			if !tc.found {
+				return
+			}
+			if iduser, _ := sess.Values["iduser"].(happydns.Identifier); !iduser.Equals(user.Id) {
+				t.Errorf("expected the session of %v, got %v", user.Id, sess.Values["iduser"])
+			}
+		})
+	}
+}
