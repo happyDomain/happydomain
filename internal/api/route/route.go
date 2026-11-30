@@ -167,6 +167,8 @@ func DeclareRoutes(cfg *happydns.Options, router *gin.RouterGroup, dep Dependenc
 	DeclareUserRecoveryRoutes(apiRoutes, dep.AuthUser, auc)
 	DeclareVersionRoutes(apiRoutes)
 
+	DeclareZoneGitRoutes(cfg, apiRoutes, dep)
+
 	// Below apiRoutes, so that it shares its no-store.
 	apiAuthRoutes := apiRoutes.Group("")
 
