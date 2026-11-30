@@ -78,9 +78,13 @@ func (s *SessionStore) New(r *http.Request, name string) (*sessions.Session, err
 			if IsValidSessionID(flds[1]) {
 				session.ID = flds[1]
 			}
-		} else if user, _, ok := r.BasicAuth(); ok {
+		} else if user, pass, ok := r.BasicAuth(); ok {
+			// The token is accepted from either field: git and most
+			// tools ask for both, and expect the token as the password.
 			if IsValidSessionID(user) {
 				session.ID = user
+			} else if IsValidSessionID(pass) {
+				session.ID = pass
 			}
 		}
 	} else if cookie, err := r.Cookie(name); err == nil {
