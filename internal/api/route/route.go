@@ -169,6 +169,8 @@ func DeclareRoutes(cfg *happydns.Options, router *gin.RouterGroup, dep Dependenc
 	DeclareUserRecoveryRoutes(apiRoutes, dep.AuthUser, auc)
 	DeclareVersionRoutes(apiRoutes)
 
+	DeclareZoneGitRoutes(cfg, router, dep)
+
 	apiAuthRoutes := router.Group("/api")
 
 	if cfg.NoAuth {
