@@ -579,6 +579,12 @@
         "draft": "draft",
         "empty": "No history yet for this zone.",
         "expires-on": "Expires on",
+        "git": {
+            "api-key": "Manage my API keys",
+            "copy": "Copy the clone command",
+            "help": "Each saved version is a commit, each publication a tag. Use an API key of your account as the password.",
+            "title": "Clone with git"
+        },
         "live": "live",
         "loading": "Loading history information",
         "modified-on": "Modified on",

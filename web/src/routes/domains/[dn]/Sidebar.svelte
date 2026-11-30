@@ -42,6 +42,7 @@
     import { sortedDomains, sortedDomainsWithIntermediate } from "$lib/stores/thiszone";
     import ButtonZonePublish from "./ButtonZonePublish.svelte";
     import HistoryTimeline from "$lib/components/zones/HistoryTimeline.svelte";
+    import HistoryGitClone from "./HistoryGitClone.svelte";
     import ServiceSidebar from "$lib/components/zones/ServiceSidebar.svelte";
     import SubdomainListTiny from "$lib/components/zones/SubdomainListTiny.svelte";
     import DashboardSidebar from "./DashboardSidebar.svelte";
@@ -159,6 +160,7 @@
                     dn={encodeURIComponent(domainLink(selectedDomain))}
                 />
             </div>
+            <HistoryGitClone domain={page.data.historyDomain} />
         {/if}
     {:else if page.route.id && page.route.id.startsWith("/domains/[dn]/logs")}
         {#if page.data.logs}
