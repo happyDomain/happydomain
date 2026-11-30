@@ -22,10 +22,13 @@
 package zone
 
 import (
+	"cmp"
+	"slices"
 	"strings"
 
 	"github.com/miekg/dns"
 
+	"git.happydns.org/happyDomain/internal/helpers"
 	"git.happydns.org/happyDomain/internal/usecase/service"
 	"git.happydns.org/happyDomain/model"
 	svcs "git.happydns.org/happyDomain/services"
@@ -40,19 +43,61 @@ func NewListRecordsUsecase() *ListRecordsUsecase {
 	return &ListRecordsUsecase{}
 }
 
-// ToZoneFile renders all records of zone as a standard zone-file string,
-// with the SOA record placed first.
+// ToZoneFile renders all records of zone as a standard zone-file string. The
+// records are sorted by owner name, after the SOA and the apex NS records, so
+// the same zone always renders to the same text.
 func (uc *ListRecordsUsecase) ToZoneFile(domain *happydns.Domain, zone *happydns.Zone) string {
 	records := uc.List(domain, zone)
+	origin := dns.Fqdn(domain.DomainName)
+
+	lines := make([]zoneFileLine, len(records))
+	for i, rr := range records {
+		hdr := rr.Header()
+		rank := 2
+		if hdr.Rrtype == dns.TypeSOA {
+			rank = 0
+		} else if hdr.Rrtype == dns.TypeNS && strings.EqualFold(hdr.Name, origin) {
+			rank = 1
+		}
+		lines[i] = zoneFileLine{
+			rank:   rank,
+			name:   hdr.Name,
+			rrtype: hdr.Rrtype,
+			text:   rr.String(),
+		}
+	}
+	slices.SortFunc(lines, compareZoneFileLines)
 
 	var ret strings.Builder
 
-	for _, rr := range records {
-		ret.WriteString(rr.String())
+	for _, line := range lines {
+		ret.WriteString(line.text)
 		ret.WriteString("\n")
 	}
 
 	return ret.String()
+}
+
+// zoneFileLine precomputes the text of a record, so it is not rebuilt on
+// each comparison.
+type zoneFileLine struct {
+	rank   int // 0 for the SOA, 1 for the apex NS, 2 for the others
+	name   string
+	rrtype uint16
+	text   string
+}
+
+func compareZoneFileLines(a, b zoneFileLine) int {
+	if c := cmp.Compare(a.rank, b.rank); c != 0 {
+		return c
+	}
+	if c := helpers.CompareDomainNames(a.name, b.name); c != 0 {
+		return c
+	}
+	if c := cmp.Compare(a.rrtype, b.rrtype); c != 0 {
+		return c
+	}
+	return strings.Compare(a.text, b.text)
 }
 
 // List expands every service in zone into its raw DNS records, ensures the SOA

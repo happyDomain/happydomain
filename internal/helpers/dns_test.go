@@ -1435,3 +1435,36 @@ func TestServiceAbsolute_Apex(t *testing.T) {
 		}
 	}
 }
+
+func TestCompareDomainNames(t *testing.T) {
+	// RFC 4034, section 6.1.
+	ordered := []string{
+		"example.",
+		"a.example.",
+		"yljkjljk.a.example.",
+		"Z.a.example.",
+		"zABC.a.EXAMPLE.",
+		"z.example.",
+		"*.z.example.",
+		"\\200.z.example.",
+	}
+
+	for i, a := range ordered {
+		for j, b := range ordered {
+			got := CompareDomainNames(a, b)
+			want := 0
+			if i < j {
+				want = -1
+			} else if i > j {
+				want = 1
+			}
+			if (got < 0) != (want < 0) || (got > 0) != (want > 0) {
+				t.Errorf("CompareDomainNames(%q, %q) = %d, want sign of %d", a, b, got, want)
+			}
+		}
+	}
+
+	if c := CompareDomainNames("WWW.example.com.", "www.example.com."); c != 0 {
+		t.Errorf("CompareDomainNames should ignore case, got %d", c)
+	}
+}

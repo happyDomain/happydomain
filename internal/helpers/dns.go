@@ -22,6 +22,7 @@
 package helpers
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"log"
@@ -115,6 +116,20 @@ func cutSuffixFold(s, suffix string) (before string, found bool) {
 		return s, false
 	}
 	return s[:len(s)-len(suffix)], true
+}
+
+// CompareDomainNames orders two domain names in the canonical order of RFC
+// 4034: label by label from the root, case-insensitively, so that a name is
+// followed by its subdomains.
+func CompareDomainNames(a, b string) int {
+	la := dns.SplitDomainName(strings.ToLower(a))
+	lb := dns.SplitDomainName(strings.ToLower(b))
+	for i, j := len(la)-1, len(lb)-1; i >= 0 && j >= 0; i, j = i-1, j-1 {
+		if c := strings.Compare(la[i], lb[j]); c != 0 {
+			return c
+		}
+	}
+	return cmp.Compare(len(la), len(lb))
 }
 
 func NewRecord(domain string, rrtype string, ttl uint32, origin string) happydns.Record {
