@@ -157,7 +157,7 @@ func TestObserveProviderCall_GetZoneCorrections_Success(t *testing.T) {
 	metrics.ProviderAPICallsTotal.Reset()
 
 	a := newTestAdapter(&mockDNSProvider{})
-	_, _, err := a.GetZoneCorrections("example.com.", nil)
+	_, _, _, err := a.GetZoneCorrections("example.com.", nil)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -171,7 +171,7 @@ func TestObserveProviderCall_GetZoneCorrections_Error(t *testing.T) {
 	metrics.ProviderAPICallsTotal.Reset()
 
 	a := newTestAdapter(&mockDNSProvider{getZoneRecordsErr: errors.New("provider down")})
-	_, _, err := a.GetZoneCorrections("example.com.", nil)
+	_, _, _, err := a.GetZoneCorrections("example.com.", nil)
 	if err == nil {
 		t.Fatal("expected an error, got nil")
 	}

@@ -74,8 +74,8 @@ func (fakeActuator) CreateDomain(string) error { return nil }
 func (fakeActuator) GetZoneRecords(string) ([]happydns.Record, error) {
 	return nil, nil
 }
-func (fakeActuator) GetZoneCorrections(string, []happydns.Record) ([]*happydns.Correction, int, error) {
-	return nil, 0, nil
+func (fakeActuator) GetZoneCorrections(string, []happydns.Record) ([]*happydns.Correction, int, []*happydns.SettingsChange, error) {
+	return nil, 0, nil, nil
 }
 func (fakeActuator) ListZones() ([]string, error) { return nil, nil }
 

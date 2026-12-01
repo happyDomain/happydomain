@@ -46,7 +46,7 @@ func TestPublicDNSDiscoveryIsReadOnly(t *testing.T) {
 	if _, ok := actuator.(happydns.DiscoveryZoneGetter); !ok {
 		t.Error("the actuator does not take the known subdomains")
 	}
-	if _, _, err := actuator.GetZoneCorrections("example.com.", nil); err == nil {
+	if _, _, _, err := actuator.GetZoneCorrections("example.com.", nil); err == nil {
 		t.Error("GetZoneCorrections succeeded on a read-only provider")
 	}
 }

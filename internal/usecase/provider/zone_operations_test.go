@@ -48,8 +48,8 @@ func (a *stubActuator) CanCreateDomain() bool          { return false }
 func (a *stubActuator) CanListZones() bool             { return false }
 func (a *stubActuator) CreateDomain(fqdn string) error { return nil }
 func (a *stubActuator) ListZones() ([]string, error)   { return nil, nil }
-func (a *stubActuator) GetZoneCorrections(domain string, wantedRecords []happydns.Record) ([]*happydns.Correction, int, error) {
-	return nil, 0, nil
+func (a *stubActuator) GetZoneCorrections(domain string, wantedRecords []happydns.Record) ([]*happydns.Correction, int, []*happydns.SettingsChange, error) {
+	return nil, 0, nil, nil
 }
 func (a *stubActuator) GetZoneRecords(domain string) ([]happydns.Record, error) {
 	a.listed = true

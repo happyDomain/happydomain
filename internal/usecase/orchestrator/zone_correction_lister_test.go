@@ -44,13 +44,14 @@ func (m *mockProviderGetter) GetUserProvider(_ context.Context, _ *happydns.User
 
 // mockZoneCorrector implements ZoneCorrector for testing.
 type mockZoneCorrector struct {
-	corrections []*happydns.Correction
-	nbDiff      int
-	err         error
+	corrections     []*happydns.Correction
+	nbDiff          int
+	settingsChanges []*happydns.SettingsChange
+	err             error
 }
 
-func (m *mockZoneCorrector) ListZoneCorrections(_ context.Context, _ *happydns.Provider, _ *happydns.Domain, _ []happydns.Record) ([]*happydns.Correction, int, error) {
-	return m.corrections, m.nbDiff, m.err
+func (m *mockZoneCorrector) ListZoneCorrections(_ context.Context, _ *happydns.Provider, _ *happydns.Domain, _ []happydns.Record) ([]*happydns.Correction, int, []*happydns.SettingsChange, error) {
+	return m.corrections, m.nbDiff, m.settingsChanges, m.err
 }
 
 // mockZoneRetriever implements ZoneRetriever for testing.

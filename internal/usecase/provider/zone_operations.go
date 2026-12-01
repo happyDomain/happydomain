@@ -46,10 +46,10 @@ func (s *Service) RetrieveZone(ctx context.Context, provider *happydns.Provider,
 }
 
 // ListZoneCorrections lists the corrections needed to synchronize the zone with the given records.
-func (s *Service) ListZoneCorrections(ctx context.Context, provider *happydns.Provider, domain *happydns.Domain, records []happydns.Record) ([]*happydns.Correction, int, error) {
+func (s *Service) ListZoneCorrections(ctx context.Context, provider *happydns.Provider, domain *happydns.Domain, records []happydns.Record) ([]*happydns.Correction, int, []*happydns.SettingsChange, error) {
 	instance, err := s.instantiate(ctx, provider)
 	if err != nil {
-		return nil, 0, err
+		return nil, 0, nil, err
 	}
 
 	return instance.GetZoneCorrections(domain.DomainName, records)

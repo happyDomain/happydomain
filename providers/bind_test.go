@@ -238,7 +238,7 @@ func TestInstantiatedProviderScreensZoneName(t *testing.T) {
 		t.Error("GetZoneRecords() expected an error for a zone name escaping the directory")
 	}
 
-	if _, _, err := actuator.GetZoneCorrections(escaping, nil); err == nil {
+	if _, _, _, err := actuator.GetZoneCorrections(escaping, nil); err == nil {
 		t.Error("GetZoneCorrections() expected an error for a zone name escaping the directory")
 	}
 

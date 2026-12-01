@@ -231,7 +231,7 @@ func TestGetZoneCorrectionsFiltersBothSides(t *testing.T) {
 		unknown,
 	}
 
-	if _, _, err := a.GetZoneCorrections("example.com.", wanted); err != nil {
+	if _, _, _, err := a.GetZoneCorrections("example.com.", wanted); err != nil {
 		t.Fatalf("GetZoneCorrections returned an error: %s", err)
 	}
 
@@ -261,7 +261,7 @@ func TestGetZoneCorrectionsWithoutAuditor(t *testing.T) {
 	a := newTestAdapter(&mockCorrectionsProvider{})
 	a.RecordAuditor = nil
 
-	_, _, err := a.GetZoneCorrections("example.com.", []happydns.Record{
+	_, _, _, err := a.GetZoneCorrections("example.com.", []happydns.Record{
 		mustRR(t, "www.example.com. 300 IN A 192.0.2.1"),
 	})
 	if err != nil {
@@ -395,7 +395,7 @@ func TestGetZoneCorrectionsKeepsSupportedPseudoTypes(t *testing.T) {
 
 	wanted := []happydns.Record{mustRR(t, "example.com. 300 IN ALIAS target.example.net.")}
 
-	if _, _, err := a.GetZoneCorrections("example.com.", wanted); err != nil {
+	if _, _, _, err := a.GetZoneCorrections("example.com.", wanted); err != nil {
 		t.Fatalf("GetZoneCorrections returned an error: %s", err)
 	}
 
@@ -446,7 +446,7 @@ func TestGetZoneCorrectionsRefusesUndeclaredPseudoTypes(t *testing.T) {
 	r53.Hdr = dns.RR_Header{Name: "cdn.example.com.", Rrtype: happydns.TypeR53ALIAS, Class: dns.ClassINET, Ttl: 300}
 	r53.Data.(*happydns.R53AliasRdata).Target = "aws.example.net."
 
-	_, _, err := a.GetZoneCorrections("example.com.", []happydns.Record{r53})
+	_, _, _, err := a.GetZoneCorrections("example.com.", []happydns.Record{r53})
 	if err == nil {
 		t.Fatal("GetZoneCorrections accepted a R53_ALIAS, but the provider does not declare it")
 	}

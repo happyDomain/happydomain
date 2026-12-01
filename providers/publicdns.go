@@ -122,8 +122,8 @@ func (a *publicDNSActuator) TestDomainExistence(ctx context.Context, domain stri
 	return err
 }
 
-func (a *publicDNSActuator) GetZoneCorrections(domain string, wantedRecords []happydns.Record) ([]*happydns.Correction, int, error) {
-	return nil, 0, errPublicDNSReadOnly
+func (a *publicDNSActuator) GetZoneCorrections(domain string, wantedRecords []happydns.Record) ([]*happydns.Correction, int, []*happydns.SettingsChange, error) {
+	return nil, 0, nil, errPublicDNSReadOnly
 }
 
 func (a *publicDNSActuator) ListZones() ([]string, error) {

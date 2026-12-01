@@ -39,7 +39,7 @@ import {
 import type { HappydnsImportProgressSnapshot, HappydnsService } from "$lib/api-base/types.gen";
 import { printRR } from "$lib/dns";
 import type { dnsRR } from "$lib/dns_rr";
-import type { Correction, FullCorrection } from "$lib/model/correction";
+import type { Correction, FullCorrection, SettingsChange } from "$lib/model/correction";
 import type { Domain } from "$lib/model/domain";
 import type { Zone, ZoneMeta } from "$lib/model/zone";
 import { loadFetch } from "$lib/hey-api";
@@ -78,7 +78,9 @@ export type RetrieveZoneProgress = HappydnsImportProgressSnapshot;
 
 // getRetrieveZoneProgress tells how far the retrieval of the zone in flight
 // is, null when none is.
-export async function getRetrieveZoneProgress(domain: Domain): Promise<RetrieveZoneProgress | null> {
+export async function getRetrieveZoneProgress(
+    domain: Domain,
+): Promise<RetrieveZoneProgress | null> {
     const res = await getDomainsByDomainIdRetrieveZone({
         path: { domainId: domain.id },
     });
@@ -102,17 +104,23 @@ export async function applyZone(
     );
 }
 
+export interface PreparedZone {
+    corrections: Array<FullCorrection>;
+    nbDiffs: number;
+    settingsChanges?: Array<SettingsChange>;
+}
+
 export async function prepareZone(
     domain: Domain,
     id: string,
     wantedCorrections: Array<string>,
-): Promise<{ corrections: Array<FullCorrection>; nbDiffs: number }> {
+): Promise<PreparedZone> {
     return unwrapSdkResponse(
         await postDomainsByDomainIdZoneByZoneIdPrepareChanges({
             path: { domainId: domain.id, zoneId: id },
             body: { wantedCorrections },
         }),
-    ) as { corrections: Array<FullCorrection>; nbDiffs: number };
+    ) as PreparedZone;
 }
 
 export async function importZone(domain: Domain, file: File | Blob): Promise<ZoneMeta> {
