@@ -5,7 +5,7 @@
             "title": "Exporter mes données",
             "description": "Téléchargez une archive complète de toutes vos données stockées dans HappyDomain.",
             "button": "Télécharger mes données",
-            "warning": "Le fichier exporté contient des données sensibles : des jetons de session actifs (utilisables pour se connecter à votre place) et des identifiants d'API de fournisseurs. Conservez-le en lieu sûr et ne le partagez pas.",
+            "warning": "Le fichier exporté contient des données sensibles : des jetons de session actifs (utilisables pour se connecter à votre place) et des identifiants d'API d'hébergeurs. Conservez-le en lieu sûr et ne le partagez pas.",
             "partial": "L'export s'est terminé avec des erreurs, certaines données peuvent être manquantes :"
         },
         "delete": {
@@ -117,7 +117,7 @@
             "apply-template": "Appliquer un modèle"
         },
         "alert": {
-            "remove": "Cette action retirera définitivement le domaine {{domain}} de votre liste. L'historique et les zones abstraites seront supprimés. Cela ne supprimera ni n'affectera votre domaine auprès de votre fournisseur, ni ne modifiera ce qui est actuellement diffusé. Cela ne concerne seulement que ce que vous voyez dans HappyDomain. Êtes-vous certain de vouloir continuer ?",
+            "remove": "Cette action retirera définitivement le domaine {{domain}} de votre liste. L'historique et les zones abstraites seront supprimés. Cela ne supprimera ni n'affectera votre domaine auprès de votre hébergeur DNS, ni ne modifiera ce qui est actuellement diffusé. Cela ne concerne seulement que ce que vous voyez dans HappyDomain. Êtes-vous certain de vouloir continuer ?",
             "unable-retrieve": {
                 "description": "Malheureusement, nous ne parvenons pas à obtenir les informations du domaine {{domain}} :",
                 "title": "Impossible de récupérer les informations du domaine"
@@ -130,7 +130,7 @@
         "add-alias": "Ajout d'alias",
         "add-an-alias": "Ajouter un alias vers {{domain}}",
         "add-title": "Nouveau domaine",
-        "add-subtitle": "Sélectionnez le fournisseur DNS qui héberge votre zone",
+        "add-subtitle": "Sélectionnez l'hébergeur DNS de votre zone",
         "add-now": "Ajouter maintenant !",
         "added-success": "Bravo ! {{domain}} a été ajouté. Vous pouvez désormais le gérer.",
         "apply": {
@@ -150,7 +150,7 @@
             "others": "{{count:eq; 0:pas d'autres changements; 1:{{count}} autre changement; default:{{count}} autres changements}}",
             "settings-none": "aucun",
             "settings-warning": "La publication modifiera aussi ces réglages de l'hébergeur :",
-            "prepare-info": "Le fournisseur exécutera {{nbDiffs}} correction(s) pour vos {{nbSelected}} modification(s) sélectionnée(s) :",
+            "prepare-info": "L'hébergeur appliquera {{nbDiffs}} correction(s) pour vos {{nbSelected}} modification(s) sélectionnée(s) :",
             "prepare-warning": "Le nombre de corrections diffère de votre sélection. Veuillez vérifier avant de confirmer.",
             "read-only": "Cet hébergeur est en lecture seule : HappyDomain lit la zone publiée mais ne peut pas la modifier. Appliquez vous-même ces différences sur votre serveur.",
             "refresh": "Comparer à nouveau avec l'hébergeur",
@@ -171,7 +171,7 @@
         "checks": {
             "failing": "{{count}} en échec",
             "warning": "{{count:lt; 2:{{count}} avertissement; default:{{count}} avertissements}}",
-            "passing": "{{count}} tests sur {{total}} passent"
+            "passing": "{{count}} contrôles réussis sur {{total}}"
         },
         "dashboard": {
             "attention": {
@@ -184,16 +184,16 @@
             },
             "clean": {
                 "title": "Tout est en ordre.",
-                "note": "{{count:lt; 2:Le seul test passe.; default:Les {{count}} tests passent.}}"
+                "note": "{{count:lt; 2:Le seul contrôle est réussi.; default:Les {{count}} contrôles sont réussis.}}"
             },
             "health": {
                 "title": "Vue d'ensemble de la santé",
-                "subtitle": "Tests portant sur le domaine dans son ensemble"
+                "subtitle": "Contrôles portant sur le domaine dans son ensemble"
             },
             "subdomains": {
                 "title": "Les sous-domaines en un coup d'œil",
                 "subtitle": "{{count:lt; 2:{{count}} entrée; default:{{count}} entrées}} · cliquez sur une ligne pour modifier ses services",
-                "all-pass": "tous les tests passent"
+                "all-pass": "tous les contrôles sont réussis"
             }
         },
         "edit-records": "Modifier les enregistrements",
@@ -214,7 +214,7 @@
             "cancel-title": "Conserver mon domaine dans HappyDomain",
             "description": "Valider les modifications qui seront appliquées à {{domain}}",
             "live": "Enregistrements actifs",
-            "monitoring": "Suivi",
+            "monitoring": "Supervision",
             "summary": "Résumé",
             "title": "Voir la zone",
             "subtitle": "Votre zone au format BIND standard",
@@ -253,14 +253,14 @@
         "domain-description": "Entrez le nom de domaine que vous souhaitez rechercher, par ex. {{domain}}.",
         "lookup": "Rechercher",
         "registrar": "Bureau d'enregistrement",
-        "registrar-url": "Site du registrar",
+        "registrar-url": "Site du bureau d'enregistrement",
         "nameservers": "Serveurs de noms",
         "creation-date": "Enregistré le",
         "expiration-date": "Expire le",
         "status": "Statut du domaine",
         "no-expiration": "Aucune date d'expiration disponible",
         "no-creation": "Aucune date d'enregistrement disponible",
-        "no-registrar": "Registrar inconnu",
+        "no-registrar": "Bureau d'enregistrement inconnu",
         "expires-in": "Expire dans {{days}} jours",
         "expired": "Expiré il y a {{days}} jours",
         "expires-today": "Expire aujourd'hui",
@@ -519,9 +519,9 @@
         "address-valid": "Une adresse électronique valide est obligatoire",
         "domain-access": "Une erreur s'est produite en essayant d'accéder à la liste des domaines.",
         "domain-attach": "Une erreur s'est produite lors de l'attachement du domaine à HappyDomain",
-        "domain-have": "Il semble que vous n'ayez pas de nom de domaine enregistré chez ce fournisseur.",
+        "domain-have": "Il semble que vous n'ayez pas de nom de domaine enregistré chez cet hébergeur.",
         "domain-import": "Une erreur s'est produite lors de la synchronisation de ce domaine :",
-        "domain-list": "Ce fournisseur ne permet pas de répertorier les domaines existants. Utilisez le formulaire ci-dessus pour en ajouter un.",
+        "domain-list": "Cet hébergeur ne permet pas de répertorier les domaines existants. Utilisez le formulaire ci-dessus pour en ajouter un.",
         "error": "Erreur",
         "login": "Erreur de connexion",
         "rate-limited": "Too many failed login attempts. Please wait a moment before trying again.",
@@ -543,7 +543,7 @@
         "settings-change": "Impossible de changer vos paramètres",
         "account-no-auth": "Vous utilisez HappyDomain sans authentification. Vous ne pouvez pas changer d'autre paramètre de votre compte.",
         "domain-all-imported": "Ce compte sur {{provider}} ne contient plus aucun domaine à importer.",
-        "provider-delete": "Une erreur s'est produite lors de la suppression de la référence au fournisseur d'hébergement",
+        "provider-delete": "Une erreur s'est produite lors de la suppression de la référence à l'hébergeur DNS",
         "duration": "Durée invalide : utilisez par exemple 3600, 30m, 1h30m ou 1w2d.",
         "mbox": "Adresse e-mail invalide : tapez par exemple dnsmaster, ou hostmaster@example.org.",
         "too-high": "Nombre trop grand, max: {{max}}",
@@ -614,11 +614,11 @@
         "watchlist": "Domaines surveillés",
         "my-account": "Mon compte",
         "logout": "Se déconnecter",
-        "provider-features": "Fournisseurs supportés",
+        "provider-features": "Hébergeurs pris en charge",
         "signup": "S'inscrire",
         "signin": "S'identifier",
         "quick-menu": "Accès rapide",
-        "my-providers": "Les hébergeurs de mes domaines",
+        "my-providers": "Mes hébergeurs DNS",
         "report-problem": "Signaler un problème",
         "zone-templates": "Modèles de zone"
     },
@@ -656,14 +656,14 @@
                 "part2": ". Nous sommes super réactifs et chaque bug signalé permet d'améliorer l'outil pour tous. Un grand merci par avance 🙏"
             },
             "purpose": "HappyDomain rend la gestion des domaines simple et intuitive. Que vous ayez un seul domaine ou des centaines, notre plateforme vous offre un moyen centralisé de les gérer tous.",
-            "use": "Utilisez HappyDomain comme interface de remplacement de votre fournisseur de noms de domaine habituel. Il continuera à s'appuyer sur l'infrastructure de votre fournisseur, vous n'aurez qu'à profiter de notre interface simple.",
+            "use": "Utilisez HappyDomain comme interface de remplacement de votre hébergeur DNS habituel. Il continuera à s'appuyer sur l'infrastructure de votre hébergeur, vous n'aurez qu'à profiter de notre interface simple.",
             "unified": {
                 "title": "Une gestion unifiée",
                 "description": "Gérez tous vos domaines en un seul endroit, quel que soit leur lieu d'enregistrement."
             },
             "comprehensive": {
                 "title": "Des fonctionnalités complètes",
-                "description": "Découvrez le futur de la gestion des DNS avec un historique, des différences, des tests, ..."
+                "description": "Découvrez le futur de la gestion des DNS avec un historique, des différences, des contrôles, ..."
             },
             "intuitive": {
                 "title": "Une interface intuitive",
@@ -675,7 +675,7 @@
             }
         },
         "connect": {
-            "title": "Connectez votre premier hébergeur de domaine",
+            "title": "Connectez votre premier hébergeur DNS",
             "intro": "Connectez votre bureau d'enregistrement ou votre hébergeur DNS pour importer vos domaines automatiquement. Nous prenons en charge la plupart des principaux prestataires.",
             "noprovider": "Vous ne trouvez pas votre prestataire dans cette liste ?",
             "noproviderTellUs": "Demandez-nous de l'ajouter",
@@ -703,18 +703,18 @@
                 "link": "Voir la documentation"
             },
             "monitoring": {
-                "title": "Monitoring",
-                "description": "Surveillance en temps réel de vos domaines avec des alertes en cas de problème ou d'expiration."
+                "title": "Supervision",
+                "description": "Supervision en temps réel de vos domaines avec des alertes en cas de problème ou d'expiration."
             },
             "security": {
-                "title": "Vérifications de sécurité",
+                "title": "Contrôles de sécurité",
                 "description": "Audits de sécurité automatisés pour s'assurer que les configurations de votre domaine respectent les bonnes pratiques."
             },
             "soon": "bientôt"
         },
         "no-sale": {
             "title": "Vous devez déjà posséder un nom de domaine pour utiliser HappyDomain.",
-            "description": "HappyDomain ne fournit pas encore de domaine. Pour commencer à utiliser notre interface, vous devez vous procurer un domaine auprès de l'un des fournisseurs répertoriés",
+            "description": "HappyDomain ne fournit pas encore de domaine. Pour commencer à utiliser notre interface, vous devez vous procurer un domaine auprès de l'un des bureaux d'enregistrement répertoriés",
             "buy-advice": "Nous vous donnerons prochainement des conseils sur la manière de se procurer facilement un nom de domaine. Restez donc à l'écoute et contactez-nous si vous souhaitez nous aider à élaborer un guide complet."
         }
     },
@@ -787,7 +787,7 @@
         "wait": "Veuillez patienter",
         "retrieving-domains": "Récupération de vos domaines...",
         "retrieving-provider": "Récupération des informations sur l'hébergeur...",
-        "retrieving-providers": "Récupération de vos hébergeurs de domaines ...",
+        "retrieving-providers": "Récupération de vos hébergeurs DNS ...",
         "preparation": "Préparation des modifications …",
         "propagation": "Publication de vos modifications …"
     },
@@ -824,7 +824,7 @@
         "title": "Paramètres",
         "applyconfirm": {
             "title": "Confirmation avant application",
-            "description": "Choisissez quand afficher une étape de confirmation avant d'appliquer les modifications à votre fournisseur DNS",
+            "description": "Choisissez quand afficher une étape de confirmation avant d'appliquer les modifications à votre hébergeur DNS",
             "unexpected": "Demander en cas de différences inattendues",
             "always": "Toujours demander",
             "never": "Ne jamais demander, écraser lors de la publication"
@@ -876,29 +876,29 @@
         }
     },
     "provider": {
-        "all": "Tous les fournisseurs",
-        "another": "Choisir un autre fournisseur",
-        "delete": "Supprimer cet hébergeur de domaines",
-        "deleted": "L'hébergeur de domaines « {{name}} » a été supprimé.",
-        "delete-failed": "Impossible de supprimer l'hébergeur de domaines « {{name}} » : {{error}}",
-        "find": "Vous ne trouvez pas votre hébergeur de domaines ici ?",
-        "name-your": "Nommer cet hébergeur de domaines",
+        "all": "Tous les hébergeurs",
+        "another": "Choisir un autre hébergeur",
+        "delete": "Supprimer cet hébergeur DNS",
+        "deleted": "L'hébergeur DNS « {{name}} » a été supprimé.",
+        "delete-failed": "Impossible de supprimer l'hébergeur DNS « {{name}} » : {{error}}",
+        "find": "Vous ne trouvez pas votre hébergeur DNS ici ?",
+        "name-your": "Nommer cet hébergeur DNS",
         "provider": "Domaines existant sur {{provider}}",
         "read-only": "Lecture seule",
         "read-only-title": "HappyDomain lit la zone par cet hébergeur mais ne la modifie jamais",
-        "kind": "un hébergeur de domaines",
+        "kind": "un hébergeur DNS",
         "select-provider": "Sélectionnez d'abord l'hébergeur de votre domaine :",
         "provider-name": "Nom de l'hébergeur",
         "provider-type": "Type d'hébergement",
-        "title": "Les hébergeurs de vos domaines",
+        "title": "Vos hébergeurs DNS",
         "available-types": "Types de ressources disponibles",
         "import-domains": "Importer tous les domaines",
-        "new-form": "Nouvel hébergeur de domaines",
-        "update": "Mettre à jour l'hébergeur de domaines",
-        "website": "Visiter le site du fournisseur",
+        "new-form": "Nouvel hébergeur DNS",
+        "update": "Mettre à jour l'hébergeur DNS",
+        "website": "Visiter le site de l'hébergeur",
         "associations": "{{count:eq; 0:aucun domaine associé; 1:{{count}} domaine associé; default:{{count}} domaines associés}}",
-        "check-config": "Vérifiez les paramètres de votre hébergeur de domaines",
-        "empty": "Vous n'avez enregistré aucun hébergeur de domaines. Essayez {{action}} !\n",
+        "check-config": "Vérifiez les paramètres de votre hébergeur DNS",
+        "empty": "Vous n'avez enregistré aucun hébergeur DNS. Essayez {{action}} !\n",
         "empty-action": "d'en ajouter un",
         "linked-domains": "Domaines liés",
         "no-name": "Sans nom"
@@ -919,9 +919,9 @@
             "description": "Cette zone a été recomposée à partir de ce que ses serveurs de noms répondent publiquement, sans moyen d'en lister tous les noms : les sous-domaines vers lesquels rien ne pointe peuvent manquer."
         },
         "retrieve": "Récupération de la zone",
-        "retrieve-subtitle": "Récupération des enregistrements DNS depuis votre fournisseur",
+        "retrieve-subtitle": "Récupération des enregistrements DNS depuis votre hébergeur",
         "progress": {
-            "retrieving": "Demande de la zone à votre fournisseur…",
+            "retrieving": "Demande de la zone à votre hébergeur…",
             "locating": "Recherche des serveurs de noms du domaine…",
             "transfer": "Demande de la zone entière ({{source}})…",
             "collecting": "Collecte des noms à chercher ({{source}})…",
@@ -964,7 +964,7 @@
         "default": "Par défaut",
         "set-default": "Utiliser par défaut",
         "needs-owner": "S'ouvre avec vous",
-        "needs-owner-help": "Ce coffre ne s'ouvre pas sans vous : les notifications et les vérifications planifiées, qui tournent en arrière-plan, ne peuvent pas l'utiliser.",
+        "needs-owner-help": "Ce coffre ne s'ouvre pas sans vous : les notifications et les contrôles planifiés, qui tournent en arrière-plan, ne peuvent pas l'utiliser.",
         "unavailable": "Indisponible sur cette instance",
         "unused": "Ne contient aucun identifiant.",
         "used-by": "{{count:eq; 1:Contient les identifiants de; default:Contient les identifiants de {{count}} objets}} :",
