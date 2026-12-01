@@ -83,11 +83,11 @@ func (uc *ZoneCorrectionApplierUsecase) computeExecutableCorrections(
 	domain *happydns.Domain,
 	zone *happydns.Zone,
 	wantedCorrections []happydns.Identifier,
-) (execCorrections []*happydns.Correction, targetRecords []happydns.Record, providerRecords []happydns.Record, nbDiffs int, err error) {
+) (execCorrections []*happydns.Correction, settingsChanges []*happydns.SettingsChange, targetRecords []happydns.Record, providerRecords []happydns.Record, nbDiffs int, err error) {
 	// Step 1: Compute the diff and get provider/WIP records.
 	corrections, providerRecords, _, nbDiffs, err := uc.listWithRecords(ctx, user, domain, zone)
 	if err != nil {
-		return nil, nil, nil, nbDiffs, err
+		return nil, nil, nil, nil, nbDiffs, err
 	}
 
 	// Step 2: Build target records from selected corrections.
@@ -96,15 +96,15 @@ func (uc *ZoneCorrectionApplierUsecase) computeExecutableCorrections(
 	// Step 3: Get executable corrections from the provider for the target state.
 	provider, err := uc.providerService.GetUserProvider(ctx, user, domain.ProviderId)
 	if err != nil {
-		return nil, nil, nil, nbDiffs, err
+		return nil, nil, nil, nil, nbDiffs, err
 	}
 
-	execCorrections, nbDiffs, err = uc.zoneCorrector.ListZoneCorrections(ctx, provider, domain, targetRecords)
+	execCorrections, nbDiffs, settingsChanges, err = uc.zoneCorrector.ListZoneCorrections(ctx, provider, domain, targetRecords)
 	if err != nil {
-		return nil, nil, nil, nbDiffs, fmt.Errorf("unable to compute executable corrections: %w", err)
+		return nil, nil, nil, nil, nbDiffs, fmt.Errorf("unable to compute executable corrections: %w", err)
 	}
 
-	return execCorrections, targetRecords, providerRecords, nbDiffs, nil
+	return execCorrections, settingsChanges, targetRecords, providerRecords, nbDiffs, nil
 }
 
 // Prepare computes the executable corrections for the given selection without
@@ -117,14 +117,15 @@ func (uc *ZoneCorrectionApplierUsecase) Prepare(
 	zone *happydns.Zone,
 	form *happydns.PrepareZoneForm,
 ) (*happydns.PrepareZoneResponse, error) {
-	execCorrections, _, _, nbDiffs, err := uc.computeExecutableCorrections(ctx, user, domain, zone, form.WantedCorrections)
+	execCorrections, settingsChanges, _, _, nbDiffs, err := uc.computeExecutableCorrections(ctx, user, domain, zone, form.WantedCorrections)
 	if err != nil {
 		return nil, err
 	}
 
 	return &happydns.PrepareZoneResponse{
-		Corrections: execCorrections,
-		NbDiffs:     nbDiffs,
+		Corrections:     execCorrections,
+		NbDiffs:         nbDiffs,
+		SettingsChanges: settingsChanges,
 	}, nil
 }
 
@@ -147,7 +148,7 @@ func (uc *ZoneCorrectionApplierUsecase) Apply(
 	zone *happydns.Zone,
 	form *happydns.ApplyZoneForm,
 ) (*happydns.Zone, error) {
-	executableCorrections, targetRecords, providerRecords, _, err := uc.computeExecutableCorrections(ctx, user, domain, zone, form.WantedCorrections)
+	executableCorrections, _, targetRecords, providerRecords, _, err := uc.computeExecutableCorrections(ctx, user, domain, zone, form.WantedCorrections)
 	if err != nil {
 		return nil, err
 	}

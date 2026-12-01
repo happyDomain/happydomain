@@ -131,7 +131,7 @@ type ProviderUsecase interface {
 	GetUserProviderMeta(context.Context, *User, Identifier) (*ProviderMeta, error)
 	ListHostedDomains(context.Context, *Provider) ([]string, error)
 	ListUserProviders(context.Context, *User) ([]*ProviderMeta, error)
-	ListZoneCorrections(context.Context, *Provider, *Domain, []Record) ([]*Correction, int, error)
+	ListZoneCorrections(context.Context, *Provider, *Domain, []Record) ([]*Correction, int, []*SettingsChange, error)
 	RetrieveZone(context.Context, *Provider, string) ([]Record, error)
 	TestDomainExistence(context.Context, *Provider, string) error
 	UpdateProvider(context.Context, Identifier, *User, func(*Provider)) error
@@ -143,6 +143,9 @@ type ProviderActuator interface {
 	CanListZones() bool
 	CreateDomain(fqdn string) error
 	GetZoneRecords(domain string) ([]Record, error)
-	GetZoneCorrections(domain string, wantedRecords []Record) ([]*Correction, int, error)
+	// GetZoneCorrections returns the corrections publishing wantedRecords
+	// takes, their number, and the records whose provider settings they
+	// change.
+	GetZoneCorrections(domain string, wantedRecords []Record) ([]*Correction, int, []*SettingsChange, error)
 	ListZones() ([]string, error)
 }

@@ -124,6 +124,8 @@
             "nochange": "There is no changes to apply! Current zone is in sync with the server.",
             "change-already-applied": "Changes you requested seems to be already applied.",
             "others": "{{count:eq; 0:no other change; 1:{{count}} other change; default:{{count}} others changes}}",
+            "settings-none": "none",
+            "settings-warning": "Publishing will also change these provider settings:",
             "prepare-info": "The provider will execute {{nbDiffs}} correction(s) for your {{nbSelected}} selected change(s):",
             "prepare-warning": "The number of corrections differs from your selection. Please review before confirming.",
             "confirm": "Confirm & Apply",

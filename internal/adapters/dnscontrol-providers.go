@@ -234,8 +234,10 @@ func (p *DNSControlAdapterNSProvider) GetZoneRecords(domain string) (ret []happy
 // GetZoneCorrections compares desired records against the current zone state and returns
 // the changes needed to synchronize them. It validates records using the provider's auditor
 // before computing corrections.
-// Returns a slice of corrections, the total number of corrections needed, and any error.
-func (p *DNSControlAdapterNSProvider) GetZoneCorrections(domain string, rrs []happydns.Record) (ret []*happydns.Correction, nbCorrections int, err error) {
+// Returns a slice of corrections, the total number of corrections needed, the
+// records whose provider settings they change (only reported by the providers
+// computing their corrections with diff2), and any error.
+func (p *DNSControlAdapterNSProvider) GetZoneCorrections(domain string, rrs []happydns.Record) (ret []*happydns.Correction, nbCorrections int, settingsChanges []*happydns.SettingsChange, err error) {
 	// Same scope as in GetZoneRecords: catches the panics of the provider
 	// implementation, but not the log.Fatalf DNSControl raises on the record
 	// types it considers pseudo-types. Registered first, so that the record
@@ -243,6 +245,7 @@ func (p *DNSControlAdapterNSProvider) GetZoneCorrections(domain string, rrs []ha
 	defer func() {
 		if a := recover(); a != nil {
 			ret = nil
+			settingsChanges = nil
 			err = fmt.Errorf("%s", a)
 		}
 	}()
@@ -283,16 +286,34 @@ func (p *DNSControlAdapterNSProvider) GetZoneCorrections(domain string, rrs []ha
 	var records models.Records
 	records, err = p.DNSServiceProvider.GetZoneRecords(dc)
 	if err != nil {
-		return nil, nbCorrections, err
+		return nil, nbCorrections, nil, err
 	}
 
 	records = dropPseudoRecords(records)
+
+	// Record how the provider pairs and compares the records, its own
+	// settings included: its corrections only carry a message.
+	// A provider diffing the domain twice reports the same desired
+	// records twice: keep each only once, as the last diff saw it, since
+	// that is the one the corrections come from.
+	var observed []models.Modification
+	index := map[*models.RecordConfig]int{}
+	dc.ModificationsObserver = func(mods []models.Modification) {
+		for _, mod := range mods {
+			if i, ok := index[mod.Desired]; ok {
+				observed[i] = mod
+			} else {
+				index[mod.Desired] = len(observed)
+				observed = append(observed, mod)
+			}
+		}
+	}
 
 	// Compute needed corrections
 	var corrections []*models.Correction
 	corrections, nbCorrections, err = p.DNSServiceProvider.GetZoneRecordsCorrections(dc, records)
 	if err != nil {
-		return nil, nbCorrections, err
+		return nil, nbCorrections, nil, err
 	}
 
 	ret = make([]*happydns.Correction, len(corrections))
@@ -307,7 +328,20 @@ func (p *DNSControlAdapterNSProvider) GetZoneCorrections(domain string, rrs []ha
 		}
 	}
 
-	return ret, nbCorrections, nil
+	for _, mod := range observed {
+		if mod.ExistingExtra == mod.DesiredExtra {
+			continue
+		}
+		settingsChanges = append(settingsChanges, &happydns.SettingsChange{
+			Name:        strings.TrimSuffix(mod.Desired.NameFQDN, "."),
+			Type:        mod.Desired.Type,
+			Data:        mod.Desired.GetTargetCombined(),
+			OldSettings: mod.ExistingExtra,
+			NewSettings: mod.DesiredExtra,
+		})
+	}
+
+	return ret, nbCorrections, settingsChanges, nil
 }
 
 // CreateDomain creates a new zone (domain) on the provider.

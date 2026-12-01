@@ -110,6 +110,8 @@
             "nochange": "Il n'y a pas de changement à faire ! Cette zone est synchronisée avec le serveur.",
             "modifications": "{{count:eq; 0:pas de modifications; 1:{{count}} modification; default:{{count}} modifications}}",
             "others": "{{count:eq; 0:pas d'autres changements; 1:{{count}} autre changement; default:{{count}} autres changements}}",
+            "settings-none": "aucun",
+            "settings-warning": "La publication modifiera aussi ces réglages de l'hébergeur :",
             "prepare-info": "Le fournisseur exécutera {{nbDiffs}} correction(s) pour vos {{nbSelected}} modification(s) sélectionnée(s) :",
             "prepare-warning": "Le nombre de corrections diffère de votre sélection. Veuillez vérifier avant de confirmer.",
             "confirm": "Confirmer et appliquer",

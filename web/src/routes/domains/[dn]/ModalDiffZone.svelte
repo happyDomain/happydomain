@@ -43,8 +43,11 @@
 
     import Modal from "$lib/components/Modal.svelte";
 
-    import { applyZone as APIApplyZone, prepareZone as APIPrepareZone } from "$lib/api/zone";
-    import type { FullCorrection } from "$lib/model/correction";
+    import {
+        applyZone as APIApplyZone,
+        prepareZone as APIPrepareZone,
+        type PreparedZone,
+    } from "$lib/api/zone";
     import type { Domain } from "$lib/model/domain";
     import type { ZoneMeta } from "$lib/model/zone";
     import {
@@ -82,10 +85,11 @@
     let selectedDiffModified = $state(0);
 
     let preparePhase: "select" | "confirm" = $state("select");
-    let prepareResponse: {
-        corrections: Array<FullCorrection>;
-        nbDiffs: number;
-    } | null = $state(null);
+    let prepareResponse: PreparedZone | null = $state(null);
+    // The provider settings publishing changes on the records, which the
+    // counts alone miss: both sides count one change for an edited record
+    // whose provider setting also changes.
+    let changedSettings = $derived.by(() => prepareResponse?.settingsChanges ?? []);
     let prepareInProgress = $state(false);
 
     function Open(): void {
@@ -160,8 +164,9 @@
             if (setting === ApplyConfirmAlways) {
                 preparePhase = "confirm";
             } else {
-                // UNEXPECTED: show confirmation only if counts differ
-                if (resp.nbDiffs !== selectedDiff.length) {
+                // UNEXPECTED: show confirmation only if the provider would
+                // do more than what was selected
+                if (resp.nbDiffs !== selectedDiff.length || resp.settingsChanges?.length) {
                     preparePhase = "confirm";
                 } else {
                     return doApply();
@@ -224,6 +229,24 @@
                     {$t("domains.apply.prepare-warning")}
                 </Alert>
             {/if}
+            {#if changedSettings.length}
+                <Alert color="warning">
+                    <Icon name="exclamation-triangle-fill" class="me-2" />
+                    {$t("domains.apply.settings-warning")}
+                    <ul class="mb-0 mt-2">
+                        {#each changedSettings as change, i (i)}
+                            <li class="font-monospace">
+                                {change.name}
+                                {change.type}
+                                {change.data}:
+                                {change.oldSettings || $t("domains.apply.settings-none")}
+                                →
+                                {change.newSettings || $t("domains.apply.settings-none")}
+                            </li>
+                        {/each}
+                    </ul>
+                </Alert>
+            {/if}
             <p>
                 {$t("domains.apply.prepare-info", {
                     nbDiffs: prepareResponse.nbDiffs,
@@ -241,7 +264,7 @@
                     </div>
                 {/snippet}
             </DiffZoneView>
-            {#if selectedDiff && prepareResponse.nbDiffs === selectedDiff.length}
+            {#if selectedDiff && prepareResponse.nbDiffs === selectedDiff.length && !changedSettings.length}
                 <hr />
                 <p class="text-muted small mb-0">
                     {$t("domains.apply.double-check")}

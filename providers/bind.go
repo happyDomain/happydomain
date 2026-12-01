@@ -85,9 +85,9 @@ func (a *bindActuator) GetZoneRecords(domain string) ([]happydns.Record, error) 
 	return a.ProviderActuator.GetZoneRecords(domain)
 }
 
-func (a *bindActuator) GetZoneCorrections(domain string, wantedRecords []happydns.Record) ([]*happydns.Correction, int, error) {
+func (a *bindActuator) GetZoneCorrections(domain string, wantedRecords []happydns.Record) ([]*happydns.Correction, int, []*happydns.SettingsChange, error) {
 	if err := checkZoneName(domain); err != nil {
-		return nil, 0, err
+		return nil, 0, nil, err
 	}
 
 	return a.ProviderActuator.GetZoneCorrections(domain, wantedRecords)

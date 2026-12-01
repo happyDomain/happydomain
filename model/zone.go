@@ -180,4 +180,7 @@ type PrepareZoneForm struct {
 type PrepareZoneResponse struct {
 	Corrections []*Correction `json:"corrections" binding:"required"`
 	NbDiffs     int           `json:"nbDiffs" binding:"required"`
+	// SettingsChanges lists the records whose provider settings the
+	// corrections change, which the user did not ask for.
+	SettingsChanges []*SettingsChange `json:"settingsChanges,omitempty"`
 }

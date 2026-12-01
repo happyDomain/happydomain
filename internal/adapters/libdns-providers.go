@@ -168,7 +168,7 @@ func (p *LibdnsAdapterNSProvider) GetZoneRecords(domain string) ([]happydns.Reco
 // GetZoneCorrections compares desired records against the current zone state and returns
 // the changes needed to synchronize them. It uses the DNSControl diff engine to compute
 // the diff, then creates correction functions that call the libdns provider's API.
-func (p *LibdnsAdapterNSProvider) GetZoneCorrections(domain string, wantedRecords []happydns.Record) ([]*happydns.Correction, int, error) {
+func (p *LibdnsAdapterNSProvider) GetZoneCorrections(domain string, wantedRecords []happydns.Record) ([]*happydns.Correction, int, []*happydns.SettingsChange, error) {
 	zone := normalizeZone(domain)
 
 	// A libdns provider declares none of the pseudo-types (see
@@ -178,14 +178,14 @@ func (p *LibdnsAdapterNSProvider) GetZoneCorrections(domain string, wantedRecord
 	// these providers, this refuses them for good.
 	for _, rr := range wantedRecords {
 		if IsPseudoTypeRecord(rr) {
-			return nil, 0, fmt.Errorf("%s records are not supported by this provider", dns.TypeToString[rr.Header().Rrtype])
+			return nil, 0, nil, fmt.Errorf("%s records are not supported by this provider", dns.TypeToString[rr.Header().Rrtype])
 		}
 	}
 
 	// Step 1: Fetch current records from the provider.
 	currentLibdnsRecs, err := p.getter.GetRecords(context.TODO(), zone)
 	if err != nil {
-		return nil, 0, fmt.Errorf("unable to get current zone records: %w", err)
+		return nil, 0, nil, fmt.Errorf("unable to get current zone records: %w", err)
 	}
 
 	// Convert the provider records once, keeping both the happydns view (for
@@ -197,7 +197,7 @@ func (p *LibdnsAdapterNSProvider) GetZoneCorrections(domain string, wantedRecord
 	for _, rec := range currentLibdnsRecs {
 		hdr, err := libdnsToHappyDNSRecord(rec, zone)
 		if err != nil {
-			return nil, 0, fmt.Errorf("converting libdns record %v: %w", rec.RR(), err)
+			return nil, 0, nil, fmt.Errorf("converting libdns record %v: %w", rec.RR(), err)
 		}
 
 		key := libdnsRecordKey(hdr, zone)
@@ -212,7 +212,7 @@ func (p *LibdnsAdapterNSProvider) GetZoneCorrections(domain string, wantedRecord
 	// Step 2: Compute diff using existing DNSControl diff engine.
 	diffs, nbDiffs, err := DNSControlDiffByRecord(currentRecords, wantedRecords, domain)
 	if err != nil {
-		return nil, nbDiffs, fmt.Errorf("unable to compute zone diff: %w", err)
+		return nil, nbDiffs, nil, fmt.Errorf("unable to compute zone diff: %w", err)
 	}
 
 	// Step 3: Create corrections with executable F closures.
@@ -229,7 +229,7 @@ func (p *LibdnsAdapterNSProvider) GetZoneCorrections(domain string, wantedRecord
 		corrections[i].F = p.makeCorrectionFunc(zone, diff, libdnsRecordsByKey)
 	}
 
-	return corrections, nbDiffs, nil
+	return corrections, nbDiffs, nil, nil
 }
 
 // makeCorrectionFunc creates an executable function for a single correction.

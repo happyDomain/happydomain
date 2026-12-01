@@ -197,7 +197,7 @@ func TestLibdnsAdapter_GetZoneCorrections_NoChanges(t *testing.T) {
 
 	// Pass the same records as wanted
 	aRR, _ := dns.NewRR("www.example.com. 300 IN A 192.0.2.1")
-	corrections, _, err := adapter.GetZoneCorrections("example.com.", []happydns.Record{aRR})
+	corrections, _, _, err := adapter.GetZoneCorrections("example.com.", []happydns.Record{aRR})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -227,7 +227,7 @@ func TestLibdnsAdapter_GetZoneCorrections_Addition(t *testing.T) {
 
 	aRR, _ := dns.NewRR("www.example.com. 300 IN A 192.0.2.1")
 	cnameRR, _ := dns.NewRR("blog.example.com. 300 IN CNAME www.example.com.")
-	corrections, _, err := adapter.GetZoneCorrections("example.com.", []happydns.Record{aRR, cnameRR})
+	corrections, _, _, err := adapter.GetZoneCorrections("example.com.", []happydns.Record{aRR, cnameRR})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -274,7 +274,7 @@ func TestLibdnsAdapter_GetZoneCorrections_Deletion(t *testing.T) {
 	}
 
 	aRR, _ := dns.NewRR("www.example.com. 300 IN A 192.0.2.1")
-	corrections, _, err := adapter.GetZoneCorrections("example.com.", []happydns.Record{aRR})
+	corrections, _, _, err := adapter.GetZoneCorrections("example.com.", []happydns.Record{aRR})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -350,7 +350,7 @@ func TestLibdnsAdapterRefusesPseudoTypes(t *testing.T) {
 		t.Fatalf("unable to build the ALIAS: %s", err)
 	}
 
-	_, _, err = adapter.GetZoneCorrections("example.com.", []happydns.Record{aliasRR})
+	_, _, _, err = adapter.GetZoneCorrections("example.com.", []happydns.Record{aliasRR})
 	if err == nil {
 		t.Fatal("GetZoneCorrections accepted an ALIAS, it must refuse it")
 	}
@@ -401,7 +401,7 @@ func TestLibdnsAdapterSkipsPseudoTypesOnImport(t *testing.T) {
 	// The zone read back holds exactly what happyDomain knows about: no
 	// correction, and above all no deletion of the ALIAS.
 	aRR, _ := dns.NewRR("www.example.com. 300 IN A 192.0.2.1")
-	corrections, nb, err := adapter.GetZoneCorrections("example.com.", []happydns.Record{aRR})
+	corrections, nb, _, err := adapter.GetZoneCorrections("example.com.", []happydns.Record{aRR})
 	if err != nil {
 		t.Fatalf("GetZoneCorrections returned an error: %s", err)
 	}
@@ -452,7 +452,7 @@ func TestLibdnsAdapterDeleteKeepsProviderRecord(t *testing.T) {
 			}
 
 			// An empty desired zone: the record has to be deleted.
-			corrections, nb, err := adapter.GetZoneCorrections("example.com", nil)
+			corrections, nb, _, err := adapter.GetZoneCorrections("example.com", nil)
 			if err != nil {
 				t.Fatalf("GetZoneCorrections: %v", err)
 			}

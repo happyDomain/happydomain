@@ -298,7 +298,7 @@ func (s *RestrictedService) ListHostedDomains(ctx context.Context, provider *hap
 	return s.inner.ListHostedDomains(ctx, provider)
 }
 
-func (s *RestrictedService) ListZoneCorrections(ctx context.Context, provider *happydns.Provider, domain *happydns.Domain, records []happydns.Record) ([]*happydns.Correction, int, error) {
+func (s *RestrictedService) ListZoneCorrections(ctx context.Context, provider *happydns.Provider, domain *happydns.Domain, records []happydns.Record) ([]*happydns.Correction, int, []*happydns.SettingsChange, error) {
 	return s.inner.ListZoneCorrections(ctx, provider, domain, records)
 }
 
