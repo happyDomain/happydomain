@@ -158,6 +158,7 @@ func NewDNSControlProviderAdapter(configAdapter DNSControlConfigAdapter) (ret ha
 		DNSServiceProvider: provider,
 		RecordAuditor:      auditor,
 		providerName:       configAdapter.DNSControlName(),
+		keptMetadata:       keptRecordMetadata[configAdapter.DNSControlName()],
 	}, nil
 }
 
@@ -171,6 +172,9 @@ type DNSControlAdapterNSProvider struct {
 	// providerName is the DNSControl provider name, telling which pseudo-types
 	// the provider gives a meaning to
 	providerName string
+	// keptMetadata names the record metadata kept as they are online when
+	// publishing a zone: see keptRecordMetadata.
+	keptMetadata recordMetadataPolicy
 }
 
 // CanListZones checks if the provider supports listing zones (domains).
@@ -290,6 +294,13 @@ func (p *DNSControlAdapterNSProvider) GetZoneCorrections(domain string, rrs []ha
 	}
 
 	records = dropPseudoRecords(records)
+
+	// Keep the provider settings happyDomain does not model, see
+	// keptRecordMetadata. This must run before GetZoneRecordsCorrections:
+	// providers fill in their defaults for missing metadata there (Cloudflare
+	// in its preprocessConfig), and a filled in default would never be
+	// replaced by the live value.
+	keepRecordMetadata(dc.Records, records, p.keptMetadata)
 
 	// Record how the provider pairs and compares the records, its own
 	// settings included: its corrections only carry a message.
