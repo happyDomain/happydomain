@@ -10,6 +10,7 @@
         },
         "delete": {
             "delete": "Zone dangereuse",
+            "delete-button": "Supprimer mon compte",
             "deleted": "Compte supprimé",
             "description": "Supprimez définitivement votre compte",
             "confirm": "Si vous souhaitez supprimer votre compte et toutes les données qui y sont associées, appuyez sur le bouton ci-dessous :",
@@ -34,7 +35,8 @@
             "security-operations": "événements liés à la sécurité",
             "receive-update": "Tenez-moi informé des futures améliorations",
             "signup": "Je m'inscris !",
-            "success": "Votre compte a été créé avec succès !"
+            "success": "Votre compte a été créé avec succès !",
+            "login-now": "Vous pouvez maintenant vous connecter avec vos identifiants."
         },
         "see-again": "Ravi de vous revoir !"
     },
@@ -57,7 +59,10 @@
         "domain": "Domaine ou sous-domaine",
         "edit": "Modifier",
         "field": "Champ",
+        "filter": "Filtrer",
         "go": "C'est parti !",
+        "go-back": "Retour",
+        "got-it": "Compris !",
         "name": "Nom",
         "next": "Suivant",
         "other": "Autre",
@@ -65,8 +70,10 @@
         "previous": "Précédent",
         "rename": "Renommer",
         "resolver": "Résolveur",
+        "save": "Enregistrer",
         "run": "Lancer l'opération !",
         "update": "Mettre à jour",
+        "update-what": "Mettre à jour {{what}}",
         "help": "Besoin d'aide ?",
         "records": "{{count:eq; 0:aucun enregistrement {{type}}; 1:enregistrement {{type}}; default:enregistrements {{type}}}}",
         "survey": "Une remarque ? un commentaire à partager ? N'hésitez pas à nous écrire !",
@@ -97,9 +104,13 @@
             "hint": "Votre domaine est hébergé là où HappyDomain ne peut pas se connecter ? HappyDomain peut tout de même le surveiller : sa zone est recomposée, en lecture seule, à partir de ce que ses serveurs de noms répondent publiquement.",
             "provider-name": "DNS public"
         },
+        "title": "Vos domaines",
+        "description": "Parcourez et gérez tous vos noms de domaine au même endroit",
         "kind": "un domaine",
+        "subdomain": "sous-domaine",
         "actions": {
             "audit": "Voir le journal d'actions du domaine",
+            "checks": "Contrôles du domaine",
             "do-migration": "Migrer maintenant",
             "history": "Voir l'historique des changements",
             "propagate": "Diffuser mes changements",
@@ -123,6 +134,7 @@
                 "title": "Impossible de récupérer les informations du domaine"
             }
         },
+        "and-more-filtered": "{{count:eq; 0:aucun autre domaine filtré; 1:1 autre domaine filtré; default:{{count}} autres domaines filtrés}}",
         "add-a-subdomain": "Ajouter un sous-domaine",
         "read-only-edit": "Cet hébergeur est en lecture seule : HappyDomain ne peut pas modifier cette zone.",
         "add-a-service": "Ajouter un service",
@@ -137,6 +149,7 @@
             "additions": "{{count:eq; 0:pas d'ajout; 1:{{count}} ajout; default:{{count}} ajouts}}",
             "button": "Appliquer les modifications",
             "deletions": "{{count:eq; 0:pas de suppression; 1:{{count}} suppression; default:{{count}} suppressions}}",
+            "double-check": "Cette fenêtre de confirmation apparaît car vous avez choisi dans vos préférences de toujours confirmer avant d'appliquer les corrections.",
             "done": {
                 "title": "Zone propagée avec succès !",
                 "description": "!"
@@ -146,6 +159,7 @@
             "rollback-uptodate": "Cette version est identique à votre zone en ligne actuelle, il n'y a rien à restaurer.",
             "rollback-uptodate-title": "Rien à restaurer",
             "nodiff": "Aucune différence.",
+            "change-already-applied": "Les changements demandés semblent déjà appliqués.",
             "modifications": "{{count:eq; 0:pas de modifications; 1:{{count}} modification; default:{{count}} modifications}}",
             "others": "{{count:eq; 0:pas d'autres changements; 1:{{count}} autre changement; default:{{count}} autres changements}}",
             "settings-none": "aucun",
@@ -166,6 +180,7 @@
         "list": "Liste des domaines importables",
         "n-services": "{{count:lt; 2:{{count}} service; default:{{count}} services}}",
         "n-records": "{{count:lt; 2:{{count}} enregistrement; default:{{count}} enregistrements}}",
+        "filtered-no-result": "Aucun domaine ne correspond à ces filtres.",
         "please-fill-fields": "Veuillez remplir les champs suivants :",
         "removal": "Confirmer la suppression du domaine",
         "checks": {
@@ -209,6 +224,7 @@
             "subdomains": "Sous-domaines"
         },
         "stop": "Arrêter de gérer ce domaine",
+        "stop-named": "Arrêter de gérer le domaine « {{name}} »",
         "view": {
             "abstract": "Zone abstraite",
             "cancel-title": "Conserver mon domaine dans HappyDomain",
@@ -223,10 +239,12 @@
         "see-records": "Voir les enregistrements correspondants",
         "alias-creation": "Ajouter un alias pointant sur {{domain}} :",
         "alias-creation-sample": "Cela va créer cet alias :",
+        "placeholder-search": "mon.domaine.",
         "placeholder-new": "mon.nouveau.domaine.",
         "form-new-subdomain": "Ajout d'un sous-domaine sous {{domain}} :",
         "placeholder-new-sub": "new.subdomain",
         "search-placeholder": "Rechercher des domaines…",
+        "create-on-provider": "Créer sur {{provider}}",
         "new-subdomain-of": "Nouveau sous-domaine de"
     },
     "email": {
@@ -242,7 +260,11 @@
         "send-recover": "Envoyez-moi un e-mail pour récupérer mon compte",
         "sent": "Courriel de confirmation envoyé !",
         "sent-recovery": "Envoi d'un courriel de récupération de mot de passe !",
-        "recover": "Afin de récupérer votre compte, nous vous enverrons un courriel contenant un lien qui vous permettra de redéfinir votre mot de passe"
+        "recover": "Afin de récupérer votre compte, nous vous enverrons un courriel contenant un lien qui vous permettra de redéfinir votre mot de passe",
+        "validation-unavailable": {
+            "title": "Validation de l'adresse indisponible",
+            "description": "L'envoi de courriels est désactivé sur ce serveur. Contactez son administrateur si vous avez besoin d'aide."
+        }
     },
     "captcha": {
         "human-check": "Êtes-vous un humain ? Veuillez cocher la case ci-dessous pour continuer :"
@@ -612,6 +634,7 @@
         "help": "Aide",
         "whois": "Infos d'enregistrement d'un domaine",
         "watchlist": "Domaines surveillés",
+        "checkers": "Configurer les contrôles",
         "my-account": "Mon compte",
         "logout": "Se déconnecter",
         "provider-features": "Hébergeurs pris en charge",
@@ -736,6 +759,10 @@
         "new": "Nouveau mot de passe",
         "redefine": "Redéfinir mon mot de passe",
         "redefined": "Mot de passe redéfini avec succès !",
+        "recovery-unavailable": {
+            "title": "Récupération du mot de passe indisponible",
+            "description": "L'envoi de courriels est désactivé sur ce serveur. Contactez son administrateur pour réinitialiser votre mot de passe."
+        },
         "success": "Vous pouvez maintenant vous connecter avec votre nouveau mot de passe.",
         "success-change": "Le mot de passe de votre compte a été modifié avec succès."
     },
@@ -768,6 +795,24 @@
         "continue-with": "Continuer avec {{service}}",
         "keys-browse": "parcourir",
         "keys-continue": "continuer"
+    },
+    "records": {
+        "add": "Ajouter un enregistrement",
+        "class": "Classe",
+        "delete": "Supprimer cet enregistrement",
+        "update": "Mettre à jour cet enregistrement",
+        "form-new": "Ajouter un enregistrement à {{domain}}",
+        "rrtype": "type",
+        "ttl": "Durée de vie (TTL)"
+    },
+    "sessions": {
+        "close-all": "Fermer toutes les sessions",
+        "create": "Créer une clé d'API",
+        "current": "session actuelle",
+        "delete-named": "Supprimer la session « {{name}} »",
+        "description": "Nommez votre session",
+        "secret": "Secret de la session",
+        "usage": "Voici un exemple d'utilisation du secret généré :"
     },
     "upgrade": {
         "title": "Une mise à jour est disponible !",
@@ -806,6 +851,121 @@
         "language-description": "Choisissez votre langue préférée pour l'interface",
         "save": "Enregistrer les paramètres",
         "showrrtypes-title": "Afficher les types d'enregistrements DNS",
+        "preferences": {
+            "title": "Préférences",
+            "description": "Personnalisez vos préférences"
+        },
+        "notifications": {
+            "title": "Notifications",
+            "subtitle": "Choisissez comment et quand HappyDomain vous prévient des problèmes",
+            "description": "Gérez vos canaux de notification, vos préférences et l'historique des envois",
+            "manage": "Gérer les notifications",
+            "channels": {
+                "title": "Canaux",
+                "description": "Destinations vers lesquelles les notifications sont envoyées",
+                "add": "Ajouter un canal",
+                "edit": "Modifier le canal",
+                "delete": "Supprimer le canal",
+                "test": "Envoyer un test",
+                "type": "Type",
+                "typeImmutable": "Le type d'un canal ne peut plus être changé après sa création",
+                "name": "Nom",
+                "enabled": "Activé",
+                "disabled": "Désactivé",
+                "unnamed": "(sans nom)",
+                "empty": "Aucun canal configuré pour l'instant. Ajoutez-en un pour commencer à recevoir des notifications.",
+                "rawJson": "Configuration JSON brute",
+                "rawJsonHelp": "L'interface ne connaît pas ce type de canal : modifiez directement sa configuration JSON.",
+                "created": "Canal créé",
+                "updated": "Canal mis à jour",
+                "deleted": "Canal supprimé",
+                "testSent": "Notification de test envoyée",
+                "confirmDelete": "Supprimer ce canal ? Les préférences qui y font référence utiliseront à la place les canaux activés.",
+                "loadError": "Impossible de charger les canaux",
+                "typesError": "Impossible de charger les types de canaux",
+                "saveError": "Impossible d'enregistrer le canal",
+                "deleteError": "Impossible de supprimer le canal",
+                "testError": "Impossible d'envoyer la notification de test",
+                "fields": {
+                    "emailAddress": "Adresse électronique",
+                    "emailAddressHelp": "Laissez vide pour utiliser l'adresse de votre compte.",
+                    "webhookUrl": "URL du webhook",
+                    "webhookHeaders": "En-têtes personnalisés",
+                    "webhookHeadersHelp": "En-têtes HTTP supplémentaires envoyés avec chaque requête du webhook.",
+                    "webhookSecret": "Secret de signature",
+                    "webhookSecretHelp": "S'il est renseigné, les requêtes sont signées avec HMAC-SHA256.",
+                    "unifiedPushEndpoint": "Point d'accès UnifiedPush",
+                    "unifiedPushEndpointHelp": "URL du point d'accès fournie par votre distributeur UnifiedPush.",
+                    "headerName": "En-tête",
+                    "headerValue": "Valeur",
+                    "addHeader": "Ajouter un en-tête"
+                }
+            },
+            "preferences": {
+                "title": "Préférences",
+                "description": "Choisissez les notifications que vous recevez et où elles vous parviennent",
+                "add": "Ajouter une préférence",
+                "edit": "Modifier la préférence",
+                "delete": "Supprimer la préférence",
+                "empty": "Aucune préférence pour l'instant. Ajoutez-en une pour choisir ce qui vous est notifié.",
+                "scope": {
+                    "label": "Portée",
+                    "global": "Tous les domaines",
+                    "domain": "Un domaine",
+                    "service": "Un service",
+                    "serviceLabel": "{{domain}} / service {{service}}"
+                },
+                "domain": "Domaine",
+                "selectDomain": "Sélectionnez un domaine…",
+                "serviceId": "Identifiant du service",
+                "serviceIdHelp": "Identifiant du service au sein du domaine sélectionné.",
+                "channels": "Canaux",
+                "channelsHelp": "Ne cochez rien pour utiliser tous les canaux activés.",
+                "noChannels": "Ajoutez au moins un canal pour pouvoir l'associer à une préférence.",
+                "allChannels": "Tous les canaux activés",
+                "minStatus": "Gravité minimale",
+                "minStatusHelp": "Seuls les statuts de cette gravité ou d'une gravité supérieure déclenchent une notification.",
+                "notifyRecovery": "Prévenir du rétablissement (retour à OK)",
+                "recovery": "Rétablissement",
+                "quietHours": "Heures calmes",
+                "quietHoursHelp": "Heures exprimées en UTC. Aucune notification n'est envoyée pendant cette plage.",
+                "quietStart": "Début (heure UTC)",
+                "quietEnd": "Fin (heure UTC)",
+                "enabled": "Activée",
+                "disabled": "Désactivée",
+                "created": "Préférence créée",
+                "updated": "Préférence mise à jour",
+                "deleted": "Préférence supprimée",
+                "confirmDelete": "Supprimer cette préférence ?",
+                "loadError": "Impossible de charger les préférences",
+                "saveError": "Impossible d'enregistrer la préférence",
+                "deleteError": "Impossible de supprimer la préférence",
+                "defaults": {
+                    "title": "Réglages par défaut",
+                    "description": "Utilisés lorsqu'aucune règle ne correspond à la cible.",
+                    "minStatus": "Prévient à partir du statut Avertissement",
+                    "channels": "Envoyé à tous les canaux activés",
+                    "noRecovery": "Les rétablissements ne sont pas notifiés",
+                    "override": "Ajoutez une règle ci-dessous pour remplacer ces réglages par défaut."
+                }
+            },
+            "history": {
+                "title": "Historique",
+                "description": "Les dernières notifications envoyées pour vous",
+                "empty": "Aucune notification n'a encore été envoyée.",
+                "refresh": "Actualiser",
+                "loadMore": "Charger plus",
+                "sentAt": "Envoyée le",
+                "channel": "Canal",
+                "checker": "Contrôle",
+                "target": "Cible",
+                "transition": "Changement de statut",
+                "result": "Résultat",
+                "success": "Envoyée",
+                "failure": "Échec",
+                "loadError": "Impossible de charger l'historique"
+            }
+        },
         "security": {
             "title": "Sécurité & Accès",
             "description": "Gérez vos paramètres d'authentification et de sécurité",
@@ -853,9 +1013,17 @@
         "custom": "Résolveur spécifique",
         "custom-description": "Indiquez l'adresse (un nom de domaine ou une IP) du résolveur que vous souhaitez utiliser.",
         "domain-description": "Indiquez le domaine dont vous souhaitez consulter les enregistrements. Par exemple, vous pouvez essayer {{domain}}.",
+        "error-description": "La requête DNS n'a pas pu aboutir à cause d'une erreur.",
         "field-description": "Quel type d'enregistrement DNS vous souhaitez voir. Par exemple : A est utilisé pour les IPv4, AAAA pour les IPv6, ...",
+        "no-answer": "La requête DNS a abouti, mais aucun enregistrement n'existe pour ce domaine et ce type.",
+        "no-records-description": "Votre requête n'a renvoyé aucun résultat.",
+        "page-description": "Interrogez les enregistrements DNS de n'importe quel domaine",
+        "query-failed": "Échec de la requête",
+        "query-results": "Résultats de la requête",
         "field-description-more-info": "Plus d'information ici",
         "resolver-description": "Il s'agit du serveur à qui nous allons demander les informations.",
+        "results-description": "Enregistrements DNS trouvés pour {{domain}} (type {{type}})",
+        "results-description-default": "Enregistrements DNS trouvés pour votre requête",
         "ttl": "Temps de cache restant",
         "showDNSSEC": "Afficher les enregistrements DNSSEC dans la réponse (s'il y en a)",
         "guide": {
@@ -875,12 +1043,36 @@
             }
         }
     },
+    "generator": {
+        "title": "Générateurs d'enregistrements DNS",
+        "description": "Générateurs gratuits d'enregistrements DNS en ligne : CAA, DMARC, SPF, MX, DKIM, SRV, ... Construisez et prévisualisez instantanément vos enregistrements de zone.",
+        "subtitle": "Choisissez un type d'enregistrement pour construire et prévisualiser son entrée de zone, sans avoir besoin de compte.",
+        "icon-alt": "Icône {{name}}",
+        "svctype": {
+            "title": "Générateur {{name}}",
+            "page-title": "Générateur d'enregistrements DNS",
+            "description": "Générateur gratuit d'enregistrements DNS {{name}} en ligne. Configurez et prévisualisez votre enregistrement {{name}} au format fichier de zone.",
+            "not-found": "Le type de service <code>{{svctype}}</code> est introuvable.",
+            "domain-settings": "Votre nom de domaine",
+            "domain-help": "Saisissez le nom de domaine sur lequel l'enregistrement sera créé. Les enregistrements générés utiliseront ce domaine.",
+            "configure-record": "Renseignez les informations nécessaires",
+            "generated-records": "Récupérez les enregistrements DNS générés",
+            "fill-form": "Remplissez le formulaire ci-dessus pour générer les enregistrements.",
+            "generating": "Génération…",
+            "no-records": "Aucun enregistrement généré.",
+            "cta-title": "Laissez HappyDomain gérer la complexité du DNS",
+            "cta-text": "HappyDomain vous permet de gérer tous vos enregistrements DNS depuis une interface visuelle, sans jamais éditer de fichier de zone.",
+            "cta-button": "Créer un compte gratuit"
+        }
+    },
     "provider": {
         "all": "Tous les hébergeurs",
         "another": "Choisir un autre hébergeur",
         "delete": "Supprimer cet hébergeur DNS",
         "deleted": "L'hébergeur DNS « {{name}} » a été supprimé.",
         "delete-failed": "Impossible de supprimer l'hébergeur DNS « {{name}} » : {{error}}",
+        "features-table-caption": "Fonctionnalités prises en charge par chaque hébergeur DNS",
+        "description": "Gérez vos connexions aux hébergeurs DNS et leurs identifiants",
         "find": "Vous ne trouvez pas votre hébergeur DNS ici ?",
         "name-your": "Nommer cet hébergeur DNS",
         "provider": "Domaines existant sur {{provider}}",
@@ -896,6 +1088,8 @@
         "new-form": "Nouvel hébergeur DNS",
         "update": "Mettre à jour l'hébergeur DNS",
         "website": "Visiter le site de l'hébergeur",
+        "update-named": "Mettre à jour l'hébergeur DNS « {{name}} »",
+        "delete-named": "Supprimer l'hébergeur DNS « {{name}} »",
         "associations": "{{count:eq; 0:aucun domaine associé; 1:{{count}} domaine associé; default:{{count}} domaines associés}}",
         "check-config": "Vérifiez les paramètres de votre hébergeur DNS",
         "empty": "Vous n'avez enregistré aucun hébergeur DNS. Essayez {{action}} !\n",
@@ -938,6 +1132,7 @@
         "import-text": "Depuis du texte",
         "import-file": "Depuis un fichier de zone",
         "return-to": "Retour à la zone",
+        "return-to-results": "Retour aux résultats",
         "sidebar-services": "Services",
         "sidebar-no-service": "Aucun service sur ce nom pour l'instant.",
         "feedback": {
@@ -948,6 +1143,227 @@
             "derived": "Une copie modifiable de la zone a été créée pour vos modifications.",
             "published": "Toutes les modifications ont été publiées",
             "published-detail": "{{count}} modification(s) transmise(s) à votre hébergeur."
+        }
+    },
+    "checkers": {
+        "sidebar-no-checker": "Aucun contrôle ne s'applique ici.",
+        "run-check": {
+            "title": "Lancer le contrôle",
+            "loading-options": "Chargement des options du contrôle…",
+            "configure-info": "Configurez les options du contrôle ci-dessous. Les valeurs pré-remplies proviennent des paramètres du domaine.",
+            "no-options": "Ce contrôle n'a aucune option configurable. Cliquez sur « Lancer le contrôle » pour l'exécuter avec les paramètres par défaut.",
+            "no-run-options": "Ce contrôle n'a aucune option d'exécution. Vous pouvez tout de même remplacer les paramètres avancés ci-dessous.",
+            "error-loading-options": "Erreur lors du chargement des options du contrôle : {{error}}",
+            "run-button": "Lancer le contrôle",
+            "triggered-success": "Contrôle lancé ! Identifiant de l'exécution : {{id}}",
+            "trigger-failed": "Impossible de lancer le contrôle : {{error}}",
+            "advanced-options": "Options avancées",
+            "rules": "Règles"
+        },
+        "never": "Jamais",
+        "dashboard": {
+            "critical": "en état critique",
+            "needs-attention": "à examiner",
+            "need-a-look": "à examiner",
+            "all-passing": "tout est au vert",
+            "passing": "au vert",
+            "no-message": "Aucun message.",
+            "last-run-on": "Dernière exécution le {{date}}"
+        },
+        "status": {
+            "ok": "OK",
+            "info": "Info",
+            "warning": "Avertissement",
+            "critical": "Critique",
+            "error": "Erreur",
+            "unknown": "Inconnu",
+            "planned": "Planifié",
+            "running": "En cours",
+            "not-run": "Jamais exécuté"
+        },
+        "list": {
+            "title": "Contrôles de ",
+            "loading": "Chargement des contrôles…",
+            "no-checks": "Aucun contrôle disponible pour ce domaine.",
+            "view-results": "Voir les résultats",
+            "view-details": "Voir les détails",
+            "history": "Historique",
+            "prometheus-metrics": "Métriques Prometheus",
+            "prometheus-metrics-copied": "URL des métriques Prometheus copiée dans le presse-papier",
+            "prometheus-metrics-copy-failed": "Impossible de copier l'URL des métriques Prometheus : {{error}}",
+            "prometheus-metrics-modal": {
+                "title": "Point d'accès des métriques Prometheus",
+                "description": "Indiquez l'URL ci-dessus à votre instance Prometheus pour collecter les métriques des contrôles de HappyDomain. Le point d'accès utilise le format d'exposition standard de Prometheus et s'authentifie avec votre session HappyDomain ou un jeton d'API.",
+                "example": "scrape_configs:\n  - job_name: 'happydomain'\n    metrics_path: '{{path}}'\n    static_configs:\n      - targets: ['{{host}}']",
+                "copy": "Copier l'URL",
+                "copied": "Copiée !",
+                "close": "Fermer"
+            },
+            "configure": "Configurer",
+            "error-loading": "Erreur lors du chargement des contrôles : {{error}}",
+            "table": {
+                "checker": "Contrôle",
+                "status": "Statut",
+                "last-run": "Dernière exécution",
+                "schedule": "Planification",
+                "actions": "Actions"
+            },
+            "schedule": {
+                "enabled": "Activée",
+                "disabled": "Désactivée"
+            }
+        },
+        "other-checkers": {
+            "title": "Autres contrôles disponibles",
+            "description": "Ces contrôles ne sont pas directement associés à ce domaine, mais vous pouvez leur donner des options propres au domaine."
+        },
+        "children-checkers": {
+            "title": "Contrôles des zones et des services",
+            "description": "Ces contrôles s'appliquent aux zones ou à des services précis. Vous pouvez les configurer ici, mais leurs résultats n'apparaissent que lorsqu'ils sont exécutés au niveau correspondant."
+        },
+        "schedule": {
+            "card-title": "Planification automatique",
+            "disable-label": "Désactiver la planification automatique",
+            "disable-hint": "Une fois la planification désactivée, ce contrôle n'est plus exécuté automatiquement. Vous pouvez toujours le lancer manuellement.",
+            "interval-label": "Intervalle entre deux exécutions",
+            "minutes": "minutes",
+            "hours": "heures",
+            "interval-hint": "Entre {{intervalMin}} et {{intervalMax}}. Par défaut : {{intervalDefault}}. Le contrôle est exécuté une fois par intervalle.",
+            "save-failed": "Impossible d'enregistrer la planification",
+            "saved": "Planification enregistrée.",
+            "enable-label": "Activer la planification automatique",
+            "enabled": "Activée",
+            "disabled": "Désactivée",
+            "paused-hint": "La planification automatique est en pause. Vous pouvez toujours lancer les contrôles manuellement."
+        },
+        "executions": {
+            "loading": "Chargement des résultats…",
+            "no-results": "Aucun résultat pour l'instant. Cliquez sur « Lancer maintenant » pour exécuter le contrôle.",
+            "title": "Exécutions ({{count}})",
+            "run-check-now": "Lancer maintenant",
+            "delete-all": "Tout supprimer",
+            "delete-all-confirm": "Voulez-vous vraiment supprimer TOUS les résultats de ce contrôle ? Cette action est irréversible.",
+            "deleted-all": "Tous les résultats ont été supprimés.",
+            "configure": "Configurer",
+            "error-loading": "Erreur lors du chargement des résultats : {{error}}",
+            "error-deleting": "Erreur lors de la suppression de l'exécution : {{error}}",
+            "table": {
+                "executed-at": "Exécutée le",
+                "status": "Statut",
+                "duration": "Durée",
+                "actions": "Actions"
+            },
+            "view": "Voir"
+        },
+        "execution": {
+            "title": "Détails de l'exécution",
+            "field": {
+                "ended-at": "Terminée le :",
+                "trigger": "Déclenchement :"
+            },
+            "status": {
+                "pending": "En attente",
+                "running": "En cours",
+                "done": "Terminée",
+                "failed": "Échouée",
+                "rate-limited": "Limite atteinte",
+                "unknown": "Inconnu"
+            }
+        },
+        "result": {
+            "loading": "Chargement du résultat…",
+            "relaunch": "Relancer le contrôle",
+            "relaunch-failed": "Impossible de relancer le contrôle",
+            "error-loading": "Erreur lors du chargement du résultat : {{error}}",
+            "type": {
+                "scheduled": "Exécution planifiée",
+                "manual": "Exécution manuelle"
+            },
+            "full-report": "Rapport complet",
+            "field": {
+                "executed-at": "Exécutée le :",
+                "duration": "Durée :",
+                "status": "Statut :",
+                "status-message": "Message :",
+                "error": "Erreur :",
+                "rule": "Règle",
+                "message": "Message"
+            },
+            "no-results": "Aucun résultat pour cette exécution.",
+            "view-metrics": "Métriques",
+            "view-html": "Rapport HTML",
+            "view-json": "JSON brut",
+            "download-html": "Télécharger le HTML",
+            "download-json": "Télécharger le JSON",
+            "metric-name": "Métrique",
+            "metric-value": "Valeur",
+            "metric-unit": "Unité"
+        },
+        "title": "Contrôles",
+        "description": "Configurez des contrôles automatiques pour vos domaines",
+        "available-count": "{{count}} contrôles disponibles",
+        "search-placeholder": "Rechercher un contrôle…",
+        "loading": "Chargement des contrôles…",
+        "loading-info": "Chargement des informations du contrôle…",
+        "no-checkers": "Aucun contrôle disponible",
+        "service-checks": "Contrôles du service",
+        "view-all": "Tout voir",
+        "no-checks": "Aucun contrôle disponible",
+        "load-error": "Erreur lors du chargement des contrôles",
+        "error-loading": "Erreur lors du chargement des contrôles : {{error}}",
+        "error-loading-checker": "Erreur lors du chargement du contrôle : {{error}}",
+        "checker-info-not-found": "Erreur : informations du contrôle introuvables",
+        "table": {
+            "name": "Nom du contrôle",
+            "availability": "Portée",
+            "actions": "Actions",
+            "manage": "Gérer"
+        },
+        "availability": {
+            "domain": "Domaine",
+            "zone": "Zone",
+            "general": "Général",
+            "domain-level": "Niveau domaine",
+            "zone-level": "Niveau zone",
+            "service-level": "Niveau service"
+        },
+        "detail": {
+            "checker-information": "Informations sur le contrôle",
+            "name": "Nom :",
+            "availability": "Portée :",
+            "loading-options": "Chargement des options…",
+            "check-rules": "Règles",
+            "admin-options": "Options d'administration",
+            "configuration": "Configuration",
+            "save": "Enregistrer",
+            "no-configurable-options": "Ce contrôle n'a aucune option configurable.",
+            "error-loading-options": "Erreur lors du chargement des options : {{error}}",
+            "orphaned-options": "Options orphelines détectées : {{options}}",
+            "clean-up": "Nettoyer",
+            "read-only": "Lecture seule",
+            "auto-fill": "Champs renseignés automatiquement",
+            "overriding-inherited": "Remplace la valeur héritée",
+            "inherited-value": "Valeur héritée : {{value}}",
+            "reset-to-inherited": "Revenir à la valeur héritée"
+        },
+        "option-groups": {
+            "domain-settings": "Paramètres propres au domaine",
+            "service-settings": "Paramètres propres au service",
+            "checker-parameters": "Paramètres du contrôle"
+        },
+        "auto-fill": {
+            "domain_name": "renseigné automatiquement : nom de domaine",
+            "subdomain": "renseigné automatiquement : sous-domaine",
+            "service_type": "renseigné automatiquement : type de service",
+            "generic": "renseigné automatiquement : {{key}}"
+        },
+        "messages": {
+            "options-updated": "Options du contrôle mises à jour",
+            "options-cleaned": "Options orphelines supprimées",
+            "update-failed": "Impossible de mettre à jour les options : {{error}}",
+            "clean-failed": "Impossible de nettoyer les options : {{error}}",
+            "rules-updated": "Règles du contrôle mises à jour",
+            "rules-update-failed": "Impossible de mettre à jour les règles : {{error}}"
         }
     },
     "compliance": {
