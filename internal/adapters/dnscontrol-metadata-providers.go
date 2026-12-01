@@ -44,4 +44,91 @@ type recordMetadataPolicy struct {
 // provider fills with the previous data of the record (the original SVCB
 // parameters on PowerDNS, the original IP on Cloudflare) would publish that
 // data again in place of the new one.
-var keptRecordMetadata = map[string]recordMetadataPolicy{}
+var keptRecordMetadata = map[string]recordMetadataPolicy{
+	// The proxy status ("orange cloud") and the CNAME flattening, that
+	// DNSControl turns off when they are missing.
+	"CLOUDFLAREAPI": {
+		keys:      []string{"cloudflare_proxy", "cloudflare_cname_flatten"},
+		normalize: normalizeCloudflareProxy,
+	},
+
+	// The GeoDNS location: DNSControl moves a record without location back
+	// to the default one.
+	"CLOUDNS": {
+		keys: []string{"cloudns_geodns_code"},
+	},
+
+	// The disabled status: DNSControl enables every record lacking it when
+	// it publishes the zone.
+	"FORTIGATE": {
+		keys: []string{"fortigate_status"},
+	},
+
+	// The GeoDNS filters, the failover checks and the balancing settings:
+	// DNSControl removes them from a record lacking them. The filters and the
+	// failover checks belong to the RRset, that Gcore refuses with records
+	// disagreeing on them.
+	"GCORE": {
+		keys: []string{
+			"gcore_asn", "gcore_continents", "gcore_countries", "gcore_latitude",
+			"gcore_longitude", "gcore_fallback", "gcore_backup", "gcore_notes",
+			"gcore_weight", "gcore_ip",
+		},
+		rrsetKeys: []string{
+			"gcore_filters", "gcore_failover_protocol", "gcore_failover_port",
+			"gcore_failover_frequency", "gcore_failover_timeout",
+			"gcore_failover_method", "gcore_failover_command", "gcore_failover_url",
+			"gcore_failover_tls", "gcore_failover_regexp",
+			"gcore_failover_http_status_code", "gcore_failover_host",
+		},
+	},
+
+	// The Dynamic DNS status: DNSControl compares it, so it sees every
+	// dynamic record lacking it as changed, and a dynamic record it
+	// recreates loses it.
+	"HEDNS": {
+		keys: []string{"hedns_dynamic"},
+	},
+
+	// The resolution line, the weight and the record set key: DNSControl
+	// moves a record without them to the default line and weight.
+	"HUAWEICLOUD": {
+		keys: []string{"hw_line", "hw_weight", "hw_rrset_key"},
+	},
+
+	// The comment, the address list, the subdomain and regexp matching of
+	// the static entries, and the DoH settings of the forwarders: DNSControl
+	// clears them on an entry lacking them.
+	"MIKROTIK": {
+		keys: []string{
+			"comment", "address_list", "match_subdomain", "regexp", "doh_servers",
+			"verify_doh_cert",
+		},
+	},
+
+	// The routing policy of the weighted records: DNSControl publishes a
+	// record without set identifier, weight nor health check when they are
+	// missing. Only the weighted ones: a set identifier without a weight
+	// belongs to a policy DNSControl cannot publish (latency, geolocation,
+	// failover), which its auditor rejects.
+	"ROUTE53": {
+		keys:     []string{"r53_set_identifier", "r53_weight", "r53_health_check_id"},
+		requires: "r53_weight",
+	},
+}
+
+// normalizeCloudflareProxy turns the proxy status read from Cloudflare into the
+// form DNSControl accepts back. Its GetZoneRecords always reports it as a
+// boolean ("true"/"false"), overwriting the "on"/"off" it reads first, while
+// publishing fails on anything but "on", "off" or "full".
+func normalizeCloudflareProxy(key, value string) string {
+	if key == "cloudflare_proxy" {
+		switch value {
+		case "true":
+			return "on"
+		case "false":
+			return "off"
+		}
+	}
+	return value
+}
