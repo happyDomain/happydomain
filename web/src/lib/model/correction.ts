@@ -19,8 +19,10 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-import type { HappydnsCorrection } from "$lib/api-base/types.gen";
+import type { HappydnsCorrection, HappydnsSettingsChange } from "$lib/api-base/types.gen";
 
 export type Correction = HappydnsCorrection;
 
 export type FullCorrection = Required<HappydnsCorrection>;
+
+export type SettingsChange = HappydnsSettingsChange;

@@ -85,7 +85,7 @@ func TestPublicDNSDiscoveryActuator(t *testing.T) {
 	if _, err := actuator.ListZones(); err == nil {
 		t.Error("ListZones succeeded")
 	}
-	if _, _, err := actuator.GetZoneCorrections("example.com.", nil); err == nil {
+	if _, _, _, err := actuator.GetZoneCorrections("example.com.", nil); err == nil {
 		t.Error("GetZoneCorrections succeeded")
 	}
 }

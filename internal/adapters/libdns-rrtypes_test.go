@@ -109,7 +109,7 @@ func TestLibdnsImport_EveryType(t *testing.T) {
 				t.Errorf("the import altered the record: got %q, expected %q", got, expected)
 			}
 
-			_, nb, err := adapter.GetZoneCorrections("example.com", []happydns.Record{rr})
+			_, nb, _, err := adapter.GetZoneCorrections("example.com", []happydns.Record{rr})
 			if err != nil {
 				t.Fatalf("GetZoneCorrections: %v", err)
 			}

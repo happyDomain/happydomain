@@ -41,3 +41,19 @@ type Correction struct {
 	OldRecords []Record       `json:"-"`
 	NewRecords []Record       `json:"-"`
 }
+
+// SettingsChange is a record whose provider settings publishing changes: the
+// settings the provider compares records on beside their DNS data (usually its
+// record metadata, like "proxy=true" on Cloudflare).
+type SettingsChange struct {
+	// Name is the owner name of the record, without the trailing dot.
+	Name string `json:"name" binding:"required"`
+	// Type is the record type.
+	Type string `json:"type" binding:"required"`
+	// Data is the data of the record once published.
+	Data string `json:"data" binding:"required"`
+	// OldSettings are the settings of the record online.
+	OldSettings string `json:"oldSettings"`
+	// NewSettings are the settings of the record once published.
+	NewSettings string `json:"newSettings"`
+}

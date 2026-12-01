@@ -149,6 +149,8 @@
             "nodiff": "No difference.",
             "change-already-applied": "Changes you requested seems to be already applied.",
             "others": "{{count:eq; 0:no other change; 1:{{count}} other change; default:{{count}} others changes}}",
+            "settings-none": "none",
+            "settings-warning": "Publishing will also change these provider settings:",
             "prepare-info": "The provider will execute {{nbDiffs}} correction(s) for your {{nbSelected}} selected change(s):",
             "prepare-warning": "The number of corrections differs from your selection. Please review before confirming.",
             "read-only": "This provider is read-only: HappyDomain reads the published zone but cannot change it. Apply these differences on your server yourself.",

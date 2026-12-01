@@ -51,7 +51,7 @@ type ZoneRetriever interface {
 
 // ZoneCorrector is an interface for getting zone corrections.
 type ZoneCorrector interface {
-	ListZoneCorrections(ctx context.Context, provider *happydns.Provider, domain *happydns.Domain, records []happydns.Record) ([]*happydns.Correction, int, error)
+	ListZoneCorrections(ctx context.Context, provider *happydns.Provider, domain *happydns.Domain, records []happydns.Record) ([]*happydns.Correction, int, []*happydns.SettingsChange, error)
 }
 
 // Orchestrator aggregates the use-cases that together implement the DNS zone

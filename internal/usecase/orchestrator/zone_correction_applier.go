@@ -85,23 +85,23 @@ func (uc *ZoneCorrectionApplierUsecase) computeExecutableCorrections(
 	zone *happydns.Zone,
 	provider *happydns.Provider,
 	wantedCorrections []happydns.Identifier,
-) (execCorrections []*happydns.Correction, targetRecords []happydns.Record, providerRecords []happydns.Record, nbDiffs int, err error) {
+) (execCorrections []*happydns.Correction, settingsChanges []*happydns.SettingsChange, targetRecords []happydns.Record, providerRecords []happydns.Record, nbDiffs int, err error) {
 	// Step 1: Compute the diff and get provider/WIP records.
 	corrections, providerRecords, _, nbDiffs, err := uc.listWithRecords(ctx, user, domain, zone)
 	if err != nil {
-		return nil, nil, nil, nbDiffs, err
+		return nil, nil, nil, nil, nbDiffs, err
 	}
 
 	// Step 2: Build target records from selected corrections.
 	targetRecords = adapter.BuildTargetRecords(providerRecords, corrections, wantedCorrections)
 
 	// Step 3: Get executable corrections from the provider for the target state.
-	execCorrections, nbDiffs, err = uc.zoneCorrector.ListZoneCorrections(ctx, provider, domain, targetRecords)
+	execCorrections, nbDiffs, settingsChanges, err = uc.zoneCorrector.ListZoneCorrections(ctx, provider, domain, targetRecords)
 	if err != nil {
-		return nil, nil, nil, nbDiffs, fmt.Errorf("unable to compute executable corrections: %w", err)
+		return nil, nil, nil, nil, nbDiffs, fmt.Errorf("unable to compute executable corrections: %w", err)
 	}
 
-	return execCorrections, targetRecords, providerRecords, nbDiffs, nil
+	return execCorrections, settingsChanges, targetRecords, providerRecords, nbDiffs, nil
 }
 
 // Prepare computes the executable corrections for the given selection without
@@ -119,14 +119,15 @@ func (uc *ZoneCorrectionApplierUsecase) Prepare(
 		return nil, err
 	}
 
-	execCorrections, _, _, nbDiffs, err := uc.computeExecutableCorrections(ctx, user, domain, zone, provider, form.WantedCorrections)
+	execCorrections, settingsChanges, _, _, nbDiffs, err := uc.computeExecutableCorrections(ctx, user, domain, zone, provider, form.WantedCorrections)
 	if err != nil {
 		return nil, err
 	}
 
 	return &happydns.PrepareZoneResponse{
-		Corrections: execCorrections,
-		NbDiffs:     nbDiffs,
+		Corrections:     execCorrections,
+		NbDiffs:         nbDiffs,
+		SettingsChanges: settingsChanges,
 	}, nil
 }
 
@@ -159,7 +160,7 @@ func (uc *ZoneCorrectionApplierUsecase) Apply(
 		return nil, happydns.ForbiddenError{Msg: "this provider is read-only: HappyDomain cannot publish changes through it."}
 	}
 
-	executableCorrections, targetRecords, providerRecords, _, err := uc.computeExecutableCorrections(ctx, user, domain, zone, provider, form.WantedCorrections)
+	executableCorrections, _, targetRecords, providerRecords, _, err := uc.computeExecutableCorrections(ctx, user, domain, zone, provider, form.WantedCorrections)
 	if err != nil {
 		return nil, err
 	}

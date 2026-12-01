@@ -76,8 +76,8 @@ func (m *mockProviderActuator) GetZoneRecords(domain string) ([]happydns.Record,
 	return []happydns.Record{}, nil
 }
 
-func (m *mockProviderActuator) GetZoneCorrections(domain string, wantedRecords []happydns.Record) ([]*happydns.Correction, int, error) {
-	return []*happydns.Correction{}, 0, nil
+func (m *mockProviderActuator) GetZoneCorrections(domain string, wantedRecords []happydns.Record) ([]*happydns.Correction, int, []*happydns.SettingsChange, error) {
+	return []*happydns.Correction{}, 0, nil, nil
 }
 
 func (m *mockProviderActuator) ListZones() ([]string, error) {
