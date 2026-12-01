@@ -142,10 +142,11 @@
                     >
                         <span class="d-inline-block p-1 rounded-circle bg-{color}"></span>
                         {[
-                            critCount > 0 && `${critCount} ${$t("checkers.dashboard.critical")}`,
+                            critCount > 0 &&
+                                $t("checkers.dashboard.critical", { count: critCount }),
                             warnCount > 0 &&
-                                `${warnCount} ${$t("checkers.dashboard.needs-attention")}`,
-                            okCount > 0 && `${okCount} ${$t("checkers.dashboard.passing")}`,
+                                $t("checkers.dashboard.needs-attention", { count: warnCount }),
+                            okCount > 0 && $t("checkers.dashboard.passing", { count: okCount }),
                         ]
                             .filter(Boolean)
                             .join(" · ")}

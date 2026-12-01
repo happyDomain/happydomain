@@ -164,7 +164,7 @@
             "others": "{{count:eq; 0:pas d'autres changements; 1:{{count}} autre changement; default:{{count}} autres changements}}",
             "settings-none": "aucun",
             "settings-warning": "La publication modifiera aussi ces réglages de l'hébergeur :",
-            "prepare-info": "L'hébergeur appliquera {{nbDiffs}} correction(s) pour vos {{nbSelected}} modification(s) sélectionnée(s) :",
+            "prepare-info": "L'hébergeur appliquera {{nbDiffs:lt; 2:{{nbDiffs}} correction; default:{{nbDiffs}} corrections}} pour {{nbSelected:lt; 2:{{nbSelected}} modification sélectionnée; default:{{nbSelected}} modifications sélectionnées}} :",
             "prepare-warning": "Le nombre de corrections diffère de votre sélection. Veuillez vérifier avant de confirmer.",
             "read-only": "Cet hébergeur est en lecture seule : HappyDomain lit la zone publiée mais ne peut pas la modifier. Appliquez vous-même ces différences sur votre serveur.",
             "refresh": "Comparer à nouveau avec l'hébergeur",
@@ -186,13 +186,13 @@
         "checks": {
             "failing": "{{count}} en échec",
             "warning": "{{count:lt; 2:{{count}} avertissement; default:{{count}} avertissements}}",
-            "passing": "{{count}} contrôles réussis sur {{total}}"
+            "passing": "{{count:lt; 2:{{count}} contrôle réussi; default:{{count}} contrôles réussis}} sur {{total}}"
         },
         "dashboard": {
             "attention": {
                 "title": "Ce qui demande votre attention",
                 "subtitle": "{{count:lt; 2:Un point mérite un coup d'œil; default:{{count}} points méritent un coup d'œil}}",
-                "see-all": "Voir les {{count}} points à regarder",
+                "see-all": "{{count:lt; 2:Voir le point à regarder; default:Voir les {{count}} points à regarder}}",
                 "the-domain": "le domaine",
                 "unfold": "Afficher {{count}} de plus",
                 "fold": "Afficher moins"
@@ -283,8 +283,8 @@
         "no-expiration": "Aucune date d'expiration disponible",
         "no-creation": "Aucune date d'enregistrement disponible",
         "no-registrar": "Bureau d'enregistrement inconnu",
-        "expires-in": "Expire dans {{days}} jours",
-        "expired": "Expiré il y a {{days}} jours",
+        "expires-in": "Expire dans {{days:lt; 2:{{days}} jour; default:{{days}} jours}}",
+        "expired": "Expiré il y a {{days:lt; 2:{{days}} jour; default:{{days}} jours}}",
         "expires-today": "Expire aujourd'hui",
         "contact-roles": {
             "registrant": "Titulaire",
@@ -1122,7 +1122,7 @@
             "exploring": "Interrogation des serveurs de noms sur chaque nom…",
             "following": "Suivi des noms vers lesquels pointent les réponses…",
             "importing": "Analyse des enregistrements en services…",
-            "names": "{{done}} noms interrogés sur {{total}}",
+            "names": "{{done:lt; 2:{{done}} nom interrogé; default:{{done}} noms interrogés}} sur {{total}}",
             "records": "{{count:eq; 0:aucun enregistrement trouvé pour l'instant; 1:1 enregistrement trouvé; default:{{count}} enregistrements trouvés}}",
             "queries": "{{count:eq; 1:1 question posée; default:{{count}} questions posées}}",
             "elapsed": "{{count:lte; 1:{{count}} s écoulée; default:{{count}} s écoulées}}",
@@ -1142,7 +1142,7 @@
             "pending": "Publiez vos modifications pour les appliquer chez votre hébergeur.",
             "derived": "Une copie modifiable de la zone a été créée pour vos modifications.",
             "published": "Toutes les modifications ont été publiées",
-            "published-detail": "{{count}} modification(s) transmise(s) à votre hébergeur."
+            "published-detail": "{{count:lt; 2:{{count}} modification transmise; default:{{count}} modifications transmises}} à votre hébergeur."
         }
     },
     "checkers": {
@@ -1162,11 +1162,11 @@
         },
         "never": "Jamais",
         "dashboard": {
-            "critical": "en état critique",
-            "needs-attention": "à examiner",
+            "critical": "{{count:lt; 2:{{count}} critique; default:{{count}} critiques}}",
+            "needs-attention": "{{count}} à examiner",
             "need-a-look": "à examiner",
             "all-passing": "tout est au vert",
-            "passing": "au vert",
+            "passing": "{{count:lt; 2:{{count}} réussi; default:{{count}} réussis}}",
             "no-message": "Aucun message.",
             "last-run-on": "Dernière exécution le {{date}}"
         },
@@ -1301,7 +1301,7 @@
         },
         "title": "Contrôles",
         "description": "Configurez des contrôles automatiques pour vos domaines",
-        "available-count": "{{count}} contrôles disponibles",
+        "available-count": "{{count:lt; 2:{{count}} contrôle disponible; default:{{count}} contrôles disponibles}}",
         "search-placeholder": "Rechercher un contrôle…",
         "loading": "Chargement des contrôles…",
         "loading-info": "Chargement des informations du contrôle…",
@@ -1388,8 +1388,8 @@
         "update": "Mettre à jour",
         "updated": "Coffre mis à jour.",
         "migrate-to": "Déplacer les identifiants vers…",
-        "migrated": "{{changed}} objets déplacés.",
-        "migrated-partly": "{{changed}} objets déplacés, {{failed}} n'ont pas pu l'être :",
+        "migrated": "{{changed:lt; 2:{{changed}} objet déplacé; default:{{changed}} objets déplacés}}.",
+        "migrated-partly": "{{changed:lt; 2:{{changed}} objet déplacé; default:{{changed}} objets déplacés}}, {{failed:lt; 2:{{failed}} n'a pas pu l'être; default:{{failed}} n'ont pas pu l'être}} :",
         "delete-used": "Migrez ses identifiants vers un autre coffre avant de le supprimer",
         "create": "Créer un coffre",
         "kind": "Type",

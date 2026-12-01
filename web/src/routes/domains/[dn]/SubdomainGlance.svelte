@@ -63,8 +63,8 @@
         }
         if (crit + warn === 0) return ran > 0 ? $t("domains.dashboard.subdomains.all-pass") : "";
         return [
-            crit > 0 && `${crit} ${$t("checkers.dashboard.critical")}`,
-            warn > 0 && `${warn} ${$t("checkers.dashboard.needs-attention")}`,
+            crit > 0 && $t("checkers.dashboard.critical", { count: crit }),
+            warn > 0 && $t("checkers.dashboard.needs-attention", { count: warn }),
         ]
             .filter(Boolean)
             .join(" · ");

@@ -151,7 +151,7 @@
             "others": "{{count:eq; 0:no other change; 1:{{count}} other change; default:{{count}} others changes}}",
             "settings-none": "none",
             "settings-warning": "Publishing will also change these provider settings:",
-            "prepare-info": "The provider will execute {{nbDiffs}} correction(s) for your {{nbSelected}} selected change(s):",
+            "prepare-info": "The provider will execute {{nbDiffs:eq; 1:{{nbDiffs}} correction; default:{{nbDiffs}} corrections}} for your {{nbSelected:eq; 1:{{nbSelected}} selected change; default:{{nbSelected}} selected changes}}:",
             "prepare-warning": "The number of corrections differs from your selection. Please review before confirming.",
             "read-only": "This provider is read-only: HappyDomain reads the published zone but cannot change it. Apply these differences on your server yourself.",
             "refresh": "Compare again with the provider",
@@ -171,13 +171,13 @@
         "checks": {
             "failing": "{{count}} failing",
             "warning": "{{count}} warning",
-            "passing": "{{count}} of {{total}} checks pass"
+            "passing": "{{count}} of {{total:eq; 1:{{total}} check passes; default:{{total}} checks pass}}"
         },
         "dashboard": {
             "attention": {
                 "title": "What needs your attention",
                 "subtitle": "{{count:lt; 2:One thing could use a look; default:{{count}} things could use a look}}",
-                "see-all": "See all {{count}} things to look at",
+                "see-all": "{{count:eq; 1:See the thing to look at; default:See all {{count}} things to look at}}",
                 "the-domain": "the domain",
                 "unfold": "Show {{count}} more",
                 "fold": "Show less"
@@ -269,8 +269,8 @@
         "no-expiration": "No expiration date available",
         "no-creation": "No registration date available",
         "no-registrar": "Unknown registrar",
-        "expires-in": "Expires in {{days}} days",
-        "expired": "Expired {{days}} days ago",
+        "expires-in": "Expires in {{days:eq; 1:{{days}} day; default:{{days}} days}}",
+        "expired": "Expired {{days:eq; 1:{{days}} day; default:{{days}} days}} ago",
         "expires-today": "Expires today",
         "contact-roles": {
             "registrant": "Registrant",
@@ -1069,7 +1069,7 @@
             "exploring": "Asking the name servers about each name…",
             "following": "Following the names the answers point to…",
             "importing": "Analysing the records into services…",
-            "names": "{{done}} of {{total}} names asked",
+            "names": "{{done}} of {{total:eq; 1:{{total}} name asked; default:{{total}} names asked}}",
             "records": "{{count:eq; 0:no record found yet; 1:1 record found; default:{{count}} records found}}",
             "queries": "{{count:eq; 1:1 query; default:{{count}} queries}}",
             "elapsed": "{{count}} s elapsed",
@@ -1089,7 +1089,7 @@
             "pending": "Publish your changes to apply them to your provider.",
             "derived": "An editable copy of the zone was created for your changes.",
             "published": "All changes published",
-            "published-detail": "{{count}} change(s) sent to your provider."
+            "published-detail": "{{count:eq; 1:{{count}} change sent; default:{{count}} changes sent}} to your provider."
         }
     },
     "checkers": {
@@ -1109,11 +1109,11 @@
         },
         "never": "Never",
         "dashboard": {
-            "critical": "critical",
-            "needs-attention": "need a look",
+            "critical": "{{count}} critical",
+            "needs-attention": "{{count:eq; 1:{{count}} needs a look; default:{{count}} need a look}}",
             "need-a-look": "need a look",
             "all-passing": "all passing",
-            "passing": "passing",
+            "passing": "{{count}} passing",
             "no-message": "No message reported.",
             "last-run-on": "Last run on {{date}}"
         },
@@ -1248,7 +1248,7 @@
         },
         "title": "Checkers",
         "description": "Configure automated checks for your domains",
-        "available-count": "Available: {{count}} checkers",
+        "available-count": "Available: {{count:eq; 1:{{count}} checker; default:{{count}} checkers}}",
         "search-placeholder": "Search checkers...",
         "loading": "Loading checkers...",
         "loading-info": "Loading checker information...",
@@ -1335,8 +1335,8 @@
         "update": "Update",
         "updated": "Keystore updated.",
         "migrate-to": "Move the credentials to...",
-        "migrated": "{{changed}} objects moved.",
-        "migrated-partly": "{{changed}} objects moved, {{failed}} could not move:",
+        "migrated": "{{changed:eq; 1:{{changed}} object moved; default:{{changed}} objects moved}}.",
+        "migrated-partly": "{{changed:eq; 1:{{changed}} object moved; default:{{changed}} objects moved}}, {{failed}} could not move:",
         "delete-used": "Migrate its credentials to another keystore before deleting it",
         "create": "Create a keystore",
         "kind": "Kind",
