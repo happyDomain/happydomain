@@ -138,6 +138,7 @@ func (tu *tidyUpUsecase) TidyAll(dropInvalid bool) error {
 		tu.TidyCheckPlans,
 		tu.TidyCheckerConfigurations,
 		tu.TidyExecutions,
+		tu.TidyCheckShares,
 		tu.TidyCheckEvaluations,
 		tu.TidySnapshots,
 		tu.TidyObservationCache,

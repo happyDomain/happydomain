@@ -33,6 +33,7 @@ type TidyUpUseCase interface {
 	TidyCheckPlans(dropInvalid bool) error
 	TidyCheckerConfigurations(dropInvalid bool) error
 	TidyExecutions(dropInvalid bool) error
+	TidyCheckShares(dropInvalid bool) error
 	TidyObservationCache(dropInvalid bool) error
 	TidySnapshots(dropInvalid bool) error
 	TidyDomains(dropInvalid bool) error
