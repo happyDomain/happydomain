@@ -1365,6 +1365,22 @@
             "clean-failed": "Impossible de nettoyer les options : {{error}}",
             "rules-updated": "Règles du contrôle mises à jour",
             "rules-update-failed": "Impossible de mettre à jour les règles : {{error}}"
+        },
+        "share": {
+            "button": "Partager ce rapport",
+            "title": "Partager ce rapport",
+            "description": "Toute personne disposant de ce lien peut consulter ce rapport, sans se connecter. Elle ne peut ni relancer le test ni rien modifier.",
+            "copy": "Copier",
+            "copied": "Copié",
+            "copy-failed": "Impossible de copier le lien : {{error}}",
+            "expires": "Le lien expire le {{date}}.",
+            "close": "Fermer",
+            "error": "Impossible de créer le lien de partage."
+        },
+        "shared": {
+            "banner": "Rapport partagé",
+            "expires": "Disponible jusqu'au {{date}}",
+            "not-found": "Ce rapport partagé n'existe pas ou a expiré."
         }
     },
     "compliance": {

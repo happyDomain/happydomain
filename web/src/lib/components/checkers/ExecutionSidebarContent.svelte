@@ -35,7 +35,7 @@
         Table,
     } from "@sveltestrap/sveltestrap";
 
-        import {
+    import {
         currentExecution,
         currentCheckInfo,
         currentObservations,
@@ -49,7 +49,10 @@
         triggerScopedCheck,
         deleteScopedExecution,
         getScopedExecutionHTMLReport,
+        createExecutionShare,
+        shareLinkURL,
     } from "$lib/api/checkers";
+    import ShareExecutionModal from "./ShareExecutionModal.svelte";
     import {
         getExecutionStatusColor,
         getExecutionStatusI18nKey,
@@ -64,11 +67,40 @@
     interface Props {
         checkerId: string;
         execId: string;
-        links: CheckerLinks;
+        /** Not needed in readonly mode. */
+        links?: CheckerLinks;
         scope: CheckerScope;
+        /** Shared report: only viewing and downloading, no action on it. */
+        readonly?: boolean;
     }
 
-    let { checkerId, execId, links, scope }: Props = $props();
+    let { checkerId, execId, links, scope, readonly = false }: Props = $props();
+
+    let isSharing = $state(false);
+    let shareModalOpen = $state(false);
+    let shareURL = $state("");
+    let shareExpiresAt = $state<Date | undefined>(undefined);
+
+    async function handleShare() {
+        if (!$currentExecution?.id) return;
+        isSharing = true;
+        try {
+            const link = await createExecutionShare(scope, checkerId, $currentExecution.id);
+            shareURL = shareLinkURL(link.id);
+            shareExpiresAt = link.expiresAt;
+            shareModalOpen = true;
+        } catch (error: any) {
+            toasts.addErrorToast({
+                message: error.message || $t("checkers.share.error"),
+            });
+        } finally {
+            isSharing = false;
+        }
+    }
+
+    function isFinished(status: number | undefined): boolean {
+        return status === 2 || status === 3;
+    }
 
     let isRelaunching = $state(false);
 
@@ -81,8 +113,8 @@
                 type: "success",
                 timeout: 5000,
             });
-            if (execution.id) {
-                goto(links.execution!(checkerId, execution.id!));
+            if (execution.id && links?.execution) {
+                goto(links.execution(checkerId, execution.id));
             }
         } catch (error: any) {
             toasts.addErrorToast({
@@ -100,7 +132,7 @@
         isDeleting = true;
         try {
             await deleteScopedExecution(scope, checkerId, $currentExecution.id);
-            goto(links.executions!(checkerId));
+            if (links?.executions) goto(links.executions(checkerId));
         } catch (error: any) {
             toasts.addErrorToast({
                 message:
@@ -126,7 +158,9 @@
         const keys = Object.keys($currentObservations.data);
         if (keys.length === 0) return;
         try {
-            const html = $cachedHTMLReport ?? await getScopedExecutionHTMLReport(scope, checkerId, execId, keys[0]);
+            const html =
+                $cachedHTMLReport ??
+                (await getScopedExecutionHTMLReport(scope, checkerId, execId, keys[0]));
             downloadBlob(html, `${checkerId}-${execId}.html`, "text/html");
         } catch (error: any) {
             toasts.addErrorToast({
@@ -280,31 +314,49 @@
     <div class="flex-fill"></div>
 {/if}
 
-<div class="mt-2 d-flex gap-2">
-    <Button
-        class="flex-fill"
-        color="primary"
-        outline
-        onclick={handleRelaunch}
-        disabled={!$currentExecution || isRelaunching}
-    >
-        {#if isRelaunching}
-            <Spinner size="sm" />
-        {:else}
-            <Icon name="arrow-repeat"></Icon>
-        {/if}
-        {$t("checkers.result.relaunch")}
-    </Button>
-    <Button
-        color="danger"
-        outline
-        onclick={handleDelete}
-        disabled={!$currentExecution?.id || isDeleting}
-    >
-        {#if isDeleting}
-            <Spinner size="sm" />
-        {:else}
-            <Icon name="trash"></Icon>
-        {/if}
-    </Button>
-</div>
+{#if !readonly}
+    <div class="mt-2 d-flex gap-2">
+        <Button
+            color="primary"
+            outline
+            onclick={handleShare}
+            disabled={!isFinished($currentExecution?.status) || isSharing}
+            title={$t("checkers.share.button")}
+            aria-label={$t("checkers.share.button")}
+        >
+            {#if isSharing}
+                <Spinner size="sm" />
+            {:else}
+                <Icon name="share"></Icon>
+            {/if}
+        </Button>
+        <Button
+            class="flex-fill"
+            color="primary"
+            outline
+            onclick={handleRelaunch}
+            disabled={!$currentExecution || isRelaunching}
+        >
+            {#if isRelaunching}
+                <Spinner size="sm" />
+            {:else}
+                <Icon name="arrow-repeat"></Icon>
+            {/if}
+            {$t("checkers.result.relaunch")}
+        </Button>
+        <Button
+            color="danger"
+            outline
+            onclick={handleDelete}
+            disabled={!$currentExecution?.id || isDeleting}
+        >
+            {#if isDeleting}
+                <Spinner size="sm" />
+            {:else}
+                <Icon name="trash"></Icon>
+            {/if}
+        </Button>
+    </div>
+{/if}
+
+<ShareExecutionModal bind:isOpen={shareModalOpen} url={shareURL} expiresAt={shareExpiresAt} />

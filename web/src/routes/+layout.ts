@@ -100,7 +100,7 @@ export const load: Load = async ({ route, url, fetch }) => {
             locale.set(user.settings.language);
         }
     } catch {
-        if (route.id != null && route.id != "/login" && route.id != "/forgotten-password" && route.id != "/register" && !route.id.startsWith("/resolver") && !route.id.startsWith("/generator") && route.id != "/providers/features" && !route.id.startsWith("/email-validation")) {
+        if (route.id != null && route.id != "/login" && route.id != "/forgotten-password" && route.id != "/register" && !route.id.startsWith("/resolver") && !route.id.startsWith("/generator") && route.id != "/providers/features" && !route.id.startsWith("/email-validation") && !route.id.startsWith("/checks/")) {
             toasts.addToast({
                 type: 'error',
                 title: get(t)("errors.session.title"),

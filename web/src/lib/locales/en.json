@@ -1312,6 +1312,22 @@
             "clean-failed": "Failed to clean options: {{error}}",
             "rules-updated": "Checker rules updated successfully",
             "rules-update-failed": "Failed to update rules: {{error}}"
+        },
+        "share": {
+            "button": "Share this report",
+            "title": "Share this report",
+            "description": "Anyone with this link can view this report, without signing in. They cannot run the check again nor change anything.",
+            "copy": "Copy",
+            "copied": "Copied",
+            "copy-failed": "Unable to copy the link: {{error}}",
+            "expires": "The link expires on {{date}}.",
+            "close": "Close",
+            "error": "Unable to create the share link."
+        },
+        "shared": {
+            "banner": "Shared report",
+            "expires": "Available until {{date}}",
+            "not-found": "This shared report does not exist or has expired."
         }
     },
     "compliance": {

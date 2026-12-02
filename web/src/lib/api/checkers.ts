@@ -56,6 +56,13 @@ import {
     getDomainsByDomainZoneByZoneidBySubdomainServicesByServiceidCheckersByCheckerIdPlans,
     postDomainsByDomainZoneByZoneidBySubdomainServicesByServiceidCheckersByCheckerIdPlans,
     putDomainsByDomainZoneByZoneidBySubdomainServicesByServiceidCheckersByCheckerIdPlansByPlanId,
+    postDomainsByDomainCheckersByCheckerIdExecutionsByExecutionIdShare,
+    postDomainsByDomainZoneByZoneidBySubdomainServicesByServiceidCheckersByCheckerIdExecutionsByExecutionIdShare,
+    getSharedChecksByShareId,
+    getSharedChecksByShareIdMetrics,
+    getSharedChecksByShareIdObservations,
+    getSharedChecksByShareIdObservationsByObsKeyReport,
+    getSharedChecksByShareIdResults,
 } from "$lib/api-base/sdk.gen";
 import type {
     CheckerCheckerDefinition,
@@ -64,12 +71,14 @@ import type {
     HappydnsCheckEvaluation,
     HappydnsCheckPlan,
     HappydnsCheckPlanWritable,
+    HappydnsCheckShareLink,
     HappydnsCheckerOptions,
     HappydnsCheckerOptionsPositional,
     HappydnsCheckerRunRequest,
     HappydnsCheckerStatus,
     HappydnsExecution,
     HappydnsObservationSnapshot,
+    HappydnsSharedCheck,
 } from "$lib/api-base/types.gen";
 
 // Workaround: hey-api/openapi-ts drops the `data` field from HappydnsObservationSnapshot
@@ -123,6 +132,11 @@ export interface CheckerScope {
     zoneId?: string;
     subdomain?: string;
     serviceId?: string;
+    /**
+     * Read a report through a public share link instead: the execution
+     * functions below then ignore the checker and execution identifiers.
+     */
+    shareId?: string;
 }
 
 function isServiceScope(scope: CheckerScope): scope is CheckerScope & { domainId: string; zoneId: string; subdomain: string; serviceId: string } {
@@ -283,6 +297,11 @@ export async function getScopedExecutionResults(
     checkerId: string,
     executionId: string,
 ): Promise<HappydnsCheckEvaluation> {
+    if (scope.shareId) {
+        return unwrapSdkResponse(
+            await getSharedChecksByShareIdResults({ path: { shareId: scope.shareId } }),
+        ) as HappydnsCheckEvaluation;
+    }
     if (isServiceScope(scope)) {
         return unwrapSdkResponse(
             await getDomainsByDomainZoneByZoneidBySubdomainServicesByServiceidCheckersByCheckerIdExecutionsByExecutionIdResults({
@@ -302,6 +321,11 @@ export async function getScopedExecutionObservations(
     checkerId: string,
     executionId: string,
 ): Promise<ObservationSnapshotWithData> {
+    if (scope.shareId) {
+        return unwrapSdkResponse(
+            await getSharedChecksByShareIdObservations({ path: { shareId: scope.shareId } }),
+        ) as ObservationSnapshotWithData;
+    }
     if (isServiceScope(scope)) {
         return unwrapSdkResponse(
             await getDomainsByDomainZoneByZoneidBySubdomainServicesByServiceidCheckersByCheckerIdExecutionsByExecutionIdObservations({
@@ -468,6 +492,11 @@ export async function getScopedExecutionMetrics(
     checkerId: string,
     executionId: string,
 ): Promise<CheckMetric[]> {
+    if (scope.shareId) {
+        return unwrapSdkResponse(
+            await getSharedChecksByShareIdMetrics({ path: { shareId: scope.shareId } }),
+        ) as CheckMetric[];
+    }
     if (isServiceScope(scope)) {
         return unwrapSdkResponse(
             await getDomainsByDomainZoneByZoneidBySubdomainServicesByServiceidCheckersByCheckerIdExecutionsByExecutionIdMetrics({
@@ -490,6 +519,13 @@ export async function getScopedExecutionHTMLReport(
     executionId: string,
     obsKey: string,
 ): Promise<string> {
+    if (scope.shareId) {
+        return unwrapSdkResponse(
+            await getSharedChecksByShareIdObservationsByObsKeyReport({
+                path: { shareId: scope.shareId, obsKey },
+            }),
+        ) as string;
+    }
     if (isServiceScope(scope)) {
         return unwrapSdkResponse(
             await getDomainsByDomainZoneByZoneidBySubdomainServicesByServiceidCheckersByCheckerIdExecutionsByExecutionIdObservationsByObsKeyReport({
@@ -502,4 +538,40 @@ export async function getScopedExecutionHTMLReport(
             path: { domain: scope.domainId!, checkerId, executionId, obsKey },
         }),
     ) as string;
+}
+
+// Share links
+
+// createExecutionShare returns the public, read-only link to an execution
+// report. Sharing the same execution again returns the same link until it
+// expires.
+export async function createExecutionShare(
+    scope: CheckerScope,
+    checkerId: string,
+    executionId: string,
+): Promise<HappydnsCheckShareLink> {
+    if (isServiceScope(scope)) {
+        return unwrapSdkResponse(
+            await postDomainsByDomainZoneByZoneidBySubdomainServicesByServiceidCheckersByCheckerIdExecutionsByExecutionIdShare({
+                path: { domain: scope.domainId, zoneid: scope.zoneId, subdomain: scope.subdomain, serviceid: scope.serviceId, checkerId, executionId },
+            }),
+        ) as HappydnsCheckShareLink;
+    }
+    return unwrapSdkResponse(
+        await postDomainsByDomainCheckersByCheckerIdExecutionsByExecutionIdShare({
+            path: { domain: scope.domainId!, checkerId, executionId },
+        }),
+    ) as HappydnsCheckShareLink;
+}
+
+// getSharedCheck returns the execution and checker behind a share link.
+export async function getSharedCheck(shareId: string): Promise<HappydnsSharedCheck> {
+    return unwrapSdkResponse(
+        await getSharedChecksByShareId({ path: { shareId } }),
+    ) as HappydnsSharedCheck;
+}
+
+// shareLinkURL returns the address of the page showing a shared report.
+export function shareLinkURL(shareId: string): string {
+    return `${window.location.origin}/checks/${encodeURIComponent(shareId)}/`;
 }
