@@ -279,21 +279,9 @@ func (cc *CheckerController) GetCheckerMetrics(c *gin.Context) {
 //	@Router			/domains/{domain}/checkers/{checkerId}/executions/{executionId}/metrics [get]
 //	@Router			/domains/{domain}/zone/{zoneid}/{subdomain}/services/{serviceid}/checkers/{checkerId}/executions/{executionId}/metrics [get]
 func (cc *CheckerController) GetExecutionMetrics(c *gin.Context) {
-	execID, err := happydns.NewIdentifierFromString(c.Param("executionId"))
-	if err != nil {
-		c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"errmsg": "Invalid execution ID"})
-		return
-	}
+	exec := c.MustGet("execution").(*happydns.Execution)
 
-	target := targetFromContext(c)
-
-	exec, err := cc.statusUC.GetExecution(target, execID)
-	if err != nil {
-		c.AbortWithStatusJSON(http.StatusNotFound, gin.H{"errmsg": "Execution not found"})
-		return
-	}
-
-	metrics, err := cc.statusUC.GetMetricsByExecution(target, exec.Id)
+	metrics, err := cc.statusUC.GetMetricsByExecution(targetFromContext(c), exec.Id)
 	if err != nil {
 		middleware.ErrorResponse(c, http.StatusInternalServerError, err)
 		return
