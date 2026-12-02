@@ -124,7 +124,7 @@ export const load: Load = async ({ route, url, fetch }) => {
         // user carry on with what the service worker has kept rather than
         // sending them to the login page. Nobody known: there is nothing to
         // show them.
-        if ((err instanceof NotAuthorizedError || !get(userSession).id) && route.id != null && route.id != "/login" && route.id != "/forgotten-password" && route.id != "/register" && !route.id.startsWith("/resolver") && !route.id.startsWith("/generator") && route.id != "/providers/features" && !route.id.startsWith("/email-validation")) {
+        if ((err instanceof NotAuthorizedError || !get(userSession).id) && route.id != null && route.id != "/login" && route.id != "/forgotten-password" && route.id != "/register" && !route.id.startsWith("/resolver") && !route.id.startsWith("/generator") && route.id != "/providers/features" && !route.id.startsWith("/email-validation") && !route.id.startsWith("/checks/")) {
             toasts.addToast({
                 type: 'error',
                 title: get(t)("errors.session.title"),

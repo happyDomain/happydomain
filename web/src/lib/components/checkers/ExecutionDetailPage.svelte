@@ -31,6 +31,7 @@
         CheckerCheckerDefinition,
         HappydnsCheckEvaluation,
         HappydnsExecution,
+        HappydnsSharedCheck,
     } from "$lib/api-base/types.gen";
     import {
         getScopedExecution,
@@ -55,9 +56,11 @@
         scope: CheckerScope;
         checkerId: string;
         execId: string;
+        /** Report read through a share link: no request needed for these. */
+        shared?: HappydnsSharedCheck;
     }
 
-    let { scope, checkerId, execId }: Props = $props();
+    let { scope, checkerId, execId, shared }: Props = $props();
 
     let checkerName = $state<string>("");
     let loading = $state(true);
@@ -159,15 +162,20 @@
         const checkerIdArg = checkerId;
         const execIdArg = execId;
 
-        Promise.all([
-            getScopedExecution(scopeArg, checkerIdArg, execIdArg),
-            getCheckStatus(checkerIdArg),
-        ]).then(
+        const sharedArg = shared;
+        (sharedArg
+            ? Promise.resolve([sharedArg.execution, sharedArg.checker] as const)
+            : Promise.all([
+                  getScopedExecution(scopeArg, checkerIdArg, execIdArg),
+                  getCheckStatus(checkerIdArg),
+              ])
+        ).then(
             ([execution, checkerInfo]) => {
                 currentExecution.set(execution);
                 currentCheckInfo.set(checkerInfo);
                 checkerName = checkerInfo.name ?? checkerIdArg;
-                if (isInProgress(execution.status)) {
+                // A shared execution is always finished: nothing to poll.
+                if (!sharedArg && isInProgress(execution.status)) {
                     running = true;
                     startPolling(checkerInfo, scopeArg, checkerIdArg, execIdArg);
                     return;
