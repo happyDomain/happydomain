@@ -63,14 +63,19 @@ func (r records) UpdateRecord(zone *happydns.Zone, origin string, oldRecord, new
 	return r.upd.Update(zone, origin, oldRecord, newRecord)
 }
 
-// zones runs the actions on the zone given, telling how many ran.
+// zones runs the actions on the zone given and saves it, telling how many
+// ran.
 type zones struct {
-	acts int
+	store storage.Storage
+	acts  int
 }
 
 func (z *zones) ActionOnEditableZone(user *happydns.User, domain *happydns.Domain, zone *happydns.Zone, act func(*happydns.Zone) error) (*happydns.Zone, error) {
 	z.acts++
-	return zone, act(zone)
+	if err := act(zone); err != nil {
+		return nil, err
+	}
+	return zone, z.store.UpdateZone(zone)
 }
 
 type fixture struct {
@@ -86,7 +91,7 @@ func newFixture(t *testing.T, maxPerUser int) *fixture {
 		t.Fatal(err)
 	}
 
-	f := &fixture{store: store, zones: &zones{}}
+	f := &fixture{store: store, zones: &zones{store: store}}
 	f.uc = f.service(f.zones, maxPerUser)
 	return f
 }
@@ -103,7 +108,6 @@ func (f *fixture) service(zones zonetemplate.EditableZoneActor, maxPerUser int) 
 		serviceUC.NewValidateServiceUsecase(),
 		records{add: add, del: del, upd: zoneUC.NewUpdateRecordUsecase(add, del, list, search)},
 		zones,
-		f.store,
 		maxPerUser,
 	)
 }
@@ -745,19 +749,6 @@ func TestApplyRefusals(t *testing.T) {
 	}
 }
 
-func TestApplyLastModified(t *testing.T) {
-	f := newFixture(t, 0)
-	tpl := f.template(t, alice, "mail")
-	domain, zone := f.newZone(t, "target.org.", targetZone)
-	now := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
-	f.uc.SetClock(func() time.Time { return now })
-
-	zone, err := f.uc.ApplyZoneTemplate(alice, domain, zone, happydns.ApplyZoneTemplateForm{TemplateId: tpl.Id, Mode: happydns.ZoneTemplateOverwrite})
-	if err != nil || !zone.LastModified.Equal(now) {
-		t.Errorf("ApplyZoneTemplate = %v, %v; want the zone modified at %s", zone, err, now)
-	}
-}
-
 // Services following the default TTL of the template keep it in a zone of
 // another default TTL.
 func TestApplyKeepsTheTTL(t *testing.T) {
@@ -794,13 +785,14 @@ func TestApplyMergeKeepsTheSlicesOfTheZone(t *testing.T) {
 	}
 }
 
-// domains keeps the zone history a use case saves for a domain.
+// domains keeps the zone history stored for a domain, which a use case
+// updates.
 type domains struct {
 	history []happydns.Identifier
 }
 
 func (d *domains) Update(_ happydns.Identifier, _ *happydns.User, update func(*happydns.Domain)) error {
-	var domain happydns.Domain
+	domain := happydns.Domain{ZoneHistory: d.history}
 	update(&domain)
 	d.history = domain.ZoneHistory
 	return nil
@@ -811,7 +803,7 @@ func (d *domains) Update(_ happydns.Identifier, _ *happydns.User, update func(*h
 func TestApplyToAPublishedZone(t *testing.T) {
 	f := newFixture(t, 0)
 	history := &domains{}
-	f.uc = f.service(zoneServiceUC.NewActionOnDomainUsecase(history, zoneUC.NewCreateZoneUsecase(f.store)), 0)
+	f.uc = f.service(zoneServiceUC.NewActionOnDomainUsecase(history, zoneUC.NewCreateZoneUsecase(f.store), f.store), 0)
 	tpl := f.template(t, alice, "mail")
 	domain, published := f.newZone(t, "target.org.", targetZone)
 	now := time.Now()
@@ -819,6 +811,7 @@ func TestApplyToAPublishedZone(t *testing.T) {
 	if err := f.store.UpdateZone(published); err != nil {
 		t.Fatal(err)
 	}
+	history.history = domain.ZoneHistory
 
 	zone, err := f.uc.ApplyZoneTemplate(alice, domain, published, happydns.ApplyZoneTemplateForm{TemplateId: tpl.Id, Mode: happydns.ZoneTemplateOverwrite})
 	if err != nil {

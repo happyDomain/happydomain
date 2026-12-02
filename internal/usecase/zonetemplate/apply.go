@@ -64,14 +64,6 @@ func (s *Service) ApplyZoneTemplate(user *happydns.User, domain *happydns.Domain
 		} else {
 			z.Services = s.merge(z.Services, services, domain.DomainName)
 		}
-		z.LastModified = s.nowFn()
-
-		if err := s.zoneStore.UpdateZone(z); err != nil {
-			return happydns.InternalError{
-				Err:         fmt.Errorf("unable to UpdateZone in ApplyZoneTemplate: %w", err),
-				UserMessage: "Sorry, we are currently unable to update your zone. Please retry later.",
-			}
-		}
 		return nil
 	})
 }

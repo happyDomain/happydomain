@@ -63,11 +63,16 @@ func (d storedDomains) GetUserDomain(user *happydns.User, id happydns.Identifier
 	return domain, nil
 }
 
-// editableZones runs the actions on the zone given.
-type editableZones struct{}
+// editableZones runs the actions on the zone given, and saves it.
+type editableZones struct {
+	store storage.Storage
+}
 
-func (editableZones) ActionOnEditableZone(_ *happydns.User, _ *happydns.Domain, zone *happydns.Zone, act func(*happydns.Zone) error) (*happydns.Zone, error) {
-	return zone, act(zone)
+func (z editableZones) ActionOnEditableZone(_ *happydns.User, _ *happydns.Domain, zone *happydns.Zone, act func(*happydns.Zone) error) (*happydns.Zone, error) {
+	if err := act(zone); err != nil {
+		return nil, err
+	}
+	return zone, z.store.UpdateZone(zone)
 }
 
 type templateAPI struct {
@@ -87,7 +92,7 @@ func newTemplateAPI(t *testing.T, maxPerUser int) *templateAPI {
 	}
 	services := serviceUC.NewServiceUsecases()
 	zones := zoneUC.NewZoneUsecases(store, services)
-	uc := zonetemplate.NewService(store, services.ValidateServiceUC, zones, editableZones{}, store, maxPerUser)
+	uc := zonetemplate.NewService(store, services.ValidateServiceUC, zones, editableZones{store}, maxPerUser)
 
 	api := &templateAPI{t: t, router: gin.New(), store: store, user: &happydns.User{Id: happydns.Identifier{0x01}}}
 	auth := api.router.Group("/", func(c *gin.Context) {

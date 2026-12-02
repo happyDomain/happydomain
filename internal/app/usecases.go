@@ -120,7 +120,6 @@ func (app *App) initUsecases() {
 		serviceService.ValidateServiceUC,
 		zoneService,
 		app.usecases.zoneService,
-		app.store,
 		app.cfg.ZoneTemplateMaxPerUser,
 	)
 

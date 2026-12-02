@@ -27,7 +27,8 @@
 //   - DeleteFromZoneUsecase – removes a service from a zone by ID.
 //   - UpdateServiceUsecase – replaces a service in-place within a zone.
 //   - ActionOnDomainUsecase – ensures mutations always target an editable
-//     (non-committed) zone snapshot, creating a derivative zone when needed.
+//     (non-committed) zone snapshot, creating a derivative zone when needed,
+//     and saves the zone changed.
 //
 // The Service facade exposes all of the above through a unified API consumed
 // by the HTTP handler layer.
@@ -56,10 +57,10 @@ func NewZoneServiceUsecases(
 	store serviceUC.ZoneUpdaterStorage,
 ) *Service {
 	return &Service{
-		ActionOnDomainUC: NewActionOnDomainUsecase(domainUpdater, zoneCreator),
-		AddToZoneUC:      NewAddToZoneUsecase(store, validateService),
-		DeleteFromZoneUC: NewDeleteFromZoneUsecase(store),
-		UpdateServiceUC:  NewUpdateServiceUsecase(store, validateService),
+		ActionOnDomainUC: NewActionOnDomainUsecase(domainUpdater, zoneCreator, store),
+		AddToZoneUC:      NewAddToZoneUsecase(validateService),
+		DeleteFromZoneUC: NewDeleteFromZoneUsecase(),
+		UpdateServiceUC:  NewUpdateServiceUsecase(validateService),
 	}
 }
 

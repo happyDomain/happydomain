@@ -22,31 +22,26 @@
 package zoneService
 
 import (
-	"fmt"
-
 	serviceUC "git.happydns.org/happyDomain/internal/usecase/service"
 	"git.happydns.org/happyDomain/model"
 )
 
 // AddToZoneUsecase validates a new service and appends it to a zone.
 type AddToZoneUsecase struct {
-	store           serviceUC.ZoneUpdaterStorage
 	validateService *serviceUC.ValidateServiceUsecase
 }
 
-// NewAddToZoneUsecase creates an AddToZoneUsecase with the given storage and
-// validation dependencies.
-func NewAddToZoneUsecase(store serviceUC.ZoneUpdaterStorage, validateService *serviceUC.ValidateServiceUsecase) *AddToZoneUsecase {
+// NewAddToZoneUsecase creates an AddToZoneUsecase with the given validation
+// dependency.
+func NewAddToZoneUsecase(validateService *serviceUC.ValidateServiceUsecase) *AddToZoneUsecase {
 	return &AddToZoneUsecase{
-		store:           store,
 		validateService: validateService,
 	}
 }
 
 // AddService validates service, assigns it a content-derived identifier, and
-// appends it to zone under subdomain.  The updated zone is persisted via the
-// storage layer.  An error is returned when validation fails or the storage
-// update cannot be completed.
+// appends it to zone under subdomain.  An error is returned when validation
+// fails.
 func (uc *AddToZoneUsecase) AddService(
 	zone *happydns.Zone,
 	subdomain happydns.Subdomain,
@@ -68,14 +63,6 @@ func (uc *AddToZoneUsecase) AddService(
 	service.Domain = string(subdomain)
 
 	zone.Services[subdomain] = append(zone.Services[subdomain], service)
-
-	err = uc.store.UpdateZone(zone)
-	if err != nil {
-		return happydns.InternalError{
-			Err:         fmt.Errorf("Unable to UpdateZone in AppendService: %w", err),
-			UserMessage: "Sorry, we are currently unable to update your zone. Please retry later.",
-		}
-	}
 
 	return nil
 }

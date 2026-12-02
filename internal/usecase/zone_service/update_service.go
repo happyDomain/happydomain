@@ -23,7 +23,6 @@ package zoneService
 
 import (
 	"fmt"
-	"time"
 
 	serviceUC "git.happydns.org/happyDomain/internal/usecase/service"
 	"git.happydns.org/happyDomain/model"
@@ -31,24 +30,20 @@ import (
 
 // UpdateServiceUsecase replaces an existing service within a zone in-place.
 type UpdateServiceUsecase struct {
-	store           serviceUC.ZoneUpdaterStorage
 	validateService *serviceUC.ValidateServiceUsecase
 }
 
 // NewUpdateServiceUsecase creates an UpdateServiceUsecase with the given
-// storage dependency.
-func NewUpdateServiceUsecase(store serviceUC.ZoneUpdaterStorage, validateService *serviceUC.ValidateServiceUsecase) *UpdateServiceUsecase {
+// validation dependency.
+func NewUpdateServiceUsecase(validateService *serviceUC.ValidateServiceUsecase) *UpdateServiceUsecase {
 	return &UpdateServiceUsecase{
-		store:           store,
 		validateService: validateService,
 	}
 }
 
 // Update replaces the service identified by serviceid under subdomain in zone
-// with newservice, updates the zone's LastModified timestamp, and persists the
-// change.  A validation error is returned when newservice produces no valid
-// record or when the service cannot be found; an internal error is returned
-// when the storage update fails.
+// with newservice.  A validation error is returned when newservice produces
+// no valid record or when the service cannot be found.
 func (uc *UpdateServiceUsecase) Update(
 	zone *happydns.Zone,
 	subdomain happydns.Subdomain,
@@ -67,16 +62,6 @@ func (uc *UpdateServiceUsecase) Update(
 	err := zone.EraseService(subdomain, serviceid, newservice)
 	if err != nil {
 		return happydns.ValidationError{Msg: fmt.Sprintf("unable to delete service: %s", err.Error())}
-	}
-
-	zone.LastModified = time.Now()
-
-	err = uc.store.UpdateZone(zone)
-	if err != nil {
-		return happydns.InternalError{
-			Err:         fmt.Errorf("unable to UpdateZone in UpdateService: %w", err),
-			UserMessage: "Sorry, we are currently unable to update your zone. Please retry later.",
-		}
 	}
 
 	return nil

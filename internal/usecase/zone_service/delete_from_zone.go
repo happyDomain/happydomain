@@ -23,43 +23,25 @@ package zoneService
 
 import (
 	"fmt"
-	"time"
 
-	serviceUC "git.happydns.org/happyDomain/internal/usecase/service"
 	"git.happydns.org/happyDomain/model"
 )
 
 // DeleteFromZoneUsecase removes a service from a zone by its identifier.
-type DeleteFromZoneUsecase struct {
-	store serviceUC.ZoneUpdaterStorage
-}
+type DeleteFromZoneUsecase struct{}
 
-// NewDeleteFromZoneUsecase creates a DeleteFromZoneUsecase with the given
-// storage dependency.
-func NewDeleteFromZoneUsecase(store serviceUC.ZoneUpdaterStorage) *DeleteFromZoneUsecase {
-	return &DeleteFromZoneUsecase{
-		store: store,
-	}
+// NewDeleteFromZoneUsecase creates a DeleteFromZoneUsecase.
+func NewDeleteFromZoneUsecase() *DeleteFromZoneUsecase {
+	return &DeleteFromZoneUsecase{}
 }
 
 // DeleteService erases the service identified by serviceid from subdomain
-// within zone, updates the zone's LastModified timestamp, and persists the
-// change.  A validation error is returned when the service cannot be found;
-// an internal error is returned when the storage update fails.
+// within zone.  A validation error is returned when the service cannot be
+// found.
 func (uc *DeleteFromZoneUsecase) DeleteService(zone *happydns.Zone, subdomain happydns.Subdomain, serviceid happydns.Identifier) error {
 	err := zone.EraseService(subdomain, serviceid, nil)
 	if err != nil {
 		return happydns.ValidationError{Msg: fmt.Sprintf("unable to delete service: %s", err.Error())}
-	}
-
-	zone.LastModified = time.Now()
-
-	err = uc.store.UpdateZone(zone)
-	if err != nil {
-		return happydns.InternalError{
-			Err:         fmt.Errorf("unable to UpdateZone in DeleteService: %w", err),
-			UserMessage: "Sorry, we are currently unable to update your zone. Please retry later.",
-		}
 	}
 
 	return nil

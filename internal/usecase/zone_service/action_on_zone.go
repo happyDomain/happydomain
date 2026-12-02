@@ -23,7 +23,9 @@ package zoneService
 
 import (
 	"fmt"
+	"time"
 
+	serviceUC "git.happydns.org/happyDomain/internal/usecase/service"
 	zoneUC "git.happydns.org/happyDomain/internal/usecase/zone"
 	"git.happydns.org/happyDomain/model"
 )
@@ -34,66 +36,78 @@ type DomainUpdater interface {
 }
 
 // ActionOnDomainUsecase ensures that any mutation is performed against an
-// editable (non-committed, non-published) zone snapshot.  When the target
-// zone has already been committed or published it derives a new zone from it
-// before executing the caller's action, so that the historical record is
-// never altered.
+// editable (non-committed, non-published) zone, and saves it.  When the
+// target zone has already been committed or published, the action runs on a
+// new zone derived from it, a leaf branching off it in the history, so that
+// the historical record is never altered.
 type ActionOnDomainUsecase struct {
 	domainUpdater DomainUpdater
 	zoneCreator   *zoneUC.CreateZoneUsecase
+	zoneUpdater   serviceUC.ZoneUpdaterStorage
 }
 
 // NewActionOnDomainUsecase creates an ActionOnDomainUsecase with the given
-// domain updater and zone creator dependencies.
-func NewActionOnDomainUsecase(domainUpdater DomainUpdater, zoneCreator *zoneUC.CreateZoneUsecase) *ActionOnDomainUsecase {
+// domain updater, zone creator and zone updater dependencies.
+func NewActionOnDomainUsecase(domainUpdater DomainUpdater, zoneCreator *zoneUC.CreateZoneUsecase, zoneUpdater serviceUC.ZoneUpdaterStorage) *ActionOnDomainUsecase {
 	return &ActionOnDomainUsecase{
 		domainUpdater: domainUpdater,
 		zoneCreator:   zoneCreator,
+		zoneUpdater:   zoneUpdater,
 	}
 }
 
-// ActionOnEditableZone executes act against an editable zone.  If zone is
-// already committed or published, a new derivative zone is created, prepended
-// to the domain's history, and act is called on that new zone instead.  The
-// zone that was actually mutated is returned together with any error.
+// ActionOnEditableZone executes act against an editable zone, then saves
+// that zone.  If zone is already committed or published, act runs on a new
+// derivative zone instead, which is stored and prepended to the domain's
+// history only once act succeeded.  The zone that was actually mutated is
+// returned together with any error.
 func (uc *ActionOnDomainUsecase) ActionOnEditableZone(
 	user *happydns.User,
 	domain *happydns.Domain,
 	zone *happydns.Zone,
 	act func(zone *happydns.Zone) error,
 ) (*happydns.Zone, error) {
-	var err error
-	newZone := zone
+	if zone.CommitDate == nil && zone.Published == nil {
+		if err := act(zone); err != nil {
+			return nil, err
+		}
+		zone.LastModified = time.Now()
 
-	if zone.CommitDate != nil || zone.Published != nil {
-		// Create a new zone if the current one is in archived state
-		newZone = zone.DerivateNew()
-
-		err = uc.zoneCreator.Create(newZone)
-		if err != nil {
+		if err := uc.zoneUpdater.UpdateZone(zone); err != nil {
 			return nil, happydns.InternalError{
-				Err:         fmt.Errorf("unable to CreateZone in importZone: %s", err),
-				UserMessage: "Sorry, we are unable to create your zone.",
+				Err:         fmt.Errorf("unable to UpdateZone in ActionOnEditableZone: %w", err),
+				UserMessage: "Sorry, we are currently unable to update your zone. Please retry later.",
 			}
 		}
 
-		domain.ZoneHistory = append(
-			[]happydns.Identifier{newZone.Id}, domain.ZoneHistory...)
+		return zone, nil
+	}
 
-		err = uc.domainUpdater.Update(domain.Id, user, func(dn *happydns.Domain) {
-			dn.ZoneHistory = domain.ZoneHistory
-		})
-		if err != nil {
-			return nil, happydns.InternalError{
-				Err:         fmt.Errorf("unable to UpdateDomain in importZone: %s", err),
-				UserMessage: "Sorry, we are unable to create your zone.",
-			}
+	newZone := zone.DerivateNew()
+
+	if err := act(newZone); err != nil {
+		return nil, err
+	}
+	newZone.LastModified = time.Now()
+
+	if err := uc.zoneCreator.Create(newZone); err != nil {
+		return nil, happydns.InternalError{
+			Err:         fmt.Errorf("unable to CreateZone in ActionOnEditableZone: %w", err),
+			UserMessage: "Sorry, we are unable to create your zone.",
 		}
 	}
 
-	err = act(newZone)
+	// Added to the history stored, not to the one read with the request: a
+	// draft another request derived meanwhile must stay in it.
+	err := uc.domainUpdater.Update(domain.Id, user, func(dn *happydns.Domain) {
+		dn.ZoneHistory = append([]happydns.Identifier{newZone.Id}, dn.ZoneHistory...)
+		domain.ZoneHistory = dn.ZoneHistory
+	})
 	if err != nil {
-		return nil, err
+		return nil, happydns.InternalError{
+			Err:         fmt.Errorf("unable to UpdateDomain in ActionOnEditableZone: %w", err),
+			UserMessage: "Sorry, we are unable to create your zone.",
+		}
 	}
 
 	return newZone, nil
