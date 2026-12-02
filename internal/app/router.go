@@ -190,6 +190,7 @@ func (app *App) setupRouter() {
 			CheckerOptionsUC:    app.usecases.checkerOptionsUC,
 			CheckPlanUC:         app.usecases.checkerPlanUC,
 			CheckStatusUC:       app.usecases.checkerStatusUC,
+			CheckShareUC:        app.usecases.checkerShareUC,
 			PlannedProvider:     app.usecases.checkerScheduler,
 			BudgetChecker:       app.usecases.checkerUserGater,
 			CountManualTriggers: app.cfg.CheckerCountManualTriggers,

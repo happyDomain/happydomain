@@ -76,6 +76,7 @@ type Dependencies struct {
 	CheckerOptionsUC    *checkerUC.CheckerOptionsUsecase
 	CheckPlanUC         *checkerUC.CheckPlanUsecase
 	CheckStatusUC       *checkerUC.CheckStatusUsecase
+	CheckShareUC        *checkerUC.CheckShareUsecase
 	PlannedProvider     checkerUC.PlannedJobProvider
 	BudgetChecker       checkerUC.BudgetChecker
 	CountManualTriggers bool
@@ -194,6 +195,10 @@ func DeclareRoutes(cfg *happydns.Options, router *gin.RouterGroup, dep Dependenc
 			dep.BudgetChecker,
 			dep.CountManualTriggers,
 		)
+		if dep.CheckShareUC != nil {
+			cc.SetShareUsecase(dep.CheckShareUC)
+			DeclareSharedCheckRoutes(apiRoutes, cc, perClientRateLimiter(60))
+		}
 	}
 
 	// Initialize notification controller if dispatcher is available.

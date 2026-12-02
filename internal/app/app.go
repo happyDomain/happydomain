@@ -84,6 +84,7 @@ type Usecases struct {
 	keystores        *usecase.KeystoreUsecase
 	checkerPlanUC    *checkerUC.CheckPlanUsecase
 	checkerStatusUC  *checkerUC.CheckStatusUsecase
+	checkerShareUC   *checkerUC.CheckShareUsecase
 	checkerScheduler *checkerUC.Scheduler
 	checkerJanitor   *checkerUC.Janitor
 	checkerUserGater *checkerUC.UserGater

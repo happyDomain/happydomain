@@ -115,9 +115,30 @@ func DeclareScopedCheckerRoutes(scopedRouter *gin.RouterGroup, cc *controller.Ch
 	executionID.GET("/results", cc.GetExecutionResults)
 	executionID.GET("/results/:ruleName", cc.GetExecutionResult)
 
+	// Public link to the report.
+	if cc.SharesEnabled() {
+		executionID.POST("/share", cc.CreateExecutionShare)
+	}
+
 	// Acknowledgement (requires notification system).
 	if nc != nil {
 		checkerID.POST("/acknowledge", nc.AcknowledgeIssue)
 		checkerID.DELETE("/acknowledge", nc.ClearAcknowledgement)
 	}
+}
+
+// DeclareSharedCheckRoutes registers the public, read-only routes serving
+// the execution reports shared through a link. They need no authentication:
+// the share identifier is the credential.
+func DeclareSharedCheckRoutes(apiRoutes *gin.RouterGroup, cc *controller.CheckerController, limiter gin.HandlerFunc) {
+	if !cc.SharesEnabled() {
+		return
+	}
+
+	shared := apiRoutes.Group("/shared/checks/:shareId", limiter, cc.SharedCheckHandler)
+	shared.GET("", cc.GetSharedCheck)
+	shared.GET("/observations", cc.GetSharedCheckObservations)
+	shared.GET("/observations/:obsKey/report", cc.GetSharedCheckHTMLReport)
+	shared.GET("/results", cc.GetSharedCheckResults)
+	shared.GET("/metrics", cc.GetSharedCheckMetrics)
 }

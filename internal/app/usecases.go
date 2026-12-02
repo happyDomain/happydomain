@@ -162,6 +162,7 @@ func (app *App) initUsecases() {
 		WithSecrets(app.secrets)
 	app.usecases.checkerPlanUC = checkerUC.NewCheckPlanUsecase(app.store)
 	app.usecases.checkerStatusUC = checkerUC.NewCheckStatusUsecase(app.store, app.store, app.store, app.store, app.usecases.checkerOptionsUC)
+	app.usecases.checkerShareUC = checkerUC.NewCheckShareUsecase(app.store, app.store)
 	app.usecases.checkerEngine = checkerUC.NewCheckerEngine(
 		app.usecases.checkerOptionsUC,
 		app.store,
