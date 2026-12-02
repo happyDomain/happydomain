@@ -114,6 +114,7 @@ func (app *App) initUsecases() {
 		zoneService.CreateZoneUC,
 		serviceService.ValidateServiceUC,
 		app.store,
+		zoneService,
 	)
 	app.usecases.zoneTemplate = zonetemplate.NewService(
 		app.store,

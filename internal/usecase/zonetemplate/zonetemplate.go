@@ -45,14 +45,6 @@ type ServiceValidator interface {
 	Validate(svc happydns.ServiceBody, subdomain happydns.Subdomain, origin happydns.Origin) ([]byte, error)
 }
 
-// RecordEditor adds records to the services of a zone, removes some, and
-// changes some.
-type RecordEditor interface {
-	AddRecord(zone *happydns.Zone, origin string, record happydns.Record) error
-	DeleteRecord(zone *happydns.Zone, origin string, record happydns.Record) error
-	UpdateRecord(zone *happydns.Zone, origin string, oldRecord, newRecord happydns.Record) error
-}
-
 // EditableZoneActor runs an action on an editable zone of a domain, deriving
 // one first when the zone given is already published, and saves it.
 type EditableZoneActor interface {
@@ -63,7 +55,7 @@ type EditableZoneActor interface {
 type Service struct {
 	store      ZoneTemplateStorage
 	validator  ServiceValidator
-	records    RecordEditor
+	records    happydns.RecordEditor
 	zones      EditableZoneActor
 	maxPerUser int
 
@@ -78,7 +70,7 @@ var _ happydns.ZoneTemplateUsecase = (*Service)(nil)
 // NewService builds the zone template service. maxPerUser caps the number of
 // templates of a user, 0 meaning unlimited; it does not apply to the global
 // templates.
-func NewService(store ZoneTemplateStorage, validator ServiceValidator, records RecordEditor, zones EditableZoneActor, maxPerUser int) *Service {
+func NewService(store ZoneTemplateStorage, validator ServiceValidator, records happydns.RecordEditor, zones EditableZoneActor, maxPerUser int) *Service {
 	return &Service{
 		store:          store,
 		validator:      validator,

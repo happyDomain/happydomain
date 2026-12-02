@@ -162,10 +162,18 @@ type ZoneWithServicesCheckStatus struct {
 	ServicesCheckStatus map[string]*Status `json:"services_check_status,omitempty"`
 }
 
+// RecordEditor adds records to the services of a zone, removes some, and
+// changes some.
+type RecordEditor interface {
+	AddRecord(zone *Zone, origin string, record Record) error
+	DeleteRecord(zone *Zone, origin string, record Record) error
+	UpdateRecord(zone *Zone, origin string, oldRecord, newRecord Record) error
+}
+
 type ZoneUsecase interface {
-	AddRecord(*Zone, string, Record) error
+	RecordEditor
+
 	CreateZone(*Zone) error
-	DeleteRecord(*Zone, string, Record) error
 	DeleteZone(Identifier) error
 	DiffZones(*Domain, *Zone, Identifier) ([]*Correction, error)
 	FlattenZoneFile(*Domain, *Zone) (string, error)
@@ -173,7 +181,6 @@ type ZoneUsecase interface {
 	GetZone(Identifier) (*Zone, error)
 	GetZoneMeta(Identifier) (*ZoneMeta, error)
 	LoadZoneFromId(domain *Domain, id Identifier) (*Zone, error)
-	UpdateRecord(zone *Zone, origin string, oldRecord, newRecord Record) error
 	UpdateZone(Identifier, func(*Zone)) error
 }
 

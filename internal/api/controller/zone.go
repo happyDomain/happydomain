@@ -39,14 +39,16 @@ type ZoneController struct {
 	domainService         happydns.DomainUsecase
 	zoneCorrectionService happydns.ZoneCorrectionApplierUsecase
 	zoneService           happydns.ZoneUsecase
+	zoneServiceService    happydns.ZoneServiceUsecase
 	checkStatusUC         *checkerUC.CheckStatusUsecase
 }
 
-func NewZoneController(zoneService happydns.ZoneUsecase, domainService happydns.DomainUsecase, zoneCorrectionService happydns.ZoneCorrectionApplierUsecase, checkStatusUC *checkerUC.CheckStatusUsecase) *ZoneController {
+func NewZoneController(zoneService happydns.ZoneUsecase, zoneServiceService happydns.ZoneServiceUsecase, domainService happydns.DomainUsecase, zoneCorrectionService happydns.ZoneCorrectionApplierUsecase, checkStatusUC *checkerUC.CheckStatusUsecase) *ZoneController {
 	return &ZoneController{
 		domainService:         domainService,
 		zoneCorrectionService: zoneCorrectionService,
 		zoneService:           zoneService,
+		zoneServiceService:    zoneServiceService,
 		checkStatusUC:         checkStatusUC,
 	}
 }
@@ -312,7 +314,7 @@ func (zc *ZoneController) ExportZone(c *gin.Context) {
 //
 //	@Summary	Add a given record in the zone.
 //	@Schemes
-//	@Description	Add a given record in the zone.
+//	@Description	Add a given record in the zone. A published zone is not changed: an editable zone is derived from it first.
 //	@Tags			zones
 //	@Accept			json
 //	@Produce		json
@@ -320,7 +322,7 @@ func (zc *ZoneController) ExportZone(c *gin.Context) {
 //	@Param			domainId	path		string			true	"Domain identifier"
 //	@Param			zoneId		path		string			true	"Zone identifier"
 //	@Param			body		body		[]string		true	"Records to add as text, one record per line array"
-//	@Success		200			{object}	happydns.Zone		"The updated zone"
+//	@Success		200			{object}	happydns.Zone		"The zone changed, which may be a new zone derived from the one given"
 //	@Failure		401			{object}	happydns.ErrorResponse	"Authentication failure"
 //	@Failure		404			{object}	happydns.ErrorResponse	"Domain or Zone not found"
 //	@Router			/domains/{domainId}/zone/{zoneId}/records [post]
@@ -337,6 +339,7 @@ func (zc *ZoneController) AddRecords(c *gin.Context) {
 	}
 
 	var rr happydns.Record
+	var rrs []happydns.Record
 	for _, record := range records {
 		rr, err = helpers.ParseRecord(record, domain.DomainName)
 		if err != nil {
@@ -352,16 +355,10 @@ func (zc *ZoneController) AddRecords(c *gin.Context) {
 			return
 		}
 
-		err = zc.zoneService.AddRecord(zone, domain.DomainName, rr)
-		if err != nil {
-			middleware.ErrorResponse(c, http.StatusInternalServerError, err)
-			return
-		}
+		rrs = append(rrs, rr)
 	}
 
-	err = zc.zoneService.UpdateZone(zone.Id, func(z *happydns.Zone) {
-		z.Services = zone.Services
-	})
+	zone, err = zc.zoneServiceService.AddRecordsToZone(middleware.MyUser(c), domain, zone, rrs)
 	if err != nil {
 		middleware.ErrorResponse(c, http.StatusInternalServerError, err)
 		return
@@ -374,7 +371,7 @@ func (zc *ZoneController) AddRecords(c *gin.Context) {
 //
 //	@Summary	Delete a given record in the zone.
 //	@Schemes
-//	@Description	Delete a given record in the zone.
+//	@Description	Delete a given record in the zone. A published zone is not changed: an editable zone is derived from it first.
 //	@Tags			zones
 //	@Accept			json
 //	@Produce		json
@@ -382,7 +379,7 @@ func (zc *ZoneController) AddRecords(c *gin.Context) {
 //	@Param			domainId	path		string			true	"Domain identifier"
 //	@Param			zoneId		path		string			true	"Zone identifier"
 //	@Param			body		body		[]string		true	"Records to delete as text, one record per line array"
-//	@Success		200			{object}	happydns.Zone		"The updated zone"
+//	@Success		200			{object}	happydns.Zone		"The zone changed, which may be a new zone derived from the one given"
 //	@Failure		401			{object}	happydns.ErrorResponse	"Authentication failure"
 //	@Failure		404			{object}	happydns.ErrorResponse	"Domain or Zone not found"
 //	@Router			/domains/{domainId}/zone/{zoneId}/records/delete [post]
@@ -399,6 +396,7 @@ func (zc *ZoneController) DeleteRecords(c *gin.Context) {
 	}
 
 	var rr happydns.Record
+	var rrs []happydns.Record
 	for _, record := range records {
 		rr, err = helpers.ParseRecord(record, domain.DomainName)
 		if err != nil {
@@ -409,16 +407,10 @@ func (zc *ZoneController) DeleteRecords(c *gin.Context) {
 		// Make record relative
 		rr = helpers.RRRelative(rr, domain.DomainName)
 
-		err = zc.zoneService.DeleteRecord(zone, domain.DomainName, rr)
-		if err != nil {
-			middleware.ErrorResponse(c, http.StatusInternalServerError, err)
-			return
-		}
+		rrs = append(rrs, rr)
 	}
 
-	err = zc.zoneService.UpdateZone(zone.Id, func(z *happydns.Zone) {
-		z.Services = zone.Services
-	})
+	zone, err = zc.zoneServiceService.DeleteRecordsFromZone(middleware.MyUser(c), domain, zone, rrs)
 	if err != nil {
 		middleware.ErrorResponse(c, http.StatusInternalServerError, err)
 		return
@@ -431,7 +423,7 @@ func (zc *ZoneController) DeleteRecords(c *gin.Context) {
 //
 //	@Summary	Update a given record in the zone.
 //	@Schemes
-//	@Description	Update a given record in the zone.
+//	@Description	Update a given record in the zone. A published zone is not changed: an editable zone is derived from it first.
 //	@Tags			zones
 //	@Accept			json
 //	@Produce		json
@@ -439,7 +431,7 @@ func (zc *ZoneController) DeleteRecords(c *gin.Context) {
 //	@Param			domainId	path		string			true	"Domain identifier"
 //	@Param			zoneId		path		string			true	"Zone identifier"
 //	@Param			body		body		happydns.UpdateRecordForm	true	"Record to update as text"
-//	@Success		200			{object}	happydns.Zone		"The updated zone"
+//	@Success		200			{object}	happydns.Zone		"The zone changed, which may be a new zone derived from the one given"
 //	@Failure		401			{object}	happydns.ErrorResponse	"Authentication failure"
 //	@Failure		404			{object}	happydns.ErrorResponse	"Domain or Zone not found"
 //	@Router			/domains/{domainId}/zone/{zoneId}/records [patch]
@@ -471,15 +463,7 @@ func (zc *ZoneController) UpdateRecord(c *gin.Context) {
 	oldRecord = helpers.RRRelative(oldRecord, domain.DomainName)
 	newRecord = helpers.RRRelative(newRecord, domain.DomainName)
 
-	err = zc.zoneService.UpdateRecord(zone, domain.DomainName, oldRecord, newRecord)
-	if err != nil {
-		middleware.ErrorResponse(c, http.StatusInternalServerError, err)
-		return
-	}
-
-	err = zc.zoneService.UpdateZone(zone.Id, func(z *happydns.Zone) {
-		z.Services = zone.Services
-	})
+	zone, err = zc.zoneServiceService.UpdateZoneRecord(middleware.MyUser(c), domain, zone, oldRecord, newRecord)
 	if err != nil {
 		middleware.ErrorResponse(c, http.StatusInternalServerError, err)
 		return

@@ -47,6 +47,7 @@ func DeclareZoneRoutes(
 
 	zc := controller.NewZoneController(
 		zoneUC,
+		zoneServiceUC,
 		domainUC,
 		zoneCorrApplier,
 		checkStatusUC,

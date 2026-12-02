@@ -30,6 +30,9 @@
 //     (non-committed) zone snapshot, creating a derivative zone when needed,
 //     and saves the zone changed.
 //
+// Records are changed through the same guard, by the record use cases of the
+// zone package.
+//
 // The Service facade exposes all of the above through a unified API consumed
 // by the HTTP handler layer.
 package zoneService
@@ -47,6 +50,8 @@ type Service struct {
 	AddToZoneUC      *AddToZoneUsecase
 	DeleteFromZoneUC *DeleteFromZoneUsecase
 	UpdateServiceUC  *UpdateServiceUsecase
+
+	records happydns.RecordEditor
 }
 
 // NewZoneServiceUsecases wires up and returns a fully initialized Service.
@@ -55,12 +60,14 @@ func NewZoneServiceUsecases(
 	zoneCreator *zoneUC.CreateZoneUsecase,
 	validateService *serviceUC.ValidateServiceUsecase,
 	store serviceUC.ZoneUpdaterStorage,
+	records happydns.RecordEditor,
 ) *Service {
 	return &Service{
 		ActionOnDomainUC: NewActionOnDomainUsecase(domainUpdater, zoneCreator, store),
 		AddToZoneUC:      NewAddToZoneUsecase(validateService),
 		DeleteFromZoneUC: NewDeleteFromZoneUsecase(),
 		UpdateServiceUC:  NewUpdateServiceUsecase(validateService),
+		records:          records,
 	}
 }
 
@@ -130,5 +137,56 @@ func (s *Service) UpdateZoneService(
 
 	return s.ActionOnDomainUC.ActionOnEditableZone(user, domain, zone, func(z *happydns.Zone) error {
 		return s.UpdateServiceUC.Update(z, subdomain, origin, serviceID, service)
+	})
+}
+
+// AddRecordsToZone ensures the zone is editable then adds records to it.
+func (s *Service) AddRecordsToZone(
+	user *happydns.User,
+	domain *happydns.Domain,
+	zone *happydns.Zone,
+	records []happydns.Record,
+) (*happydns.Zone, error) {
+	return s.changeRecords(user, domain, zone, records, s.records.AddRecord)
+}
+
+// DeleteRecordsFromZone ensures the zone is editable then deletes records from it.
+func (s *Service) DeleteRecordsFromZone(
+	user *happydns.User,
+	domain *happydns.Domain,
+	zone *happydns.Zone,
+	records []happydns.Record,
+) (*happydns.Zone, error) {
+	return s.changeRecords(user, domain, zone, records, s.records.DeleteRecord)
+}
+
+// UpdateZoneRecord ensures the zone is editable then replaces oldRecord with newRecord.
+func (s *Service) UpdateZoneRecord(
+	user *happydns.User,
+	domain *happydns.Domain,
+	zone *happydns.Zone,
+	oldRecord, newRecord happydns.Record,
+) (*happydns.Zone, error) {
+	return s.ActionOnDomainUC.ActionOnEditableZone(user, domain, zone, func(z *happydns.Zone) error {
+		return s.records.UpdateRecord(z, domain.DomainName, oldRecord, newRecord)
+	})
+}
+
+// changeRecords ensures the zone is editable then applies change to each
+// record.
+func (s *Service) changeRecords(
+	user *happydns.User,
+	domain *happydns.Domain,
+	zone *happydns.Zone,
+	records []happydns.Record,
+	change func(*happydns.Zone, string, happydns.Record) error,
+) (*happydns.Zone, error) {
+	return s.ActionOnDomainUC.ActionOnEditableZone(user, domain, zone, func(z *happydns.Zone) error {
+		for _, rr := range records {
+			if err := change(z, domain.DomainName, rr); err != nil {
+				return err
+			}
+		}
+		return nil
 	})
 }

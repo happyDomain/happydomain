@@ -41,7 +41,7 @@ func TestUnknownServiceDerivesNoZone(t *testing.T) {
 			"": {{ServiceMeta: happydns.ServiceMeta{Id: happydns.Identifier{1}}}},
 		},
 	}
-	uc := NewZoneServiceUsecases(nil, nil, nil, nil)
+	uc := NewZoneServiceUsecases(nil, nil, nil, nil, nil)
 	unknown := happydns.Identifier{2}
 
 	var nf happydns.NotFoundError
