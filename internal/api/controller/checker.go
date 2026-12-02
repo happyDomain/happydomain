@@ -46,6 +46,7 @@ type CheckerController struct {
 	statusUC      *checkerUC.CheckStatusUsecase
 	plannedUC     *checkerUC.PlannedExecutionsUsecase
 	triggerUC     *checkerUC.ManualTriggerUsecase
+	shareUC       *checkerUC.CheckShareUsecase
 }
 
 // NewCheckerController creates a new CheckerController. plannedUC may be nil
@@ -81,6 +82,12 @@ func (cc *CheckerController) StatusUC() *checkerUC.CheckStatusUsecase {
 
 // targetFromContext builds a CheckTarget from middleware context values.
 func targetFromContext(c *gin.Context) happydns.CheckTarget {
+	// Set by SharedCheckHandler: a share link reads the report as its
+	// owner would, with no user session.
+	if t, exists := c.Get(sharedTargetKey); exists {
+		return t.(happydns.CheckTarget)
+	}
+
 	user := middleware.MyUser(c)
 	target := happydns.CheckTarget{}
 	if user != nil {

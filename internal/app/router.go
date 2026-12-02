@@ -192,6 +192,7 @@ func (app *App) setupRouter() {
 			CheckStatusUC:       app.usecases.checkerStatusUC,
 			PlannedExecutionsUC: app.usecases.checkerPlannedUC,
 			ManualTriggerUC:     app.usecases.checkerTriggerUC,
+			CheckShareUC:        app.usecases.checkerShareUC,
 
 			Keystores:              app.usecases.keystores,
 			NotificationDispatcher: app.usecases.notificationDispatcher,
