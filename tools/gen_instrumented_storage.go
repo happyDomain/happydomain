@@ -44,6 +44,7 @@ var entityMap = map[string]string{
 	"CheckPlanStorage":         "check_plan",
 	"CheckerOptionsStorage":    "check_config",
 	"CheckEvaluationStorage":   "check_evaluation",
+	"CheckShareStorage":        "check_share",
 	"CheckerHistoryPurger":     "checker_history",
 	"ExecutionStorage":         "execution",
 	"DiscoveryEntryStorage":       "discovery_entry",

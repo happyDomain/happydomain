@@ -156,6 +156,11 @@ func (s *instrumentedStorage) CreateCheckPlan(plan *happydns.CheckPlan) (err err
 	return s.inner.CreateCheckPlan(plan)
 }
 
+func (s *instrumentedStorage) CreateCheckShare(share *happydns.CheckShare) (err error) {
+	defer observe("CreateCheckShare", "create", "check_share")(&err)
+	return s.inner.CreateCheckShare(share)
+}
+
 func (s *instrumentedStorage) CreateDomain(domain *happydns.Domain) (err error) {
 	defer observe("CreateDomain", "create", "domain")(&err)
 	return s.inner.CreateDomain(domain)
@@ -234,6 +239,11 @@ func (s *instrumentedStorage) DeleteChannel(channelId happydns.Identifier) (err 
 func (s *instrumentedStorage) DeleteCheckPlan(planID happydns.Identifier) (err error) {
 	defer observe("DeleteCheckPlan", "delete", "check_plan")(&err)
 	return s.inner.DeleteCheckPlan(planID)
+}
+
+func (s *instrumentedStorage) DeleteCheckShare(id happydns.Identifier) (err error) {
+	defer observe("DeleteCheckShare", "delete", "check_share")(&err)
+	return s.inner.DeleteCheckShare(id)
 }
 
 func (s *instrumentedStorage) DeleteCheckerConfiguration(checkerName string, userId *happydns.Identifier, domainId *happydns.Identifier, serviceId *happydns.Identifier) (err error) {
@@ -381,6 +391,16 @@ func (s *instrumentedStorage) GetCheckPlan(planID happydns.Identifier) (ret *hap
 	return s.inner.GetCheckPlan(planID)
 }
 
+func (s *instrumentedStorage) GetCheckShare(id happydns.Identifier) (ret *happydns.CheckShare, err error) {
+	defer observe("GetCheckShare", "get", "check_share")(&err)
+	return s.inner.GetCheckShare(id)
+}
+
+func (s *instrumentedStorage) GetCheckShareByExecution(execId happydns.Identifier) (ret *happydns.CheckShare, err error) {
+	defer observe("GetCheckShareByExecution", "get", "check_share")(&err)
+	return s.inner.GetCheckShareByExecution(execId)
+}
+
 func (s *instrumentedStorage) GetCheckerConfiguration(checkerName string, userId *happydns.Identifier, domainId *happydns.Identifier, serviceId *happydns.Identifier) (ret []*happydns.CheckerOptionsPositional, err error) {
 	defer observe("GetCheckerConfiguration", "get", "check_config")(&err)
 	return s.inner.GetCheckerConfiguration(checkerName, userId, domainId, serviceId)
@@ -519,6 +539,11 @@ func (s *instrumentedStorage) ListAllChannels() (ret happydns.Iterator[happydns.
 func (s *instrumentedStorage) ListAllCheckPlans() (ret happydns.Iterator[happydns.CheckPlan], err error) {
 	defer observe("ListAllCheckPlans", "list", "check_plan")(&err)
 	return s.inner.ListAllCheckPlans()
+}
+
+func (s *instrumentedStorage) ListAllCheckShares() (ret happydns.Iterator[happydns.CheckShare], err error) {
+	defer observe("ListAllCheckShares", "list", "check_share")(&err)
+	return s.inner.ListAllCheckShares()
 }
 
 func (s *instrumentedStorage) ListAllCheckerConfigurations() (ret happydns.Iterator[happydns.CheckerOptionsPositional], err error) {

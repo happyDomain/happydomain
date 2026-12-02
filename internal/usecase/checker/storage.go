@@ -109,6 +109,16 @@ type ExecutionStorage interface {
 	ClearExecutions() error
 }
 
+// CheckShareStorage provides persistence for the public links to execution
+// reports.
+type CheckShareStorage interface {
+	ListAllCheckShares() (happydns.Iterator[happydns.CheckShare], error)
+	GetCheckShare(id happydns.Identifier) (*happydns.CheckShare, error)
+	GetCheckShareByExecution(execId happydns.Identifier) (*happydns.CheckShare, error)
+	CreateCheckShare(share *happydns.CheckShare) error
+	DeleteCheckShare(id happydns.Identifier) error
+}
+
 // PlannedJobProvider exposes upcoming scheduler jobs from the in-memory queue.
 type PlannedJobProvider interface {
 	GetPlannedJobsForChecker(checkerID string, target happydns.CheckTarget) []*SchedulerJob

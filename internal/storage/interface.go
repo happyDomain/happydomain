@@ -48,6 +48,7 @@ type Storage interface {
 	checker.CheckPlanStorage
 	checker.CheckerOptionsStorage
 	checker.CheckEvaluationStorage
+	checker.CheckShareStorage
 	checker.CheckerHistoryPurger
 	checker.ExecutionStorage
 	checker.DiscoveryEntryStorage
