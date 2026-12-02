@@ -29,6 +29,7 @@ import (
 var (
 	ErrAuthUserNotFound               = errors.New("auth user not found")
 	ErrCheckPlanNotFound              = errors.New("check plan not found")
+	ErrCheckShareNotFound             = errors.New("check share not found")
 	ErrCheckEvaluationNotFound        = errors.New("check evaluation not found")
 	ErrCheckerNotFound                = errors.New("checker not found")
 	ErrDomainNotFound                 = errors.New("domain not found")
