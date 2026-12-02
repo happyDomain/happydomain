@@ -24,6 +24,7 @@ package usecase
 import (
 	"errors"
 	"log"
+	"time"
 
 	"git.happydns.org/happyDomain/model"
 )
@@ -288,4 +289,38 @@ func (tu *tidyUpUsecase) TidyObservationCache(dropInvalid bool) error {
 		}
 		return nil
 	})
+}
+
+// TidyCheckShares deletes the share links that expired or whose execution no
+// longer exists.
+func (tu *tidyUpUsecase) TidyCheckShares(dropInvalid bool) error {
+	iter, err := tu.store.ListAllCheckShares()
+	if err != nil {
+		return err
+	}
+
+	now := time.Now()
+	var dead []happydns.Identifier
+	err = iterateTidy(iter, dropInvalid, func(s *happydns.CheckShare) error {
+		if s.IsExpired(now) {
+			dead = append(dead, s.Id)
+		} else if _, err := tu.store.GetExecution(s.ExecutionId); errors.Is(err, happydns.ErrExecutionNotFound) {
+			log.Printf("Deleting orphan check share (execution %s not found)\n", s.ExecutionId.String())
+			dead = append(dead, s.Id)
+		} else if err != nil {
+			return err
+		}
+		return nil
+	})
+	iter.Close()
+	if err != nil {
+		return err
+	}
+
+	for _, id := range dead {
+		if err := tu.store.DeleteCheckShare(id); err != nil && !errors.Is(err, happydns.ErrCheckShareNotFound) {
+			return err
+		}
+	}
+	return nil
 }
