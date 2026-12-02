@@ -32,11 +32,11 @@ func TestDomainLockRule_Evaluate(t *testing.T) {
 	rule := &domainLockRule{}
 
 	cases := []struct {
-		name    string
-		status  []string
-		opts    happydns.CheckerOptions
-		want    happydns.Status
-		code    string
+		name   string
+		status []string
+		opts   happydns.CheckerOptions
+		want   happydns.Status
+		code   string
 	}{
 		{
 			name:   "default required present",

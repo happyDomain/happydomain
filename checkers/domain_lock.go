@@ -25,9 +25,7 @@ import (
 	"context"
 	"fmt"
 	"strings"
-	"time"
 
-	"git.happydns.org/happyDomain/internal/dnschecker"
 	"git.happydns.org/happyDomain/model"
 	"git.happydns.org/happyDomain/pkg/domaininfo"
 )
@@ -126,41 +124,4 @@ func (r *domainLockRule) Evaluate(ctx context.Context, obs happydns.ObservationG
 			"required": required,
 		},
 	}}
-}
-
-func init() {
-	dnschecker.RegisterChecker(&happydns.CheckerDefinition{
-		ID:   "domain_lock",
-		Name: "Domain Lock Status",
-		Availability: happydns.CheckerAvailability{
-			ApplyToDomain: true,
-		},
-		ObservationKeys: []happydns.ObservationKey{ObservationKeyWhois},
-		Options: happydns.CheckerOptionsDocumentation{
-			DomainOpts: []happydns.CheckerOptionDocumentation{
-				{
-					Id:       "domainName",
-					Type:     "string",
-					AutoFill: happydns.AutoFillDomainName,
-					Hide:     true,
-				},
-				{
-					Id:          "requiredStatuses",
-					Type:        "string",
-					Label:       "Required lock statuses",
-					Description: "Comma-separated list of EPP status codes that must be present on the domain (e.g. clientTransferProhibited, clientUpdateProhibited, clientDeleteProhibited).",
-					Default:     defaultRequiredLockStatuses,
-					Placeholder: defaultRequiredLockStatuses,
-				},
-			},
-		},
-		Rules: []happydns.CheckRule{
-			&domainLockRule{},
-		},
-		Interval: &happydns.CheckIntervalSpec{
-			Min:     1 * time.Hour,
-			Max:     7 * 24 * time.Hour,
-			Default: 24 * time.Hour,
-		},
-	})
 }

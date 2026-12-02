@@ -42,16 +42,20 @@ Also exports a `domain_expiry_days_remaining` metric (gauge, unit: days, label:
 
 ---
 
-## domain_lock
+## domain_status
 
-Verifies that a domain carries the expected EPP lock statuses as reported by
-RDAP/WHOIS.
+Verifies the EPP statuses of a domain as reported by RDAP/WHOIS: it carries
+the expected lock statuses, and it is not on hold. Under `clientHold` or `serverHold`,
+the registrar or the registry takes the domain out of the DNS, as NameSilo
+did to `codeberg.org` in November 2026. Each of the two checks is a rule that
+can be disabled on its own.
 
 ### Options
 
 | Id                 | Type   | Default                      | Description                                                                           |
 |--------------------|--------|------------------------------|---------------------------------------------------------------------------------------|
 | `requiredStatuses` | string | `clientTransferProhibited`   | Comma-separated EPP status codes that must all be present (e.g. `clientTransferProhibited,clientUpdateProhibited`). |
+| `holdStatuses`     | string | `clientHold,serverHold`      | Comma-separated EPP status codes that put the domain on hold. Empty uses the default. |
 
 ### Rules
 
@@ -61,6 +65,9 @@ RDAP/WHOIS.
 | `lock_skipped` | unknown  | No required statuses configured.                                |
 | `lock_missing` | critical | One or more required EPP statuses are absent from the domain.   |
 | `lock_ok`      | ok       | All required EPP statuses are present.                          |
+| `hold_error`   | error    | WHOIS observation could not be retrieved.                       |
+| `hold_present` | critical | The domain carries one of the hold statuses.                    |
+| `hold_ok`      | ok       | The domain is not on hold.                                      |
 
 ---
 
