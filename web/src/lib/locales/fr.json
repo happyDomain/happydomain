@@ -1048,6 +1048,7 @@
         "description": "Générateurs gratuits d'enregistrements DNS en ligne : CAA, DMARC, SPF, MX, DKIM, SRV, ... Construisez et prévisualisez instantanément vos enregistrements de zone.",
         "subtitle": "Choisissez un type d'enregistrement pour construire et prévisualiser son entrée de zone, sans avoir besoin de compte.",
         "icon-alt": "Icône {{name}}",
+        "back": "Tous les générateurs",
         "svctype": {
             "title": "Générateur {{name}}",
             "page-title": "Générateur d'enregistrements DNS",

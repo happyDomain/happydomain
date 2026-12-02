@@ -1035,6 +1035,7 @@
         "description": "Free online DNS record generators: CAA, DMARC, SPF, MX, DKIM, SRV, and more. Build and preview DNS zone records instantly.",
         "subtitle": "Pick a record type to build and preview its DNS zone entry — no account needed.",
         "icon-alt": "{{name}} icon",
+        "back": "All generators",
         "svctype": {
             "title": "{{name}} Generator",
             "page-title": "DNS Record Generator",

@@ -95,7 +95,7 @@
                     class="text-body-secondary text-decoration-none small"
                 >
                     <i class="bi bi-arrow-left me-1"></i>
-                    {$t("common.back")}
+                    {$t("generator.back")}
                 </a>
             </div>
 
