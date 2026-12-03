@@ -76,6 +76,12 @@
                     message: $t("errors.session.content"),
                     timeout: 10000,
                 });
+            } else if (e.reason.name == "ServerUnreachableError") {
+                // The session is kept: nothing to do but wait for the server.
+                toasts.addErrorToast({
+                    message: $t("errors.unreachable"),
+                    timeout: 10000,
+                });
             } else if (e.reason.name == "KeystoreLockedError") {
                 // The user chose not to unlock it: no bug to report.
                 toasts.addErrorToast({

@@ -62,6 +62,45 @@ export class KeystoreLockedError extends Error {
     }
 }
 
+// The request never reached the server: offline, or the server is down.
+// Not a bug to report, unlike the other errors no one catches.
+export class ServerUnreachableError extends Error {
+    constructor(message: string) {
+        super(message);
+        this.name = "ServerUnreachableError";
+    }
+}
+
+// Answers of a proxy that cannot reach the server. The server itself answers
+// some of them too, but always with a JSON body explaining why.
+const UNREACHABLE = [502, 503, 504];
+
+// reach is baseFetch, a network failure (a TypeError, unlike an abort) or a
+// proxy that cannot reach the server told apart.
+async function reach(
+    baseFetch: typeof fetch,
+    input: RequestInfo | URL,
+    init?: RequestInit,
+): Promise<Response> {
+    let response: Response;
+    try {
+        response = await baseFetch(input, init);
+    } catch (err) {
+        if (err instanceof TypeError) {
+            throw new ServerUnreachableError(err.message);
+        }
+        throw err;
+    }
+
+    if (
+        UNREACHABLE.includes(response.status) &&
+        !response.headers.get("content-type")?.includes("application/json")
+    ) {
+        throw new ServerUnreachableError(response.statusText || `HTTP ${response.status}`);
+    }
+    return response;
+}
+
 let _isRefreshingSession = false;
 
 export function setRefreshingSession(val: boolean) {
@@ -80,7 +119,7 @@ export async function customFetch(
 ): Promise<Response> {
     // The body of a Request is read once: cloned before fetch, so a retry can send it.
     const replay = input instanceof Request ? input.clone() : input;
-    const response = await baseFetch(input, init);
+    const response = await reach(baseFetch, input, init);
 
     // Handle 423 Locked: a keystore to unlock. Ask the user, then try again.
     if (response.status === 423) {
@@ -174,14 +213,12 @@ export async function customFetch(
             const { refreshUserSession } = await import("$lib/stores/usersession");
             await refreshUserSession();
             // Retry the original request after successful session refresh
-            const retryResponse = await baseFetch(input, init);
+            const retryResponse = await reach(baseFetch, input, init);
             return retryResponse;
         } catch (err) {
-            if (err instanceof Error) {
-                throw new NotAuthorizedError(err.message);
-            } else {
-                throw new NotAuthorizedError("Session refresh failed");
-            }
+            // Only a server saying the session is gone logs the user out:
+            // when it cannot be reached, the known session is kept.
+            throw err instanceof Error ? err : new Error("Session refresh failed");
         }
     }
 

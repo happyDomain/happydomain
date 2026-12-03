@@ -23,8 +23,9 @@ import { resolve } from "$app/paths";
 import { redirect, type Load } from "@sveltejs/kit";
 import { get } from "svelte/store";
 
+import { NotAuthorizedError } from "$lib/hey-api";
 import { toasts } from "$lib/stores/toasts";
-import { refreshUserSession } from "$lib/stores/usersession";
+import { refreshUserSession, userSession } from "$lib/stores/usersession";
 import { config as tsConfig, locale, loadTranslations, t } from "$lib/translations";
 
 export const ssr = false;
@@ -74,14 +75,11 @@ export const load: Load = async ({ route, url, fetch }) => {
 
             if (!sw_state.triedUpdate) {
                 sw_state.triedUpdate = true;
-                registration.update();
-                setInterval(
-                    function (reg: ServiceWorkerRegistration) {
-                        reg.update();
-                    },
-                    36000000,
-                    registration,
-                );
+                // Fetching the script fails while the server is unreachable:
+                // the running worker stays in place, so there is nothing to report.
+                const update = (reg: ServiceWorkerRegistration) => reg.update().catch(() => {});
+                update(registration);
+                setInterval(update, 36000000, registration);
             }
         });
 
@@ -100,8 +98,12 @@ export const load: Load = async ({ route, url, fetch }) => {
         if (!url.searchParams.has("lang") && user.settings && user.settings.language && get(locale) != user.settings.language) {
             locale.set(user.settings.language);
         }
-    } catch {
-        if (route.id != null && route.id != "/login" && route.id != "/forgotten-password" && route.id != "/register" && !route.id.startsWith("/resolver") && !route.id.startsWith("/generator") && route.id != "/providers/features" && !route.id.startsWith("/email-validation")) {
+    } catch (err) {
+        // Without the server, the session cannot be checked: let a known
+        // user carry on with what the service worker has kept rather than
+        // sending them to the login page. Nobody known: there is nothing to
+        // show them.
+        if ((err instanceof NotAuthorizedError || !get(userSession).id) && route.id != null && route.id != "/login" && route.id != "/forgotten-password" && route.id != "/register" && !route.id.startsWith("/resolver") && !route.id.startsWith("/generator") && route.id != "/providers/features" && !route.id.startsWith("/email-validation")) {
             toasts.addToast({
                 type: 'error',
                 title: get(t)("errors.session.title"),

@@ -22,22 +22,31 @@
 import { writable, type Writable } from "svelte/store";
 import { getAuth } from "$lib/api-base/sdk.gen";
 import { unwrapSdkResponse } from "$lib/api/errors";
-import { setRefreshingSession } from "$lib/hey-api";
+import { loadFetch, NotAuthorizedError, setRefreshingSession } from "$lib/hey-api";
 import type { User } from "$lib/model/user";
 
 export const userSession: Writable<User> = writable({} as User);
 
 // A load function passes SvelteKit's own fetch, to not trigger its warning
-// about window.fetch.
-export async function refreshUserSession(loadFetch?: typeof fetch) {
+// about window.fetch: wrapped, so that it goes through the same checks.
+//
+// Only an answer of the server saying the session is gone logs the user out,
+// with a NotAuthorizedError. When the server cannot be reached (offline, 5xx
+// from a proxy), the error is passed on but the known session is kept.
+export async function refreshUserSession(baseFetch?: typeof fetch) {
     setRefreshingSession(true);
     try {
-        const user = unwrapSdkResponse(await getAuth(loadFetch ? { fetch: loadFetch } : undefined));
+        const result = await getAuth(baseFetch ? { fetch: loadFetch(baseFetch) } : undefined);
+        if (result.response?.status === 401 || result.error instanceof NotAuthorizedError) {
+            userSession.set({} as User);
+            throw result.error instanceof NotAuthorizedError
+                ? result.error
+                : new NotAuthorizedError("Not authenticated");
+        }
+
+        const user = unwrapSdkResponse(result);
         userSession.set(user);
         return user;
-    } catch (err) {
-        userSession.set({} as User);
-        throw err;
     } finally {
         setRefreshingSession(false);
     }

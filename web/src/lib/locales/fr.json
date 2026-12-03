@@ -552,6 +552,7 @@
             "title": "Délai d'authentification",
             "content": "Session invalide, vous avez été déconnecté : {{err}}. Veuillez vous connecter à nouveau."
         },
+        "unreachable": "Impossible de joindre le serveur : vérifiez votre connexion, puis réessayez.",
         "settings-change": "Impossible de changer vos paramètres",
         "account-no-auth": "Vous utilisez HappyDomain sans authentification. Vous ne pouvez pas changer d'autre paramètre de votre compte.",
         "domain-all-imported": "Ce compte sur {{provider}} ne contient plus aucun domaine à importer.",

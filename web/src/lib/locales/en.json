@@ -532,6 +532,7 @@
             "title": "Authentication timeout",
             "content": "Invalid session, you have been logged out: {{err}}. Please login again."
         },
+        "unreachable": "The server cannot be reached: check your connection, then try again.",
         "settings-change": "Unable to change your settings",
         "account-no-auth": "You're using HappyDomain without authentication. You cannot manage other account properties.",
         "domain-all-imported": "This account on {{provider}} doesn't have any more domain to import.",

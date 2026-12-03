@@ -29,7 +29,17 @@ vi.mock("$lib/stores/unlock", () => ({
     },
 }));
 
-import { customFetch, KeystoreLockedError } from "./hey-api";
+const session = vi.hoisted(() => ({ refresh: async (): Promise<unknown> => ({}) }));
+vi.mock("$lib/stores/usersession", () => ({
+    refreshUserSession: () => session.refresh(),
+}));
+
+import {
+    customFetch,
+    KeystoreLockedError,
+    NotAuthorizedError,
+    ServerUnreachableError,
+} from "./hey-api";
 
 function locked(): Response {
     return new Response(
@@ -101,5 +111,111 @@ describe("customFetch on a locked keystore", () => {
 
         expect(res.status).toBe(200);
         expect(unlock.asked).toEqual(["abc", "abc"]);
+    });
+});
+
+describe("customFetch on a 401", () => {
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    it("logs the user out when the session is gone", async () => {
+        session.refresh = async () => {
+            throw new NotAuthorizedError("Not authenticated");
+        };
+        vi.stubGlobal(
+            "fetch",
+            vi.fn(async () => new Response(null, { status: 401 })),
+        );
+
+        await expect(customFetch("http://x/api/domains")).rejects.toBeInstanceOf(
+            NotAuthorizedError,
+        );
+    });
+
+    it("passes on a refresh that cannot reach the server, keeping the session", async () => {
+        const unreachable = new TypeError("Failed to fetch");
+        session.refresh = async () => {
+            throw unreachable;
+        };
+        vi.stubGlobal(
+            "fetch",
+            vi.fn(async () => new Response(null, { status: 401 })),
+        );
+
+        await expect(customFetch("http://x/api/domains")).rejects.toBe(unreachable);
+    });
+});
+
+describe("customFetch without the server", () => {
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    it("tells a network failure apart, as nothing to report", async () => {
+        vi.stubGlobal(
+            "fetch",
+            vi.fn(async () => {
+                throw new TypeError("Failed to fetch");
+            }),
+        );
+
+        await expect(customFetch("http://x/api/domains")).rejects.toBeInstanceOf(
+            ServerUnreachableError,
+        );
+    });
+
+    it("tells apart a proxy that cannot reach the server", async () => {
+        for (const status of [502, 503, 504]) {
+            vi.stubGlobal(
+                "fetch",
+                vi.fn(async () => new Response("<html>Bad Gateway</html>", {
+                    status,
+                    headers: { "Content-Type": "text/html" },
+                })),
+            );
+
+            await expect(customFetch("http://x/api/domains"), String(status)).rejects.toBeInstanceOf(
+                ServerUnreachableError,
+            );
+        }
+    });
+
+    it("passes on a gateway error the server itself explains", async () => {
+        vi.stubGlobal(
+            "fetch",
+            vi.fn(async () => new Response(JSON.stringify({ errmsg: "ACME server failed" }), {
+                status: 502,
+                headers: { "Content-Type": "application/json" },
+            })),
+        );
+
+        await expect(customFetch("http://x/api/domains")).resolves.toHaveProperty("status", 502);
+    });
+
+    it("passes an abort on untouched", async () => {
+        const aborted = new DOMException("The operation was aborted.", "AbortError");
+        vi.stubGlobal(
+            "fetch",
+            vi.fn(async () => {
+                throw aborted;
+            }),
+        );
+
+        await expect(customFetch("http://x/api/domains")).rejects.toBe(aborted);
+    });
+
+    it("tells apart a retry after a session refresh that cannot reach the server", async () => {
+        session.refresh = async () => ({});
+        const fetch = vi.fn(async () => new Response(null, { status: 401 }));
+        fetch.mockImplementationOnce(async () => new Response(null, { status: 401 }));
+        fetch.mockImplementationOnce(async () => {
+            throw new TypeError("Failed to fetch");
+        });
+        vi.stubGlobal("fetch", fetch);
+
+        await expect(customFetch("http://x/api/domains")).rejects.toBeInstanceOf(
+            ServerUnreachableError,
+        );
     });
 });
