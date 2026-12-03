@@ -155,25 +155,13 @@ func ParseRecord(input, origin string) (happydns.Record, error) {
 
 // RRRelative strips the end of the given RR if it is relative to origin.
 func RRRelative(rr happydns.Record, origin string) happydns.Record {
-	if !strings.HasSuffix(origin, ".") {
-		origin += "."
-	}
-
-	// Make header relative
-	if before, ok := strings.CutSuffix(rr.Header().Name, origin); ok {
-		rr.Header().Name = strings.TrimSuffix(before, ".")
-	}
-
-	return RDataRelative(rr, origin)
+	return RRRelativeSubdomain(rr, origin, "")
 }
 
-// RRRelativeSubdomain strips the end of the given RR, as the services store
-// it. Mind the two references: the owner name is made relative to subdomain
-// (the domain the service is attached to), whereas the names in the rdata are
-// made relative to origin (the zone), like RDataRelative does. So, in the zone
-// "example.com.", the MX of "mail.example.com." pointing to
-// "smtp.mail.example.com." is stored under the subdomain "mail" with "" as
-// owner name, but "smtp.mail" as target, not "smtp".
+// RRRelativeSubdomain strips the end of the given RR as services store it:
+// the owner relative to the subdomain the service is attached to, the rdata
+// relative to the zone, so that a target reads the same whichever subdomain
+// holds the service.
 func RRRelativeSubdomain(rr happydns.Record, origin, subdomain string) happydns.Record {
 	if !strings.HasSuffix(origin, ".") {
 		origin += "."
