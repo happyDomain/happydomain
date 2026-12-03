@@ -46,7 +46,8 @@ func ZoneHandler(zuService happydns.ZoneUsecase) gin.HandlerFunc {
 
 		zoneid, err := ParseZoneId(c, "zoneid")
 		if err != nil {
-			ErrorResponse(c, http.StatusInternalServerError, err)
+			ErrorResponse(c, http.StatusBadRequest, err)
+			return
 		}
 
 		zone, err := zuService.LoadZoneFromId(domain, zoneid)

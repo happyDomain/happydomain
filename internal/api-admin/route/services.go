@@ -32,13 +32,10 @@ func declareZoneServiceRoutes(
 	apiZonesRoutes *gin.RouterGroup,
 	dep Dependencies,
 ) {
-	sc := controller.NewServiceController(
-		dep.Service,
-		dep.ZoneService,
-	)
+	sc := controller.NewServiceController(dep.ZoneService)
 
 	apiZonesServiceIdRoutes := apiZonesRoutes.Group("/services/:serviceid")
-	apiZonesServiceIdRoutes.Use(middleware.ServiceIdHandler(dep.Service))
+	apiZonesServiceIdRoutes.Use(middleware.ServiceIdHandler(dep.Service), middleware.ServiceSubdomainHandler)
 	apiZonesServiceIdRoutes.GET("", sc.GetZoneService)
 	apiZonesServiceIdRoutes.PUT("", sc.UpdateZoneService)
 	apiZonesServiceIdRoutes.DELETE("", sc.DeleteZoneService)

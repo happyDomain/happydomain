@@ -87,6 +87,15 @@ func (s *Service) AddServiceToZone(
 	})
 }
 
+// checkServiceExists answers a NotFoundError when the zone holds no service
+// serviceID under subdomain, before any zone gets derived for the action.
+func checkServiceExists(zone *happydns.Zone, subdomain happydns.Subdomain, serviceID happydns.Identifier) error {
+	if _, svc := zone.FindSubdomainService(subdomain, serviceID); svc == nil {
+		return happydns.NotFoundError{Msg: "Service not found"}
+	}
+	return nil
+}
+
 // RemoveServiceFromZone ensures the zone is editable then delegates to DeleteFromZoneUsecase.DeleteService.
 func (s *Service) RemoveServiceFromZone(
 	user *happydns.User,
@@ -95,6 +104,10 @@ func (s *Service) RemoveServiceFromZone(
 	subdomain happydns.Subdomain,
 	serviceID happydns.Identifier,
 ) (*happydns.Zone, error) {
+	if err := checkServiceExists(zone, subdomain, serviceID); err != nil {
+		return nil, err
+	}
+
 	return s.ActionOnDomainUC.ActionOnEditableZone(user, domain, zone, func(z *happydns.Zone) error {
 		return s.DeleteFromZoneUC.DeleteService(z, subdomain, serviceID)
 	})
@@ -110,6 +123,10 @@ func (s *Service) UpdateZoneService(
 	serviceID happydns.Identifier,
 	service *happydns.Service,
 ) (*happydns.Zone, error) {
+	if err := checkServiceExists(zone, subdomain, serviceID); err != nil {
+		return nil, err
+	}
+
 	return s.ActionOnDomainUC.ActionOnEditableZone(user, domain, zone, func(z *happydns.Zone) error {
 		return s.UpdateServiceUC.Update(z, subdomain, origin, serviceID, service)
 	})

@@ -73,7 +73,6 @@ func DeclareZoneRoutes(
 		zc,
 		zoneServiceUC,
 		serviceUC,
-		zoneUC,
 		cc,
 		nc,
 	)

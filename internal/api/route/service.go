@@ -35,11 +35,10 @@ func DeclareZoneServiceRoutes(
 	zc *controller.ZoneController,
 	zoneServiceUC happydns.ZoneServiceUsecase,
 	serviceUC happydns.ServiceUsecase,
-	zoneUC happydns.ZoneUsecase,
 	cc *controller.CheckerController,
 	nc *controller.NotificationController,
 ) {
-	sc := controller.NewServiceController(zoneServiceUC, serviceUC, zoneUC)
+	sc := controller.NewServiceController(zoneServiceUC)
 
 	apiZonesRoutes.PATCH("", sc.UpdateZoneService)
 

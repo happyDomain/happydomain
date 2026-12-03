@@ -43,3 +43,23 @@ func ServiceIdHandler(suService happydns.ServiceUsecase) gin.HandlerFunc {
 		c.Next()
 	}
 }
+
+// ServiceSubdomainHandler finds, in the zone of the context, the subdomain of
+// the service selected by ServiceIdHandler, for routes that do not carry it in
+// their path, and keeps the service found in the context. It answers 404 when
+// the zone holds no such service.
+func ServiceSubdomainHandler(c *gin.Context) {
+	zone := c.MustGet("zone").(*happydns.Zone)
+	serviceid := c.MustGet("serviceid").(happydns.Identifier)
+
+	subdomain, svc := zone.FindService(serviceid)
+	if svc == nil {
+		ErrorResponse(c, http.StatusNotFound, fmt.Errorf("Service not found"))
+		return
+	}
+
+	c.Set("subdomain", subdomain)
+	c.Set("service", svc)
+
+	c.Next()
+}

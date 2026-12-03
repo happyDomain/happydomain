@@ -34,16 +34,12 @@ import (
 )
 
 type ServiceController struct {
-	suService happydns.ServiceUsecase
 	duService happydns.ZoneServiceUsecase
-	zuService happydns.ZoneUsecase
 }
 
-func NewServiceController(duService happydns.ZoneServiceUsecase, suService happydns.ServiceUsecase, zuService happydns.ZoneUsecase) *ServiceController {
+func NewServiceController(duService happydns.ZoneServiceUsecase) *ServiceController {
 	return &ServiceController{
 		duService: duService,
-		suService: suService,
-		zuService: zuService,
 	}
 }
 
@@ -116,7 +112,17 @@ func (sc *ServiceController) GetZoneService(c *gin.Context) {
 	serviceid := c.MustGet("serviceid").(happydns.Identifier)
 	subdomain := c.MustGet("subdomain").(happydns.Subdomain)
 
+	// On routes where ServiceSubdomainHandler already found the service.
+	if svc, ok := c.Get("service"); ok {
+		c.JSON(http.StatusOK, svc)
+		return
+	}
+
 	_, svc := zone.FindSubdomainService(subdomain, serviceid)
+	if svc == nil {
+		middleware.ErrorResponse(c, http.StatusNotFound, fmt.Errorf("Service not found"))
+		return
+	}
 
 	c.JSON(http.StatusOK, svc)
 }
@@ -150,13 +156,27 @@ func (sc *ServiceController) UpdateZoneService(c *gin.Context) {
 		return
 	}
 
+	// On a route naming the service, the body must update that one.
+	if serviceid, ok := c.Get("serviceid"); ok && !serviceid.(happydns.Identifier).Equals(usc.Id) {
+		middleware.ErrorResponse(c, http.StatusBadRequest, fmt.Errorf("Uploaded service identifier doesn't match selected service identifier in route."))
+		return
+	}
+
+	// When the route located the service, it stays under the subdomain found.
+	subdomain := happydns.Subdomain(usc.Domain)
+	if routeSubdomain, ok := c.Get("subdomain"); ok {
+		subdomain = routeSubdomain.(happydns.Subdomain)
+	}
+	subdomain = subdomain.Normalize()
+
 	newservice, err := serviceUC.ParseService(&usc)
 	if err != nil {
 		middleware.ErrorResponse(c, http.StatusBadRequest, err)
 		return
 	}
+	newservice.Domain = string(subdomain)
 
-	zone, err = sc.duService.UpdateZoneService(user, domain, zone, happydns.Subdomain(usc.Domain), happydns.Origin(domain.DomainName), usc.Id, newservice)
+	zone, err = sc.duService.UpdateZoneService(user, domain, zone, subdomain, happydns.Origin(domain.DomainName), usc.Id, newservice)
 	if err != nil {
 		middleware.ErrorResponse(c, http.StatusInternalServerError, err)
 		return

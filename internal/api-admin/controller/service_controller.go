@@ -22,25 +22,24 @@
 package controller
 
 import (
-	"fmt"
-	"net/http"
-
 	"github.com/gin-gonic/gin"
 
-	"git.happydns.org/happyDomain/internal/api/middleware"
-	serviceUC "git.happydns.org/happyDomain/internal/usecase/service"
-	"git.happydns.org/happyDomain/model"
+	apicontroller "git.happydns.org/happyDomain/internal/api/controller"
+	happydns "git.happydns.org/happyDomain/model"
 )
 
+// ServiceController serves the services of a zone to the administrator, through
+// the controller of the user API: the admin routes only locate the subdomain
+// of the service beforehand (middleware.ServiceSubdomainHandler). Its methods
+// only carry the documentation of the admin API, which swag reads from this
+// package alone.
 type ServiceController struct {
-	serviceService happydns.ServiceUsecase
-	zoneServiceUC  happydns.ZoneServiceUsecase
+	*apicontroller.ServiceController
 }
 
-func NewServiceController(serviceService happydns.ServiceUsecase, zoneServiceUC happydns.ZoneServiceUsecase) *ServiceController {
+func NewServiceController(zoneServiceUC happydns.ZoneServiceUsecase) *ServiceController {
 	return &ServiceController{
-		serviceService,
-		zoneServiceUC,
+		apicontroller.NewServiceController(zoneServiceUC),
 	}
 }
 
@@ -64,24 +63,7 @@ func NewServiceController(serviceService happydns.ServiceUsecase, zoneServiceUC 
 //	@Router			/users/{uid}/domains/{domain}/zones/{zoneid}/services/{serviceid} [delete]
 //	@Router			/users/{uid}/providers/{pid}/domains/{domain}/zones/{zoneid}/services/{serviceid} [delete]
 func (sc *ServiceController) DeleteZoneService(c *gin.Context) {
-	user := middleware.MyUser(c)
-	domain := c.MustGet("domain").(*happydns.Domain)
-	zone := c.MustGet("zone").(*happydns.Zone)
-	serviceid := c.MustGet("serviceid").(happydns.Identifier)
-
-	subdomain, svc := zone.FindService(serviceid)
-	if svc == nil {
-		middleware.ErrorResponse(c, http.StatusNotFound, fmt.Errorf("Service not found"))
-		return
-	}
-
-	zone, err := sc.zoneServiceUC.RemoveServiceFromZone(user, domain, zone, subdomain, serviceid)
-	if err != nil {
-		middleware.ErrorResponse(c, http.StatusInternalServerError, err)
-		return
-	}
-
-	c.JSON(http.StatusOK, zone)
+	sc.ServiceController.DeleteZoneService(c)
 }
 
 // GetZoneService retrieves a specific service from the zone.
@@ -103,12 +85,7 @@ func (sc *ServiceController) DeleteZoneService(c *gin.Context) {
 //	@Router			/users/{uid}/domains/{domain}/zones/{zoneid}/services/{serviceid} [get]
 //	@Router			/users/{uid}/providers/{pid}/domains/{domain}/zones/{zoneid}/services/{serviceid} [get]
 func (sc *ServiceController) GetZoneService(c *gin.Context) {
-	zone := c.MustGet("zone").(*happydns.Zone)
-	serviceid := c.MustGet("serviceid").(happydns.Identifier)
-
-	_, svc := zone.FindService(serviceid)
-
-	c.JSON(http.StatusOK, svc)
+	sc.ServiceController.GetZoneService(c)
 }
 
 // UpdateZoneService updates an existing service in the zone.
@@ -133,34 +110,5 @@ func (sc *ServiceController) GetZoneService(c *gin.Context) {
 //	@Router			/users/{uid}/domains/{domain}/zones/{zoneid}/services/{serviceid} [put]
 //	@Router			/users/{uid}/providers/{pid}/domains/{domain}/zones/{zoneid}/services/{serviceid} [put]
 func (sc *ServiceController) UpdateZoneService(c *gin.Context) {
-	user := middleware.MyUser(c)
-	domain := c.MustGet("domain").(*happydns.Domain)
-	zone := c.MustGet("zone").(*happydns.Zone)
-	serviceid := c.MustGet("serviceid").(happydns.Identifier)
-
-	var usc happydns.ServiceMessage
-	err := c.ShouldBindJSON(&usc)
-	if err != nil {
-		middleware.ErrorResponse(c, http.StatusBadRequest, err)
-		return
-	}
-
-	newservice, err := serviceUC.ParseService(&usc)
-	if err != nil {
-		middleware.ErrorResponse(c, http.StatusBadRequest, err)
-		return
-	}
-
-	if !serviceid.Equals(usc.Id) {
-		middleware.ErrorResponse(c, http.StatusBadRequest, fmt.Errorf("Uploaded service identifier doesn't match selected service identifier in route."))
-		return
-	}
-
-	zone, err = sc.zoneServiceUC.UpdateZoneService(user, domain, zone, happydns.Subdomain(usc.Domain), happydns.Origin(domain.DomainName), usc.Id, newservice)
-	if err != nil {
-		middleware.ErrorResponse(c, http.StatusInternalServerError, err)
-		return
-	}
-
-	c.JSON(http.StatusOK, zone)
+	sc.ServiceController.UpdateZoneService(c)
 }
