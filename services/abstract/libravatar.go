@@ -58,7 +58,8 @@ func (s *LibravatarServer) GetRecords(domain string, ttl uint32, origin string) 
 }
 
 func libavatar_analyze(a *svc.Analyzer) error {
-	alreadyUsed := map[string]*LibravatarServer{}
+	// The plain and the secure records of a domain make one service.
+	libravatarDomains := map[string]*LibravatarServer{}
 
 	for _, record := range a.SearchRR(svc.AnalyzerRecordFilter{Type: dns.TypeSRV, Prefix: "_avatars"}) {
 		domain := ""
@@ -71,23 +72,15 @@ func libavatar_analyze(a *svc.Analyzer) error {
 		}
 
 		if srv, ok := record.(*dns.SRV); ok {
-			var rr *LibravatarServer
-
-			// Make record relative
-			srv.Target = helpers.DomainRelative(srv.Target, a.GetOrigin())
-
-			if ls, ok := alreadyUsed[srv.Target]; ok {
-				rr = ls
-				rr.Records = append(rr.Records, helpers.RRRelative(srv, a.GetOrigin()).(*dns.SRV))
-			} else {
-				rr = &LibravatarServer{
-					Records: []*dns.SRV{helpers.RRRelative(srv, a.GetOrigin()).(*dns.SRV)},
-				}
-
-				alreadyUsed[srv.Target] = rr
+			if _, ok := libravatarDomains[domain]; !ok {
+				libravatarDomains[domain] = &LibravatarServer{}
 			}
 
-			a.UseRR(record, domain, rr)
+			libravatarDomains[domain].Records = append(libravatarDomains[domain].Records, helpers.RRRelativeSubdomain(srv, a.GetOrigin(), domain).(*dns.SRV))
+
+			if err := a.UseRR(record, domain, libravatarDomains[domain]); err != nil {
+				return err
+			}
 		}
 	}
 	return nil

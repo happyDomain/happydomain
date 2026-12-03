@@ -402,3 +402,18 @@ func TestRoundTrip_DomainVerification(t *testing.T) {
 	}
 	assertRoundTrip(t, origin, records)
 }
+
+// TestRoundTrip_Libravatar covers the apex, a subdomain and two subdomains
+// sharing the same avatar server: each has to come back under its own name,
+// without the subdomain label being added twice.
+func TestRoundTrip_Libravatar(t *testing.T) {
+	origin := "example.com."
+	records := []happydns.Record{
+		mustNewRR(t, "_avatars._tcp.example.com. 3600 IN SRV 0 0 80 avatars.example.com."),
+		mustNewRR(t, "_avatars-sec._tcp.example.com. 3600 IN SRV 0 0 443 avatars.example.com."),
+		mustNewRR(t, "_avatars._tcp.sub.example.com. 3600 IN SRV 0 0 80 avatars.example.org."),
+		mustNewRR(t, "_avatars-sec._tcp.sub.example.com. 3600 IN SRV 0 0 443 avatars.example.org."),
+		mustNewRR(t, "_avatars-sec._tcp.other.example.com. 3600 IN SRV 0 0 443 avatars.example.org."),
+	}
+	assertRoundTrip(t, origin, records)
+}
