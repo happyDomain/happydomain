@@ -22,6 +22,9 @@
 package provider
 
 import (
+	"errors"
+	"fmt"
+
 	happydns "git.happydns.org/happyDomain/model"
 )
 
@@ -49,6 +52,32 @@ func (s *Service) DeleteProviderByID(providerID happydns.Identifier) error {
 	defer lockProvider(providerID)()
 
 	return s.store.DeleteProvider(providerID)
+}
+
+// ClearUserProviders removes every provider owned by user. A provider that
+// cannot be deleted does not stop the others: their errors are joined.
+// Intended for administrative callers.
+func (s *Service) ClearUserProviders(user *happydns.User) error {
+	providers, err := s.store.ListProviders(user)
+	if err != nil {
+		return happydns.InternalError{
+			Err:         fmt.Errorf("unable to list the providers of %s: %w", user.Id.String(), err),
+			UserMessage: "Unable to list the providers of this user.",
+		}
+	}
+
+	for _, p := range providers {
+		if e := s.DeleteProviderByID(p.Id); e != nil {
+			err = errors.Join(err, fmt.Errorf("failed to delete provider %s: %w", p.Id.String(), e))
+		}
+	}
+	if err != nil {
+		return happydns.InternalError{
+			Err:         err,
+			UserMessage: "Unable to delete some providers of this user.",
+		}
+	}
+	return nil
 }
 
 // ClearProviders removes every provider from the database. Intended for

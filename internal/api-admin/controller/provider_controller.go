@@ -22,9 +22,6 @@
 package controller
 
 import (
-	"errors"
-	"net/http"
-
 	"github.com/gin-gonic/gin"
 
 	"git.happydns.org/happyDomain/internal/api/controller"
@@ -165,26 +162,8 @@ func (pc *ProviderController) UpdateProvider(c *gin.Context) {
 //	@Router			/providers [delete]
 //	@Router			/users/{uid}/providers [delete]
 func (pc *ProviderController) ClearProviders(c *gin.Context) {
-	user := middleware.MyUser(c)
-	if user != nil {
-		providers, err := pc.providerService.ListUserProviders(c.Request.Context(), user)
-		if err != nil {
-			middleware.ErrorResponse(c, http.StatusInternalServerError, err)
-			return
-		}
-
-		for _, p := range providers {
-			if e := pc.adminService.DeleteProviderByID(p.Id); e != nil {
-				err = errors.Join(err, e)
-			}
-		}
-
-		if err != nil {
-			middleware.ErrorResponse(c, http.StatusInternalServerError, err)
-			return
-		}
-
-		c.Status(http.StatusOK)
+	if user := middleware.MyUser(c); user != nil {
+		apiResponse(c, true, pc.adminService.ClearUserProviders(user))
 		return
 	}
 

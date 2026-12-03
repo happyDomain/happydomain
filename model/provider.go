@@ -190,6 +190,7 @@ type ProviderUsecase interface {
 type AdminProviderUsecase interface {
 	ListAllProviderMetas() ([]*ProviderMeta, error)
 	DeleteProviderByID(Identifier) error
+	ClearUserProviders(*User) error
 	ClearProviders() error
 }
 

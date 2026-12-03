@@ -791,3 +791,63 @@ func Test_UpdateProvider_KeystoreLockedPassesThrough(t *testing.T) {
 		t.Errorf("UpdateProvider() = %v, want no ValidationError", err)
 	}
 }
+
+func Test_ClearUserProviders(t *testing.T) {
+	providerService, db := newTestService(t)
+
+	user1 := createTestUser(t, db, "user1@example.com")
+	user2 := createTestUser(t, db, "user2@example.com")
+
+	for _, name := range []string{"First", "Second"} {
+		if _, err := providerService.CreateProvider(ctx, user1, createTestProviderMessage(t, "DDNSServer", name)); err != nil {
+			t.Fatalf("unexpected error creating provider: %v", err)
+		}
+	}
+	kept, err := providerService.CreateProvider(ctx, user2, createTestProviderMessage(t, "DDNSServer", "Kept"))
+	if err != nil {
+		t.Fatalf("unexpected error creating provider: %v", err)
+	}
+
+	if err := providerService.ClearUserProviders(user1); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	left, err := providerService.ListUserProviders(ctx, user1)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if len(left) != 0 {
+		t.Errorf("expected no provider left for user1, got %d", len(left))
+	}
+
+	// The providers of other users are untouched.
+	if _, err := providerService.GetUserProvider(ctx, user2, kept.Id); err != nil {
+		t.Errorf("provider of user2 should be kept, got %v", err)
+	}
+}
+
+// failingDeleteStorage cannot delete providers.
+type failingDeleteStorage struct {
+	storage.Storage
+}
+
+func (s *failingDeleteStorage) DeleteProvider(happydns.Identifier) error {
+	return errors.New("database is locked")
+}
+
+// A storage failure is the server's fault, not the caller's.
+func Test_ClearUserProviders_StorageFailureIsInternal(t *testing.T) {
+	db, _ := inmemory.Instantiate()
+	providerService := provider.NewService(&failingDeleteStorage{Storage: db}, &mockValidator{}, nil, nil, plaintextSecrets(t))
+
+	user := createTestUser(t, db, "user1@example.com")
+	if _, err := providerService.CreateProvider(ctx, user, createTestProviderMessage(t, "DDNSServer", "First")); err != nil {
+		t.Fatalf("unexpected error creating provider: %v", err)
+	}
+
+	err := providerService.ClearUserProviders(user)
+	var ie happydns.InternalError
+	if !errors.As(err, &ie) {
+		t.Errorf("ClearUserProviders() = %v, want an InternalError", err)
+	}
+}
