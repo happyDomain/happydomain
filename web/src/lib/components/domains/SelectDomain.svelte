@@ -26,23 +26,44 @@
 
     import { Input } from "@sveltestrap/sveltestrap";
 
-    import { domains_by_groups } from "$lib/stores/domains";
+    import type { HappydnsDomainWithCheckStatus } from "$lib/api-base/types.gen";
+    import { domains_by_groups, groups } from "$lib/stores/domains";
     import { t } from "$lib/translations";
 
     interface Props {
         class?: ClassValue;
+        id?: string;
+        disabled?: boolean;
+        // The domains to offer; all of them by default.
+        filter?: (domain: HappydnsDomainWithCheckStatus) => boolean;
         selectedDomain: string;
     }
 
-    let { class: className, selectedDomain = $bindable() }: Props = $props();
+    let {
+        class: className,
+        id,
+        disabled = false,
+        filter,
+        selectedDomain = $bindable(),
+    }: Props = $props();
+
+    // The groups in the order of the list of domains, without those emptied
+    // by the filter.
+    let options = $derived(
+        $groups
+            .map((name) => ({
+                name,
+                domains: ($domains_by_groups[name] ?? []).filter((d) => !filter || filter(d)),
+            }))
+            .filter((group) => group.domains.length > 0),
+    );
 </script>
 
-{#key $domains_by_groups}
-    <Input type="select" class={className} bind:value={selectedDomain}>
-        {#each Object.keys($domains_by_groups) as gname}
-            {@const group = $domains_by_groups[gname]}
-            <optgroup label={gname == "undefined" || !gname ? $t("domaingroups.no-group") : gname}>
-                {#each group as domain}
+{#key options}
+    <Input type="select" class={className} {id} {disabled} bind:value={selectedDomain}>
+        {#each options as group (group.name)}
+            <optgroup label={group.name || $t("domaingroups.no-group")}>
+                {#each group.domains as domain (domain.id)}
                     <option value={domain.id}>{domain.domain}</option>
                 {/each}
             </optgroup>

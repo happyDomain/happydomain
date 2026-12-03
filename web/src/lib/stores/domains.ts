@@ -22,6 +22,7 @@
 import { get, derived, writable, type Writable } from "svelte/store";
 import { listDomains } from "$lib/api/domains";
 import type { HappydnsDomainWithCheckStatus } from "$lib/api-base/types.gen";
+import { fqdnCompare } from "$lib/dns";
 
 export const domains: Writable<Array<HappydnsDomainWithCheckStatus> | undefined> = writable(undefined);
 export const newlyGroups: Writable<Array<string>> = writable([]);
@@ -104,6 +105,11 @@ export const domains_by_groups = derived(domains, ($domains: Array<HappydnsDomai
         }
 
         groups[domain.group || ""].push(domain);
+    }
+
+    // In the order of the list of domains.
+    for (const group of Object.values(groups)) {
+        group.sort(fqdnCompare);
     }
 
     return groups;
