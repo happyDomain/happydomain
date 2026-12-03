@@ -71,6 +71,7 @@ type ServiceBody interface {
 // MetadataEnricher is implemented by ServiceBody types that store fields
 // not derivable from DNS records alone. After re-analysis, EnrichFromPrevious
 // is called on the new service body with the previous instance of the same type.
+// It fills only the fields the new body lacks.
 type MetadataEnricher interface {
 	EnrichFromPrevious(old ServiceBody)
 }

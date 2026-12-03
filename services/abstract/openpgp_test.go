@@ -26,6 +26,7 @@ import (
 
 	"github.com/miekg/dns"
 
+	"git.happydns.org/happyDomain/internal/helpers"
 	"git.happydns.org/happyDomain/services/abstract"
 )
 
@@ -69,5 +70,71 @@ func TestGetRecordsPrefixMismatch(t *testing.T) {
 	smime.Username = "someone-else"
 	if _, err := smime.GetRecords(hugh+"._smimecert.example.com.", 0, "example.com"); err == nil {
 		t.Error("SMimeCert.GetRecords with a mismatched prefix: expected an error, got none")
+	}
+}
+
+// Enriched from the previous service, a service fills only what it lacks:
+// a username of its own, from a template, is kept.
+func TestEnrichFromPreviousFillsOnlyWhatIsMissing(t *testing.T) {
+	// RFC 7929 sec. 4 example: hugh@example.com
+	const hugh = "c93f1e400f26708f98cb19d936620da35eec8f72e57f9eec01c1afd6"
+
+	for name, tc := range map[string]struct {
+		enrich func(own string) string
+	}{
+		"OpenPGP": {func(own string) string {
+			s := &abstract.OpenPGP{Username: own, Record: &dns.OPENPGPKEY{Hdr: dns.RR_Header{Name: hugh + "._openpgpkey"}}}
+			s.EnrichFromPrevious(&abstract.OpenPGP{Username: "hugh"})
+			return s.Username
+		}},
+		"SMimeCert": {func(own string) string {
+			s := &abstract.SMimeCert{Username: own, Record: &dns.SMIMEA{Hdr: dns.RR_Header{Name: hugh + "._smimecert"}}}
+			s.EnrichFromPrevious(&abstract.SMimeCert{Username: "hugh"})
+			return s.Username
+		}},
+	} {
+		if got := tc.enrich(""); got != "hugh" {
+			t.Errorf("%s without username, enriched: %q, want %q", name, got, "hugh")
+		}
+		if got := tc.enrich("Hugh"); got != "Hugh" {
+			t.Errorf("%s with a username, enriched: %q, want its own %q", name, got, "Hugh")
+		}
+	}
+}
+
+// The key of another address does not take the username of the previous one:
+// its record would be refused.
+func TestEnrichFromPreviousKeepsTheUsernameOfItsAddress(t *testing.T) {
+	alice := helpers.EmailIdentifier("alice")
+
+	pgp := &abstract.OpenPGP{Record: &dns.OPENPGPKEY{Hdr: dns.RR_Header{Name: alice + "._openpgpkey"}}}
+	pgp.EnrichFromPrevious(&abstract.OpenPGP{Username: "hugh"})
+	if pgp.Username != "" {
+		t.Errorf("OpenPGP key of alice enriched from hugh: username %q, want none", pgp.Username)
+	}
+
+	smime := &abstract.SMimeCert{Record: &dns.SMIMEA{Hdr: dns.RR_Header{Name: alice + "._smimecert"}}}
+	smime.EnrichFromPrevious(&abstract.SMimeCert{Username: "hugh"})
+	if smime.Username != "" {
+		t.Errorf("S/MIME certificate of alice enriched from hugh: username %q, want none", smime.Username)
+	}
+}
+
+// Re-analyzed, a record named with the hash in uppercase hex keeps the
+// username of its address.
+func TestEnrichFromPreviousUppercaseHash(t *testing.T) {
+	// RFC 7929 sec. 4 example: hugh@example.com, in uppercase
+	const hugh = "C93F1E400F26708F98CB19D936620DA35EEC8F72E57F9EEC01C1AFD6"
+
+	pgp := &abstract.OpenPGP{Record: &dns.OPENPGPKEY{Hdr: dns.RR_Header{Name: hugh + "._openpgpkey"}}}
+	pgp.EnrichFromPrevious(&abstract.OpenPGP{Username: "hugh"})
+	if pgp.Username != "hugh" {
+		t.Errorf("OpenPGP key named in uppercase, enriched: username %q, want %q", pgp.Username, "hugh")
+	}
+
+	smime := &abstract.SMimeCert{Record: &dns.SMIMEA{Hdr: dns.RR_Header{Name: hugh + "._smimecert"}}}
+	smime.EnrichFromPrevious(&abstract.SMimeCert{Username: "hugh"})
+	if smime.Username != "hugh" {
+		t.Errorf("S/MIME certificate named in uppercase, enriched: username %q, want %q", smime.Username, "hugh")
 	}
 }

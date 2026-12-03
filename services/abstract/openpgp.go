@@ -46,7 +46,7 @@ func (s *OpenPGP) GenComment() string {
 }
 
 func (s *OpenPGP) EnrichFromPrevious(old happydns.ServiceBody) {
-	if prev, ok := old.(*OpenPGP); ok {
+	if prev, ok := old.(*OpenPGP); ok && s.Username == "" && s.Record != nil && usernameNames(prev.Username, s.Record.Hdr.Name) {
 		s.Username = prev.Username
 	}
 }
@@ -66,6 +66,14 @@ func (s *OpenPGP) GetRecords(domain string, ttl uint32, origin string) ([]happyd
 	return []happydns.Record{s.Record}, nil
 }
 
+// usernameNames tells whether the hash of username prefixes name: a username
+// given to a record named for another would make it refused.
+func usernameNames(username, name string) bool {
+	identifier := helpers.EmailIdentifier(username)
+	// DNS names are case-insensitive, the hex of the hash as well.
+	return username != "" && len(name) >= len(identifier) && strings.EqualFold(name[:len(identifier)], identifier)
+}
+
 type SMimeCert struct {
 	Username string      `json:"username,omitempty"`
 	Record   *dns.SMIMEA `json:"smimea"`
@@ -80,7 +88,7 @@ func (s *SMimeCert) GenComment() string {
 }
 
 func (s *SMimeCert) EnrichFromPrevious(old happydns.ServiceBody) {
-	if prev, ok := old.(*SMimeCert); ok {
+	if prev, ok := old.(*SMimeCert); ok && s.Username == "" && s.Record != nil && usernameNames(prev.Username, s.Record.Hdr.Name) {
 		s.Username = prev.Username
 	}
 }
