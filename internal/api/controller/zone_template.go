@@ -201,15 +201,12 @@ func zoneOf(domainService happydns.DomainUsecase, zoneService happydns.ZoneUseca
 		return nil, nil, err
 	}
 
-	id := zoneId
-	if id == nil {
-		if len(domain.ZoneHistory) == 0 {
-			return nil, nil, happydns.ValidationError{Msg: "This domain has no zone yet."}
-		}
-		id = &domain.ZoneHistory[0]
+	var zone *happydns.Zone
+	if zoneId == nil {
+		zone, err = domainService.CurrentZone(domain)
+	} else {
+		zone, err = zoneService.LoadZoneFromId(domain, *zoneId)
 	}
-
-	zone, err := zoneService.LoadZoneFromId(domain, *id)
 	if err != nil {
 		return nil, nil, err
 	}
