@@ -414,6 +414,28 @@ func multiService(id byte, comment string, ips ...byte) *happydns.Service {
 	}
 }
 
+// A service an edit splits in two keeps its metadata in the new service
+// holding most of its records, the other one gets an id of its own.
+func TestReplaceService_SplitKeepsMetadataInLargestPart(t *testing.T) {
+	edited := multiService(1, "web", 1, 2, 3)
+	zone := &happydns.Zone{Services: map[happydns.Subdomain][]*happydns.Service{"www": {edited}}}
+
+	// The edit changed 192.0.2.1 into 192.0.2.4, analyzed apart.
+	small := multiService(10, "", 4)
+	large := multiService(11, "", 2, 3)
+	replaceService(zone, "www", edited, []*happydns.Service{small, large}, "example.com.")
+
+	if !large.Id.Equals(makeIdentifier(1)) || large.UserComment != "web" {
+		t.Errorf("largest part: id %v, comment %q, want the id and comment of the edited service", large.Id, large.UserComment)
+	}
+	if small.Id.Equals(makeIdentifier(1)) || small.UserComment != "" {
+		t.Errorf("other part: id %v, comment %q, want its own id and no comment", small.Id, small.UserComment)
+	}
+	if len(zone.Services["www"]) != 2 {
+		t.Errorf("zone services: %v, want both parts", zone.Services["www"])
+	}
+}
+
 // Once a new service matches an old one by its records, the single old and
 // the single new service left are paired: the changed service keeps its
 // metadata.
@@ -499,6 +521,62 @@ func TestReassociateMetadata_PairsByOwnerName(t *testing.T) {
 		if bob.Id.Equals(alice.Id) || bob.UserComment != "" {
 			t.Errorf("reversed=%v: added key: id %v, comment %q, want its own and none", reversed, bob.Id, bob.UserComment)
 		}
+	}
+}
+
+// Split in a part of its type holding one record and a part of another type
+// holding most of them, a service keeps its metadata in the largest part.
+func TestReplaceService_SplitPrefersLargestPartOverItsType(t *testing.T) {
+	edited := multiService(1, "web", 1, 2, 3, 4, 5)
+	zone := &happydns.Zone{Services: map[happydns.Subdomain][]*happydns.Service{"www": {edited}}}
+
+	small := multiService(10, "", 6)
+	large := multiService(11, "", 2, 3, 4, 5)
+	large.Type = "svcs.testOtherService"
+	replaceService(zone, "www", edited, []*happydns.Service{small, large}, "example.com.")
+
+	if !large.Id.Equals(makeIdentifier(1)) || large.UserComment != "web" {
+		t.Errorf("largest part: id %v, comment %q, want the id and comment of the edited service", large.Id, large.UserComment)
+	}
+	if small.Id.Equals(makeIdentifier(1)) {
+		t.Errorf("part of the same type: id %v, want its own", small.Id)
+	}
+}
+
+// A record of the edited service counts once, however many times a part
+// repeats it.
+func TestLargestPart_CountsEachRecordOnce(t *testing.T) {
+	edited := multiService(1, "web", 1, 2, 3)
+	repeating := multiService(10, "", 1, 1, 1)
+	holding := multiService(11, "", 2, 3)
+
+	if heir := largestPart(edited, []*happydns.Service{repeating, holding}, "example.com."); heir != holding {
+		t.Errorf("largest part: %v, want the one holding two records of the edited service", heir)
+	}
+}
+
+// Split in parts none of which keeps one of its records whole (written
+// otherwise, e.g. absolute instead of relative), a service keeps its metadata
+// in the part sharing most of its owner names.
+func TestLargestPart_FallsBackToOwnerNames(t *testing.T) {
+	edited := multiService(1, "web", 1, 2, 3)
+	small := multiService(10, "", 4)
+	large := multiService(11, "", 5, 6)
+
+	if heir := largestPart(edited, []*happydns.Service{small, large}, "example.com."); heir != large {
+		t.Errorf("largest part: %v, want the one sharing the most owner names", heir)
+	}
+}
+
+// Deleting the last record of a service removes it from the zone.
+func TestReplaceService_NoPartLeft(t *testing.T) {
+	edited := multiService(1, "web", 1)
+	zone := &happydns.Zone{Services: map[happydns.Subdomain][]*happydns.Service{"www": {edited}}}
+
+	replaceService(zone, "www", edited, nil, "example.com.")
+
+	if len(zone.Services["www"]) != 0 {
+		t.Errorf("zone services: %v, want none", zone.Services["www"])
 	}
 }
 

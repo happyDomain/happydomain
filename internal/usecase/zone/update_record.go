@@ -112,17 +112,17 @@ func (uc *UpdateRecordUsecase) Update(zone *happydns.Zone, origin string, oldRec
 // replaceService puts newsvcs in place of svc among the services of dn, after
 // giving them the metadata of svc. A single new service takes them whatever
 // its type: it holds the records of svc, a type change (e.g. an origin losing
-// its SOA) does not make it another service.
+// its SOA) does not make it another service. Among several, the one holding
+// most records of svc takes them.
 func replaceService(zone *happydns.Zone, dn happydns.Subdomain, svc *happydns.Service, newsvcs []*happydns.Service, origin string) {
-	if len(newsvcs) == 1 {
+	switch len(newsvcs) {
+	case 0:
+	case 1:
 		transferMetadata(svc, newsvcs[0], origin, 0)
-	} else {
-		ReassociateMetadata(
-			map[happydns.Subdomain][]*happydns.Service{dn: {svc}},
-			map[happydns.Subdomain][]*happydns.Service{dn: newsvcs},
-			origin,
-			0,
-		)
+	default:
+		if heir := largestPart(svc, newsvcs, origin); heir != nil {
+			transferMetadata(svc, heir, origin, 0)
+		}
 	}
 
 	for i, s := range zone.Services[dn] {
@@ -131,4 +131,23 @@ func replaceService(zone *happydns.Zone, dn happydns.Subdomain, svc *happydns.Se
 			break
 		}
 	}
+}
+
+// largestPart gives, among newsvcs, the first one holding the most records of
+// svc, or else sharing the most of its owner names (see kinship), nil when
+// none shares any.
+func largestPart(svc *happydns.Service, newsvcs []*happydns.Service, origin string) (heir *happydns.Service) {
+	oldParts, ok := serviceRData(svc, origin)
+	if !ok {
+		return nil
+	}
+
+	var best kinship
+	for _, newSvc := range newsvcs {
+		parts, _ := serviceRData(newSvc, origin)
+		if shared := kinshipOf(oldParts, parts); shared.compare(best) > 0 {
+			heir, best = newSvc, shared
+		}
+	}
+	return heir
 }
