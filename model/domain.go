@@ -159,6 +159,8 @@ type SchedulerDomainNotifier interface {
 
 type DomainUsecase interface {
 	CreateDomain(context.Context, *User, *DomainCreationInput) (*Domain, error)
+	// CurrentZone loads the zone being edited of the domain.
+	CurrentZone(*Domain) (*Zone, error)
 	DeleteDomain(Identifier) error
 	ExtendsDomainWithZoneMeta(*Domain) (*DomainWithZoneMetadata, error)
 	GetUserDomain(*User, Identifier) (*Domain, error)

@@ -48,6 +48,9 @@ type stubDomainUsecase struct {
 func (s *stubDomainUsecase) CreateDomain(ctx context.Context, user *happydns.User, input *happydns.DomainCreationInput) (*happydns.Domain, error) {
 	return nil, fmt.Errorf("not implemented")
 }
+func (s *stubDomainUsecase) CurrentZone(d *happydns.Domain) (*happydns.Zone, error) {
+	return nil, fmt.Errorf("not implemented")
+}
 func (s *stubDomainUsecase) DeleteDomain(id happydns.Identifier) error {
 	return fmt.Errorf("not implemented")
 }

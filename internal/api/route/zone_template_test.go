@@ -74,6 +74,14 @@ func (d storedDomains) Update(id happydns.Identifier, _ *happydns.User, update f
 	return d.store.UpdateDomain(domain)
 }
 
+func (d storedDomains) CurrentZone(domain *happydns.Domain) (*happydns.Zone, error) {
+	id, ok := domain.CurrentZoneId()
+	if !ok {
+		return nil, happydns.ValidationError{Msg: "This domain has no zone yet."}
+	}
+	return zoneUC.NewGetZoneUsecase(d.store).Get(id)
+}
+
 // noLogs drops the entries logged.
 type noLogs struct{}
 

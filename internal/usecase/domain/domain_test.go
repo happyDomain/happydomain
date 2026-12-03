@@ -23,6 +23,7 @@ package domain_test
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"testing"
 
@@ -642,5 +643,49 @@ func Test_UpdateDomain_Alias(t *testing.T) {
 
 	if updated.Group != "alias-test" {
 		t.Errorf("expected group 'alias-test', got %s", updated.Group)
+	}
+}
+
+func Test_CurrentZone(t *testing.T) {
+	db, _ := inmemory.Instantiate()
+	service, _ := setupTestService(db)
+
+	current := &happydns.Zone{Services: map[happydns.Subdomain][]*happydns.Service{}}
+	older := &happydns.Zone{Services: map[happydns.Subdomain][]*happydns.Service{}}
+	for _, z := range []*happydns.Zone{current, older} {
+		if err := db.CreateZone(z); err != nil {
+			t.Fatalf("failed to create zone: %v", err)
+		}
+	}
+
+	d := &happydns.Domain{DomainName: "example.com.", ZoneHistory: []happydns.Identifier{current.Id, older.Id}}
+
+	zone, err := service.CurrentZone(d)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if !zone.Id.Equals(current.Id) {
+		t.Errorf("expected zone %s, got %s", current.Id, zone.Id)
+	}
+}
+
+func Test_CurrentZone_Missing(t *testing.T) {
+	db, _ := inmemory.Instantiate()
+	service, _ := setupTestService(db)
+
+	d := &happydns.Domain{DomainName: "example.com.", ZoneHistory: []happydns.Identifier{happydns.Identifier("missing")}}
+	_, err := service.CurrentZone(d)
+	if !errors.As(err, new(happydns.NotFoundError)) {
+		t.Errorf("expected a NotFoundError, got %v", err)
+	}
+}
+
+func Test_CurrentZone_NoZone(t *testing.T) {
+	db, _ := inmemory.Instantiate()
+	service, _ := setupTestService(db)
+
+	_, err := service.CurrentZone(&happydns.Domain{DomainName: "example.com."})
+	if !errors.As(err, new(happydns.ValidationError)) {
+		t.Errorf("expected a ValidationError, got %v", err)
 	}
 }

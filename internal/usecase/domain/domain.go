@@ -42,12 +42,12 @@ type DomainExistenceTester interface {
 }
 
 type Service struct {
-	store               DomainStorage
-	providerService     ProviderGetter
-	getZone             *zoneUC.GetZoneUsecase
-	domainExistence     DomainExistenceTester
-	domainLogAppender   domainLogUC.DomainLogAppender
-	schedulerNotifier   happydns.SchedulerDomainNotifier
+	store             DomainStorage
+	providerService   ProviderGetter
+	getZone           *zoneUC.GetZoneUsecase
+	domainExistence   DomainExistenceTester
+	domainLogAppender domainLogUC.DomainLogAppender
+	schedulerNotifier happydns.SchedulerDomainNotifier
 }
 
 func NewService(
@@ -105,6 +105,16 @@ func (s *Service) CreateDomain(ctx context.Context, user *happydns.User, input *
 	}
 
 	return uz, nil
+}
+
+// CurrentZone loads the zone being edited of domain. A zone that cannot be
+// loaded is answered as not found.
+func (s *Service) CurrentZone(domain *happydns.Domain) (*happydns.Zone, error) {
+	id, ok := domain.CurrentZoneId()
+	if !ok {
+		return nil, happydns.ValidationError{Msg: "This domain has no zone yet."}
+	}
+	return s.getZone.GetInDomain(id, domain)
 }
 
 // GetUserDomain retrieves a domain by ID for the given user.
