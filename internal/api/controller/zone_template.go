@@ -65,8 +65,14 @@ func NewAdminZoneTemplateController(zoneTemplateService happydns.ZoneTemplateUse
 // user is the user the request acts for; it answers the request itself when
 // there is none and one is needed.
 func (tc *ZoneTemplateController) user(c *gin.Context) (*happydns.User, bool) {
+	return requireUser(c, tc.needUser)
+}
+
+// requireUser gives the user of the request. When there is none and one is
+// needed, it answers the request itself and returns false.
+func requireUser(c *gin.Context, needed bool) (*happydns.User, bool) {
 	user := middleware.MyUser(c)
-	if user == nil && tc.needUser {
+	if user == nil && needed {
 		c.AbortWithStatusJSON(http.StatusUnauthorized, happydns.ErrorResponse{Message: "User not defined."})
 		return nil, false
 	}
@@ -587,44 +593,4 @@ func (tc *ZoneTemplateController) UpdateZoneTemplateRecord(c *gin.Context) {
 
 	t, err := tc.zoneTemplateService.UpdateZoneTemplateRecord(user, id, form)
 	respond(c, t, err)
-}
-
-// ApplyZoneTemplate applies a template to a zone.
-//
-//	@Summary	Apply a zone template
-//	@Schemes
-//	@Description	Apply a template to a zone, merging its services with those of the zone or overwriting them. The origin of the zone (SOA and NS records) is kept, unless the template has its own. A published zone is not changed: an editable zone is derived from it first.
-//	@Tags			zones
-//	@Accept			json
-//	@Produce		json
-//	@Security		securitydefinitions.basic
-//	@Param			domainId	path		string							true	"Domain identifier"
-//	@Param			zoneId		path		string							true	"Zone identifier"
-//	@Param			body		body		happydns.ApplyZoneTemplateForm	true	"Template to apply, and how"
-//	@Success		200			{object}	happydns.Zone	"The zone changed"
-//	@Failure		400			{object}	happydns.ErrorResponse	"Invalid input"
-//	@Failure		401			{object}	happydns.ErrorResponse	"Authentication failure"
-//	@Failure		404			{object}	happydns.ErrorResponse	"Domain, zone or template not found"
-//	@Router			/domains/{domainId}/zone/{zoneId}/apply_template [post]
-func (tc *ZoneTemplateController) ApplyZoneTemplate(c *gin.Context) {
-	user, ok := tc.user(c)
-	if !ok {
-		return
-	}
-	domain := c.MustGet("domain").(*happydns.Domain)
-	zone := c.MustGet("zone").(*happydns.Zone)
-
-	var form happydns.ApplyZoneTemplateForm
-	if err := c.ShouldBindJSON(&form); err != nil {
-		middleware.ErrorResponse(c, http.StatusBadRequest, err)
-		return
-	}
-
-	zone, err := tc.zoneTemplateService.ApplyZoneTemplate(user, domain, zone, form)
-	if err != nil {
-		middleware.ErrorResponse(c, http.StatusBadRequest, err)
-		return
-	}
-
-	c.JSON(http.StatusOK, zone)
 }

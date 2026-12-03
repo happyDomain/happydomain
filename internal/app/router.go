@@ -166,6 +166,7 @@ func (app *App) setupRouter() {
 			DomainLog:             app.usecases.domainLog,
 			DomainWatch:           app.usecases.domainWatch,
 			ZoneTemplate:          app.usecases.zoneTemplate,
+			ZoneImport:            app.usecases.zoneImport,
 			EmailAutoconfig:       app.usecases.emailAutoconfig,
 			MTASTS:                app.usecases.mtasts,
 			BIMI:                  app.usecases.bimi,

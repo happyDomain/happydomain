@@ -22,8 +22,6 @@
 package zoneService
 
 import (
-	"fmt"
-
 	serviceUC "git.happydns.org/happyDomain/internal/usecase/service"
 	"git.happydns.org/happyDomain/model"
 )
@@ -51,22 +49,11 @@ func (uc *AddToZoneUsecase) AddService(
 	origin happydns.Origin,
 	service *happydns.Service,
 ) error {
-	if service.Service == nil {
-		return happydns.ValidationError{Msg: "Unable to parse the given service."}
-	}
-
 	subdomain = subdomain.Normalize()
 
-	if _, err := uc.validateService.Validate(service.Service, subdomain, origin); err != nil {
+	if err := serviceUC.Identify(uc.validateService, subdomain, service, string(origin)); err != nil {
 		return err
 	}
-
-	id, err := happydns.NewRandomIdentifier()
-	if err != nil {
-		return happydns.InternalError{Err: fmt.Errorf("unable to identify the service %s under %q: %w", service.Type, subdomain, err), UserMessage: "Sorry, we are currently unable to update your zone. Please retry later."}
-	}
-	service.Id = id
-	service.Domain = string(subdomain)
 
 	zone.Services[subdomain] = append(zone.Services[subdomain], service)
 

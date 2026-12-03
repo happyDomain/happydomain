@@ -20,8 +20,8 @@
 
 import type {
     HappydnsApplyZoneTemplateForm,
+    HappydnsImportMode,
     HappydnsZoneTemplate,
-    HappydnsZoneTemplateApplyMode,
     HappydnsZoneTemplateCreationForm,
     HappydnsZoneTemplateInput,
 } from "$lib/api-base/types.gen";
@@ -37,7 +37,7 @@ export type ZoneTemplateInput = HappydnsZoneTemplateInput;
 /** What describes a template made from a zone file, and the domain the file is written for. */
 export type ZoneTemplateImportInput = ZoneTemplateInput & { origin?: string };
 export type ZoneTemplateCreationForm = HappydnsZoneTemplateCreationForm;
-export type ZoneTemplateApplyMode = HappydnsZoneTemplateApplyMode;
+export type ImportMode = HappydnsImportMode;
 export type ApplyZoneTemplateForm = HappydnsApplyZoneTemplateForm;
 
 /** A template without owner is offered to every user by the administrators. */

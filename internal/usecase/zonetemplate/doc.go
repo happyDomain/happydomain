@@ -19,6 +19,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-// Package zonetemplate keeps zones users saved to fill other domains with,
-// and applies them to the zones of these domains.
+// Package zonetemplate keeps zones users saved to fill other domains with;
+// zoneimport applies them to the zones of these domains.
 package zonetemplate

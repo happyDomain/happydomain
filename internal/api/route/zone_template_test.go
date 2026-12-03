@@ -39,6 +39,7 @@ import (
 	"git.happydns.org/happyDomain/internal/storage/inmemory"
 	serviceUC "git.happydns.org/happyDomain/internal/usecase/service"
 	zoneUC "git.happydns.org/happyDomain/internal/usecase/zone"
+	"git.happydns.org/happyDomain/internal/usecase/zoneimport"
 	"git.happydns.org/happyDomain/internal/usecase/zonetemplate"
 	"git.happydns.org/happyDomain/model"
 	_ "git.happydns.org/happyDomain/services"
@@ -92,13 +93,14 @@ func newTemplateAPI(t *testing.T, maxPerUser int) *templateAPI {
 	}
 	services := serviceUC.NewServiceUsecases()
 	zones := zoneUC.NewZoneUsecases(store, services)
-	uc := zonetemplate.NewService(store, services.ValidateServiceUC, zones, editableZones{store}, maxPerUser)
+	uc := zonetemplate.NewService(store, services.ValidateServiceUC, zones, maxPerUser)
 
 	api := &templateAPI{t: t, router: gin.New(), store: store, user: &happydns.User{Id: happydns.Identifier{0x01}}}
 	auth := api.router.Group("/", func(c *gin.Context) {
 		c.Set("LoggedUser", api.user)
 	})
 	DeclareZoneTemplateRoutes(auth, uc, storedDomains{store: store}, zones)
+	DeclareZoneImportRoutes(auth, zoneimport.NewService(services.ValidateServiceUC, uc, editableZones{store}, store), storedDomains{store: store}, zones)
 	return api
 }
 
@@ -246,7 +248,7 @@ func TestZoneTemplateRoutes(t *testing.T) {
 		t.Fatal(err)
 	}
 	var applied happydns.ZoneMessage
-	api.json(http.MethodPost, "/domains/"+domain.Id.String()+"/zone/"+zone.Id.String()+"/apply_template", happydns.ApplyZoneTemplateForm{TemplateId: tpl.Id, Mode: happydns.ZoneTemplateMerge}, http.StatusOK, &applied)
+	api.json(http.MethodPost, "/domains/"+domain.Id.String()+"/zone/"+zone.Id.String()+"/apply_template", happydns.ApplyZoneTemplateForm{TemplateId: tpl.Id, Mode: happydns.ImportMerge}, http.StatusOK, &applied)
 	if len(applied.Services["www"]) != 1 || len(applied.Services["mail"]) != 1 {
 		t.Errorf("apply_template: services %v, want www and mail", applied.Services)
 	}
@@ -331,7 +333,7 @@ func TestZoneTemplateRoutesOfAnotherUser(t *testing.T) {
 
 	zone := api.zone("$TTL 3600\n")
 	domain := api.domain(api.user.Id, zone)
-	api.json(http.MethodPost, "/domains/"+domain.Id.String()+"/zone/"+zone.Id.String()+"/apply_template", happydns.ApplyZoneTemplateForm{TemplateId: theirs.Id, Mode: happydns.ZoneTemplateMerge}, http.StatusNotFound, nil)
+	api.json(http.MethodPost, "/domains/"+domain.Id.String()+"/zone/"+zone.Id.String()+"/apply_template", happydns.ApplyZoneTemplateForm{TemplateId: theirs.Id, Mode: happydns.ImportMerge}, http.StatusNotFound, nil)
 
 	if got, err := api.store.GetZoneTemplate(theirs.Id); err != nil || got.Name != "Theirs" {
 		t.Errorf("their template = %v, %v; want it unchanged", got, err)
@@ -405,7 +407,7 @@ func TestZoneTemplateRoutesApplyAGlobalTemplate(t *testing.T) {
 	zone := api.zone("$TTL 3600\n")
 	domain := api.domain(api.user.Id, zone)
 	var applied happydns.ZoneMessage
-	api.json(http.MethodPost, "/domains/"+domain.Id.String()+"/zone/"+zone.Id.String()+"/apply_template", happydns.ApplyZoneTemplateForm{TemplateId: global.Id, Mode: happydns.ZoneTemplateOverwrite}, http.StatusOK, &applied)
+	api.json(http.MethodPost, "/domains/"+domain.Id.String()+"/zone/"+zone.Id.String()+"/apply_template", happydns.ApplyZoneTemplateForm{TemplateId: global.Id, Mode: happydns.ImportOverwrite}, http.StatusOK, &applied)
 	if len(applied.Services["www"]) != 1 || len(applied.Services["mail"]) != 1 {
 		t.Errorf("apply_template of a global template: services %v, want www and mail", applied.Services)
 	}

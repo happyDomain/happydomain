@@ -336,3 +336,47 @@ func TestServiceMetaComments(t *testing.T) {
 		})
 	}
 }
+
+// enrichedBody records the previous body it was enriched from.
+type enrichedBody struct {
+	from happydns.ServiceBody
+}
+
+func (b *enrichedBody) GetNbResources() int { return 1 }
+func (b *enrichedBody) GenComment() string  { return "" }
+func (b *enrichedBody) EnrichFromPrevious(old happydns.ServiceBody) { b.from = old }
+
+// A service continuing another takes its identity: its id, the comment and
+// aliases of the user, and what its body does not give. Not its owner nor
+// when it was propagated, nor its TTL.
+func TestServiceContinue(t *testing.T) {
+	oldBody := &enrichedBody{}
+	old := &happydns.Service{
+		ServiceMeta: happydns.ServiceMeta{
+			Id:          happydns.Identifier{0x01},
+			OwnerId:     happydns.Identifier{0x02},
+			Ttl:         300,
+			UserComment: "kept",
+			Aliases:     []string{"a"},
+		},
+		Service: oldBody,
+	}
+	newBody := &enrichedBody{}
+	svc := &happydns.Service{ServiceMeta: happydns.ServiceMeta{Ttl: 60}, Service: newBody}
+
+	svc.Continue(old)
+
+	if !svc.Id.Equals(old.Id) || svc.UserComment != "kept" || len(svc.Aliases) != 1 || svc.Aliases[0] != "a" {
+		t.Errorf("service continuing = %+v, want the id, comment and aliases of the old one", svc.ServiceMeta)
+	}
+	if svc.OwnerId != nil || svc.Ttl != 60 {
+		t.Errorf("service continuing = %+v, want its owner and TTL left as they were", svc.ServiceMeta)
+	}
+	if newBody.from != oldBody {
+		t.Error("the body of the service continuing was not enriched from the old one")
+	}
+	svc.Aliases[0] = "changed"
+	if old.Aliases[0] != "a" {
+		t.Error("the aliases are shared with the old service")
+	}
+}

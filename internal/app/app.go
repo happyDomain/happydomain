@@ -76,6 +76,7 @@ type Usecases struct {
 	zone             happydns.ZoneUsecase
 	zoneService      happydns.ZoneServiceUsecase
 	zoneTemplate     happydns.ZoneTemplateUsecase
+	zoneImport       happydns.ZoneImportUsecase
 
 	orchestrator *orchestrator.Orchestrator
 

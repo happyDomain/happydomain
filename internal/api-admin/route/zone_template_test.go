@@ -48,7 +48,7 @@ func newAdminTemplateRouter(t *testing.T) (*gin.Engine, storage.Storage) {
 		t.Fatal(err)
 	}
 	services := serviceUC.NewServiceUsecases()
-	uc := zonetemplate.NewService(store, services.ValidateServiceUC, zoneUC.NewZoneUsecases(store, services), nil, 0)
+	uc := zonetemplate.NewService(store, services.ValidateServiceUC, zoneUC.NewZoneUsecases(store, services), 0)
 
 	router := gin.New()
 	declareZoneTemplateRoutes(router.Group("/api"), Dependencies{ZoneTemplate: uc})

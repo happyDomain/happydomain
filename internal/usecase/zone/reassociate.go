@@ -49,22 +49,17 @@ func serviceRData(svc *happydns.Service, origin string) (parts []string) {
 	return parts
 }
 
-// transferMetadata copies metadata fields from an old service to a new one
-// and calls EnrichFromPrevious if the new service body implements MetadataEnricher.
+// transferMetadata gives the new service the identity of the old one (see
+// Service.Continue), with its owner, TTL and when it was propagated.
 func transferMetadata(oldSvc, newSvc *happydns.Service, defaultTTL uint32) {
-	newSvc.Id = oldSvc.Id
-	newSvc.UserComment = oldSvc.UserComment
 	newSvc.OwnerId = oldSvc.OwnerId
-	newSvc.Aliases = oldSvc.Aliases
 	newSvc.PropagatedAt = oldSvc.PropagatedAt
 
 	if oldSvc.Ttl != 0 && oldSvc.Ttl != newSvc.Ttl {
 		keepServiceTTL(oldSvc.Ttl, newSvc, defaultTTL)
 	}
 
-	if enricher, ok := newSvc.Service.(happydns.MetadataEnricher); ok {
-		enricher.EnrichFromPrevious(oldSvc.Service)
-	}
+	newSvc.Continue(oldSvc)
 }
 
 // keepServiceTTL gives newSvc ttl, the TTL the user gave to the service it

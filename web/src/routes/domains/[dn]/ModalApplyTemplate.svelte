@@ -49,11 +49,7 @@
     import { applyZoneTemplate } from "$lib/api/zone_template";
     import type { Domain } from "$lib/model/domain";
     import type { Zone } from "$lib/model/zone";
-    import {
-        countServices,
-        isGlobalTemplate,
-        type ZoneTemplateApplyMode,
-    } from "$lib/model/zone_template";
+    import { countServices, isGlobalTemplate, type ImportMode } from "$lib/model/zone_template";
     import { thisZone } from "$lib/stores/thiszone";
     import { toasts } from "$lib/stores/toasts";
     import { refreshZoneTemplates, zoneTemplates } from "$lib/stores/zone_templates";
@@ -73,7 +69,7 @@
     let { domain, selectedHistory, onapplied, isOpen = $bindable(false) }: Props = $props();
 
     let templateId = $state("");
-    let mode = $state<ZoneTemplateApplyMode>("merge");
+    let mode = $state<ImportMode>("merge");
     let loading = $state(false);
     let inProgress = $state(false);
     let error = $state<string | null>(null);

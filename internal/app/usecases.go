@@ -47,6 +47,7 @@ import (
 	userUC "git.happydns.org/happyDomain/internal/usecase/user"
 	zoneUC "git.happydns.org/happyDomain/internal/usecase/zone"
 	zoneServiceUC "git.happydns.org/happyDomain/internal/usecase/zone_service"
+	"git.happydns.org/happyDomain/internal/usecase/zoneimport"
 	"git.happydns.org/happyDomain/internal/usecase/zonetemplate"
 	"git.happydns.org/happyDomain/model"
 	"git.happydns.org/happyDomain/pkg/domaininfo"
@@ -120,8 +121,13 @@ func (app *App) initUsecases() {
 		app.store,
 		serviceService.ValidateServiceUC,
 		zoneService,
-		app.usecases.zoneService,
 		app.cfg.ZoneTemplateMaxPerUser,
+	)
+	app.usecases.zoneImport = zoneimport.NewService(
+		serviceService.ValidateServiceUC,
+		app.usecases.zoneTemplate,
+		app.usecases.zoneService,
+		app.store,
 	)
 
 	userService := userUC.NewUserUsecases(

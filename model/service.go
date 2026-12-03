@@ -24,6 +24,7 @@ package happydns
 import (
 	"cmp"
 	"encoding/json"
+	"slices"
 	"time"
 )
 
@@ -34,6 +35,20 @@ type Service struct {
 
 func (msg *Service) Meta() *ServiceMeta {
 	return &msg.ServiceMeta
+}
+
+// Continue gives the service the identity of old, which it replaces: its id,
+// so that what refers to it, such as the configuration of its checkers,
+// follows, the comment and aliases of the user, and what its body does not
+// give (see MetadataEnricher). Its owner, TTL and when it was propagated are
+// left to the caller.
+func (msg *Service) Continue(old *Service) {
+	msg.Id = old.Id
+	msg.UserComment = old.UserComment
+	msg.Aliases = slices.Clone(old.Aliases)
+	if enricher, ok := msg.Service.(MetadataEnricher); ok {
+		enricher.EnrichFromPrevious(old.Service)
+	}
 }
 
 // MarshalJSON computes Comment and NbResources from Service just before

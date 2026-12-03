@@ -28,6 +28,7 @@ import (
 
 	"git.happydns.org/happyDomain/internal/helpers"
 	svc "git.happydns.org/happyDomain/internal/serviceanalyzer"
+	serviceUC "git.happydns.org/happyDomain/internal/usecase/service"
 	"git.happydns.org/happyDomain/model"
 )
 
@@ -55,14 +56,14 @@ func (s *Service) ImportZoneTemplate(user *happydns.User, input happydns.ZoneTem
 
 	// An empty template is created without file: a file giving it nothing
 	// is a mistake.
-	services = withoutOrigin(services)
+	services = serviceUC.WithoutOrigin(services)
 	if len(services) == 0 {
 		return nil, happydns.ValidationError{Msg: "Your zone file contains only the SOA and NS records of its origin, which a template does not keep."}
 	}
 
 	// The names of the services are relative to origin: copied as they
 	// are, they name the origin of the templates.
-	services, err = s.copyServices(services, happydns.ZoneTemplateOrigin)
+	services, err = serviceUC.CopyServices(s.validator, services, happydns.ZoneTemplateOrigin)
 	if err != nil {
 		return nil, err
 	}
@@ -91,7 +92,7 @@ func (s *Service) AddZoneTemplateService(user *happydns.User, id happydns.Identi
 	if err := checkService(service); err != nil {
 		return nil, err
 	}
-	if err := s.identify(subdomain, service, happydns.ZoneTemplateOrigin); err != nil {
+	if err := serviceUC.Identify(s.validator, subdomain, service, happydns.ZoneTemplateOrigin); err != nil {
 		return nil, err
 	}
 

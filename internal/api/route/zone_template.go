@@ -25,12 +25,10 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"git.happydns.org/happyDomain/internal/api/controller"
-	"git.happydns.org/happyDomain/internal/api/middleware"
 	"git.happydns.org/happyDomain/model"
 )
 
-// DeclareZoneTemplateRoutes declares the routes of the zone templates, and
-// the one applying a template to a zone of a domain.
+// DeclareZoneTemplateRoutes declares the routes of the zone templates.
 func DeclareZoneTemplateRoutes(apiAuthRoutes *gin.RouterGroup, zoneTemplateUC happydns.ZoneTemplateUsecase, domainUC happydns.DomainUsecase, zoneUC happydns.ZoneUsecase) {
 	tc := controller.NewZoneTemplateController(zoneTemplateUC, domainUC, zoneUC)
 
@@ -51,8 +49,4 @@ func DeclareZoneTemplateRoutes(apiAuthRoutes *gin.RouterGroup, zoneTemplateUC ha
 	template.POST("/:subdomain/services", tc.AddZoneTemplateService)
 	template.PUT("/:subdomain/services/:serviceId", tc.UpdateZoneTemplateService)
 	template.DELETE("/:subdomain/services/:serviceId", tc.DeleteZoneTemplateService)
-
-	apply := apiAuthRoutes.Group("/domains/:domain/zone/:zoneid")
-	apply.Use(middleware.DomainHandler(domainUC, false), middleware.ZoneHandler(zoneUC))
-	apply.POST("/apply_template", tc.ApplyZoneTemplate)
 }

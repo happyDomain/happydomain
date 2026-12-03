@@ -27,6 +27,7 @@ import (
 	"strings"
 	"time"
 
+	serviceUC "git.happydns.org/happyDomain/internal/usecase/service"
 	"git.happydns.org/happyDomain/model"
 )
 
@@ -39,30 +40,14 @@ const (
 	maxDescriptionLength = 1000
 )
 
-// ServiceValidator checks that a service gives records, and fingerprints
-// them.
-type ServiceValidator interface {
-	Validate(svc happydns.ServiceBody, subdomain happydns.Subdomain, origin happydns.Origin) ([]byte, error)
-}
-
-// EditableZoneActor runs an action on an editable zone of a domain, deriving
-// one first when the zone given is already published, and saves it.
-type EditableZoneActor interface {
-	ActionOnEditableZone(user *happydns.User, domain *happydns.Domain, zone *happydns.Zone, act func(*happydns.Zone) error) (*happydns.Zone, error)
-}
-
 // Service manages the zone templates.
 type Service struct {
 	store      ZoneTemplateStorage
-	validator  ServiceValidator
+	validator  serviceUC.Validator
 	records    happydns.RecordEditor
-	zones      EditableZoneActor
 	maxPerUser int
 
-	// restrictionsOf is replaced by the tests, to try restrictions no
-	// service declares.
-	restrictionsOf func(svctype string) happydns.ServiceRestrictions
-	nowFn          func() time.Time
+	nowFn func() time.Time
 }
 
 var _ happydns.ZoneTemplateUsecase = (*Service)(nil)
@@ -70,15 +55,13 @@ var _ happydns.ZoneTemplateUsecase = (*Service)(nil)
 // NewService builds the zone template service. maxPerUser caps the number of
 // templates of a user, 0 meaning unlimited; it does not apply to the global
 // templates.
-func NewService(store ZoneTemplateStorage, validator ServiceValidator, records happydns.RecordEditor, zones EditableZoneActor, maxPerUser int) *Service {
+func NewService(store ZoneTemplateStorage, validator serviceUC.Validator, records happydns.RecordEditor, maxPerUser int) *Service {
 	return &Service{
-		store:          store,
-		validator:      validator,
-		records:        records,
-		zones:          zones,
-		maxPerUser:     maxPerUser,
-		restrictionsOf: registeredRestrictions,
-		nowFn:          time.Now,
+		store:      store,
+		validator:  validator,
+		records:    records,
+		maxPerUser: maxPerUser,
+		nowFn:      time.Now,
 	}
 }
 
@@ -90,6 +73,20 @@ func ownerOf(user *happydns.User) *happydns.Identifier {
 	}
 	id := user.Id
 	return &id
+}
+
+func parseServices(msgs map[happydns.Subdomain][]*happydns.ServiceMessage) (map[happydns.Subdomain][]*happydns.Service, error) {
+	services := map[happydns.Subdomain][]*happydns.Service{}
+	for subdomain, svcs := range msgs {
+		for _, msg := range svcs {
+			s, err := serviceUC.ParseService(msg)
+			if err != nil {
+				return nil, fmt.Errorf("under %q, unable to parse service %s: %w", subdomain, msg.Type, err)
+			}
+			services[subdomain] = append(services[subdomain], s)
+		}
+	}
+	return services, nil
 }
 
 func parseTemplate(msg *happydns.ZoneTemplateMessage) (*happydns.ZoneTemplate, error) {
@@ -246,7 +243,7 @@ func (s *Service) CreateZoneTemplateFromZone(user *happydns.User, input happydns
 
 	// The names of the services are relative to the domain: copied as they
 	// are, they name the origin of the templates.
-	services, err := s.copyServices(withoutOrigin(zone.Services), happydns.ZoneTemplateOrigin)
+	services, err := serviceUC.CopyServices(s.validator, serviceUC.WithoutOrigin(zone.Services), happydns.ZoneTemplateOrigin)
 	if err != nil {
 		return nil, err
 	}
