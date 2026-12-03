@@ -23,7 +23,6 @@ package controller
 
 import (
 	"fmt"
-	"log"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -230,10 +229,8 @@ func (tc *ZoneTemplateController) ImportZoneTemplate(c *gin.Context) {
 		return
 	}
 
-	fd, _, err := c.Request.FormFile("zone")
-	if err != nil {
-		log.Printf("Error when retrieving the zone file of a template from %s: %s", c.ClientIP(), err.Error())
-		c.AbortWithStatusJSON(http.StatusBadRequest, happydns.ErrorResponse{Message: "Unable to read your zone file: something is wrong in your request"})
+	fd, ok := zoneFileFromForm(c)
+	if !ok {
 		return
 	}
 	defer fd.Close()

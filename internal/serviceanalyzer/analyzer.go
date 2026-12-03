@@ -23,6 +23,8 @@ package serviceanalyzer
 
 import (
 	"errors"
+	"fmt"
+	"io"
 	"reflect"
 	"strings"
 
@@ -266,6 +268,29 @@ func getMostUsedTTL(zone []happydns.Record) uint32 {
 // OrphanCreator is a function that creates an Orphan service wrapping a DNS record.
 // It is set by the services package during init() to avoid a circular import.
 var OrphanCreator func(record happydns.Record) happydns.ServiceBody
+
+// AnalyzeZoneFile analyzes a zone file the user gave into services, with
+// errors fit to show the user; within names the zone in them, such as "the
+// domain example.com.". An empty file is refused: rather a failed export
+// than a wish for no record.
+func AnalyzeZoneFile(zoneFile io.Reader, origin, within string) (map[happydns.Subdomain][]*happydns.Service, uint32, error) {
+	rrs, err := helpers.ParseZoneFile(zoneFile, origin)
+	var outOfOrigin *helpers.OutOfOriginError
+	if errors.As(err, &outOfOrigin) {
+		return nil, 0, happydns.ValidationError{Msg: fmt.Sprintf("Record %q is not part of %s", outOfOrigin.Record.Header().String(), within)}
+	} else if err != nil {
+		return nil, 0, happydns.ValidationError{Msg: fmt.Sprintf("Unable to read your zone file: %s", err.Error())}
+	}
+	if len(rrs) == 0 {
+		return nil, 0, happydns.ValidationError{Msg: "Your zone file contains no record"}
+	}
+
+	services, defaultTTL, err := AnalyzeZone(origin, rrs)
+	if err != nil {
+		return nil, 0, happydns.ValidationError{Msg: fmt.Sprintf("Unable to perform the analysis of your zone: %s", err.Error())}
+	}
+	return services, defaultTTL, nil
+}
 
 // AnalyzeZone converts the records of a whole zone into services (see
 // AnalyzeRecords), and lets them follow the default TTL it finds, the one

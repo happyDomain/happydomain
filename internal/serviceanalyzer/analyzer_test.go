@@ -22,6 +22,8 @@
 package serviceanalyzer
 
 import (
+	"errors"
+	"strings"
 	"testing"
 
 	"github.com/miekg/dns"
@@ -152,5 +154,30 @@ func TestAnalyzeZoneMakesTheRecordsRelative(t *testing.T) {
 	srv := svcs["www"][0].Service.(*testService).Record.(*dns.SRV)
 	if srv.Hdr.Name != "_imaps._tcp" || srv.Target != "mail" {
 		t.Errorf("SRV stored as %q -> %q; want _imaps._tcp -> mail", srv.Hdr.Name, srv.Target)
+	}
+}
+
+func TestAnalyzeZoneFile(t *testing.T) {
+	withServices(t)
+
+	svcs, defaultTTL, err := AnalyzeZoneFile(strings.NewReader("$TTL 600\nwww IN A 192.0.2.1\n"), "example.com.", "the domain example.com.")
+	if err != nil {
+		t.Fatalf("AnalyzeZoneFile: %v", err)
+	}
+	if len(svcs["www"]) != 1 || defaultTTL != 600 {
+		t.Errorf("AnalyzeZoneFile = %v, %d; want the service of www and a TTL of 600", svcs, defaultTTL)
+	}
+
+	var ve happydns.ValidationError
+	if _, _, err = AnalyzeZoneFile(strings.NewReader("; nothing\n"), "example.com.", "the domain example.com."); !errors.As(err, &ve) || ve.Msg != "Your zone file contains no record" {
+		t.Errorf("AnalyzeZoneFile of an empty file = %v, want a ValidationError", err)
+	}
+
+	if _, _, err = AnalyzeZoneFile(strings.NewReader("www.example.org. IN A 192.0.2.1\n"), "example.com.", "the domain example.com."); !errors.As(err, &ve) || !strings.Contains(ve.Msg, "is not part of the domain example.com.") {
+		t.Errorf("AnalyzeZoneFile of a record out of origin = %v, want a ValidationError naming the domain", err)
+	}
+
+	if _, _, err = AnalyzeZoneFile(strings.NewReader("www IN A not-an-ip\n"), "example.com.", "the domain example.com."); !errors.As(err, &ve) || !strings.HasPrefix(ve.Msg, "Unable to read your zone file: ") {
+		t.Errorf("AnalyzeZoneFile of a broken file = %v, want a ValidationError", err)
 	}
 }
