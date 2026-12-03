@@ -23,6 +23,7 @@ package controller
 
 import (
 	"errors"
+	"fmt"
 	"io"
 	"log"
 	"net/http"
@@ -33,18 +34,27 @@ import (
 	"git.happydns.org/happyDomain/model"
 )
 
+// maxZoneFileSize bounds the requests sending a zone file: tens of thousands
+// of records.
+const maxZoneFileSize = 2 << 20
+
 // zoneFileFromForm opens the zone file sent in the field "zone" of the form,
-// or else the zone text sent in its field "text". name is the one of the
-// file, empty for text. On failure, it answers the request itself and
-// returns false.
+// or else the zone text sent in its field "text", refusing requests over
+// maxZoneFileSize. name is the one of the file, empty for text. On failure,
+// it answers the request itself and returns false.
 func zoneFileFromForm(c *gin.Context) (zone io.ReadCloser, name string, ok bool) {
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, maxZoneFileSize)
+
 	fd, header, err := c.Request.FormFile("zone")
 	if errors.Is(err, http.ErrMissingFile) && c.Request.MultipartForm != nil {
 		if text, ok := c.Request.MultipartForm.Value["text"]; ok && len(text) > 0 {
 			return io.NopCloser(strings.NewReader(text[0])), "", true
 		}
 	}
-	if err != nil {
+	if tooLarge := new(http.MaxBytesError); errors.As(err, &tooLarge) {
+		c.AbortWithStatusJSON(http.StatusRequestEntityTooLarge, happydns.ErrorResponse{Message: fmt.Sprintf("Your zone file is too large: it cannot exceed %d MiB.", maxZoneFileSize>>20)})
+		return nil, "", false
+	} else if err != nil {
 		log.Printf("Error when retrieving the zone file sent to %s from %s: %s", c.FullPath(), c.ClientIP(), err.Error())
 		c.AbortWithStatusJSON(http.StatusBadRequest, happydns.ErrorResponse{Message: "Unable to read your zone file: something is wrong in your request"})
 		return nil, "", false
