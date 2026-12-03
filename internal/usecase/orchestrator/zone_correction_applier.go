@@ -211,20 +211,18 @@ func (uc *ZoneCorrectionApplierUsecase) Apply(
 		}
 	}
 
-	// Carry over metadata from WIP zone.
-	if zone.Services != nil {
-		zoneUC.ReassociateMetadata(zone.Services, services, domain.DomainName, defaultTTL)
-	}
-
-	// Also carry over metadata from the previous published zone if available.
+	// Carry over metadata from the WIP zone, and from the previous published
+	// zone, if available, to the services the WIP zone missed.
+	var prevServices map[happydns.Subdomain][]*happydns.Service
 	if len(domain.ZoneHistory) > 1 {
 		prevZone, prevErr := uc.zoneGetter.Get(domain.ZoneHistory[1])
 		if prevErr != nil {
 			log.Printf("ReassociateMetadata: unable to load previous zone %s: %s (metadata will not be transferred)", domain.ZoneHistory[1].String(), prevErr)
 		} else {
-			zoneUC.ReassociateMetadata(prevZone.Services, services, domain.DomainName, defaultTTL)
+			prevServices = prevZone.Services
 		}
 	}
+	zoneUC.ReassociatePublished(zone.Services, prevServices, services, domain.DomainName, defaultTTL)
 
 	now := uc.clock()
 

@@ -270,11 +270,62 @@ func kinshipOf(a, b []string) (k kinship) {
 
 // ReassociateMetadata transfers metadata from old services to new services
 // after a zone re-analysis, from each old service to the new one continuing
-// it (see MatchServices).
-func ReassociateMetadata(oldServices, newServices map[happydns.Subdomain][]*happydns.Service, origin string, defaultTTL uint32) {
-	for newSvc, match := range MatchServices(oldServices, newServices, origin) {
+// it (see MatchServices). It returns the new services continuing no old one.
+func ReassociateMetadata(oldServices, newServices map[happydns.Subdomain][]*happydns.Service, origin string, defaultTTL uint32) (unmatched map[happydns.Subdomain][]*happydns.Service) {
+	matches := MatchServices(oldServices, newServices, origin)
+	unmatched = map[happydns.Subdomain][]*happydns.Service{}
+	for dn, newSvcs := range newServices {
+		for _, newSvc := range newSvcs {
+			if old := matches[newSvc].Old; old != nil {
+				transferMetadata(old, newSvc, origin, defaultTTL)
+			} else {
+				unmatched[dn] = append(unmatched[dn], newSvc)
+			}
+		}
+	}
+	return unmatched
+}
+
+// ReassociatePublished transfers metadata to published from wip. The
+// services wip misses (unapplied corrections, ties) are matched against
+// previous instead, but take the metadata of the wip service of the same id,
+// so that a deleted service does not come back, a wip edit wins and no id is
+// given twice.
+func ReassociatePublished(wip, previous, published map[happydns.Subdomain][]*happydns.Service, origin string, defaultTTL uint32) {
+	unmatched := ReassociateMetadata(wip, published, origin, defaultTTL)
+	if len(unmatched) == 0 || len(previous) == 0 {
+		return
+	}
+
+	// The WIP services no published service continues yet, by id.
+	left := map[string]*happydns.Service{}
+	for _, svcs := range wip {
+		for _, s := range svcs {
+			if s.Id != nil {
+				left[s.Id.String()] = s
+			}
+		}
+	}
+	for _, svcs := range published {
+		for _, s := range svcs {
+			if s.Id != nil {
+				delete(left, s.Id.String())
+			}
+		}
+	}
+
+	candidates := map[happydns.Subdomain][]*happydns.Service{}
+	for dn, svcs := range previous {
+		for _, s := range svcs {
+			if s.Id != nil && left[s.Id.String()] != nil {
+				candidates[dn] = append(candidates[dn], s)
+			}
+		}
+	}
+
+	for newSvc, match := range MatchServices(candidates, unmatched, origin) {
 		if match.Old != nil {
-			transferMetadata(match.Old, newSvc, origin, defaultTTL)
+			transferMetadata(left[match.Old.Id.String()], newSvc, origin, defaultTTL)
 		}
 	}
 }
