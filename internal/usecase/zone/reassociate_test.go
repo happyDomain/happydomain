@@ -339,6 +339,35 @@ func TestReassociateMetadata_AmbiguousGivesNothing(t *testing.T) {
 	}
 }
 
+// Re-analyzed, the keys of the addresses of a domain, all on that domain,
+// each keep their username, which no record gives.
+func TestReassociateMetadata_KeepsTheUsernameOfEachKey(t *testing.T) {
+	key := func(username, publicKey string) *happydns.Service {
+		return &happydns.Service{
+			ServiceMeta: happydns.ServiceMeta{Type: "abstract.OpenPGP"},
+			Service: &abstract.OpenPGP{
+				Username: username,
+				Record: &dns.OPENPGPKEY{
+					Hdr:       dns.RR_Header{Name: helpers.EmailIdentifier(map[string]string{"AQID": "alice", "BAUG": "bob"}[publicKey]) + "._openpgpkey", Rrtype: dns.TypeOPENPGPKEY, Class: dns.ClassINET, Ttl: 300},
+					PublicKey: publicKey,
+				},
+			},
+		}
+	}
+	old := []*happydns.Service{key("alice", "AQID"), key("bob", "BAUG")}
+	analyzed := []*happydns.Service{key("", "BAUG"), key("", "AQID")}
+
+	ReassociateMetadata(map[happydns.Subdomain][]*happydns.Service{"": old}, map[happydns.Subdomain][]*happydns.Service{"": analyzed}, "example.com.", 300)
+
+	for _, s := range analyzed {
+		got := s.Service.(*abstract.OpenPGP)
+		want := map[string]string{"AQID": "alice", "BAUG": "bob"}[got.Record.PublicKey]
+		if got.Username != want {
+			t.Errorf("key %s re-analyzed: username %q, want %q", got.Record.PublicKey, got.Username, want)
+		}
+	}
+}
+
 // A legacy body whose record is nil gives no hash, and
 // its metadata still goes to the single service of its type.
 func TestServiceRDataHash_LegacyBodyGivesNoHash(t *testing.T) {

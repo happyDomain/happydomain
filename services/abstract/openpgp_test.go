@@ -55,7 +55,8 @@ func TestGetRecordsPrefixMismatch(t *testing.T) {
 	if _, err := pgp.GetRecords(hugh+"._openpgpkey.example.com.", 0, "example.com"); err != nil {
 		t.Errorf("OpenPGP.GetRecords with a matching prefix: %s", err)
 	}
-	if _, err := pgp.GetRecords("nope._openpgpkey.example.com.", 0, "example.com"); err == nil {
+	pgp.Username = "someone-else"
+	if _, err := pgp.GetRecords(hugh+"._openpgpkey.example.com.", 0, "example.com"); err == nil {
 		t.Error("OpenPGP.GetRecords with a mismatched prefix: expected an error, got none")
 	}
 
@@ -70,6 +71,26 @@ func TestGetRecordsPrefixMismatch(t *testing.T) {
 	smime.Username = "someone-else"
 	if _, err := smime.GetRecords(hugh+"._smimecert.example.com.", 0, "example.com"); err == nil {
 		t.Error("SMimeCert.GetRecords with a mismatched prefix: expected an error, got none")
+	}
+}
+
+// A key sits on the domain of its address, as the analyzer and the editor
+// put it: the hash of the username prefixes the name of its record, not the
+// one of its service.
+func TestGetRecordsOnTheDomainOfTheAddress(t *testing.T) {
+	// RFC 7929 sec. 4 example: hugh@example.com
+	const hugh = "c93f1e400f26708f98cb19d936620da35eec8f72e57f9eec01c1afd6"
+
+	pgp := &abstract.OpenPGP{
+		Username: "hugh",
+		Record:   &dns.OPENPGPKEY{Hdr: dns.RR_Header{Name: hugh + "._openpgpkey"}, PublicKey: "AQID"},
+	}
+	if _, err := pgp.GetRecords("", 0, "example.com."); err != nil {
+		t.Errorf("OpenPGP.GetRecords at the apex: %s", err)
+	}
+	pgp.Username = "someone-else"
+	if _, err := pgp.GetRecords("", 0, "example.com."); err == nil {
+		t.Error("OpenPGP.GetRecords of a record named for another: expected an error, got none")
 	}
 }
 
@@ -120,6 +141,23 @@ func TestEnrichFromPreviousKeepsTheUsernameOfItsAddress(t *testing.T) {
 	}
 }
 
+// DNS names are case-insensitive: a record named with the hash in uppercase
+// hex is the one of its username.
+func TestGetRecordsUppercaseHash(t *testing.T) {
+	// RFC 7929 sec. 4 example: hugh@example.com, in uppercase
+	const hugh = "C93F1E400F26708F98CB19D936620DA35EEC8F72E57F9EEC01C1AFD6"
+
+	pgp := &abstract.OpenPGP{Username: "hugh", Record: &dns.OPENPGPKEY{Hdr: dns.RR_Header{Name: hugh + "._openpgpkey"}}}
+	if _, err := pgp.GetRecords("", 0, "example.com."); err != nil {
+		t.Errorf("OpenPGP.GetRecords of a record named in uppercase: %s", err)
+	}
+
+	smime := &abstract.SMimeCert{Username: "hugh", Record: &dns.SMIMEA{Hdr: dns.RR_Header{Name: hugh + "._smimecert"}}}
+	if _, err := smime.GetRecords("", 0, "example.com."); err != nil {
+		t.Errorf("SMimeCert.GetRecords of a record named in uppercase: %s", err)
+	}
+}
+
 // Re-analyzed, a record named with the hash in uppercase hex keeps the
 // username of its address.
 func TestEnrichFromPreviousUppercaseHash(t *testing.T) {
@@ -136,5 +174,27 @@ func TestEnrichFromPreviousUppercaseHash(t *testing.T) {
 	smime.EnrichFromPrevious(&abstract.SMimeCert{Username: "hugh"})
 	if smime.Username != "hugh" {
 		t.Errorf("S/MIME certificate named in uppercase, enriched: username %q, want %q", smime.Username, "hugh")
+	}
+}
+
+// The hash of a username names a record only as a whole label: a longer
+// first label is the name of another address.
+func TestUsernameNamesAWholeLabel(t *testing.T) {
+	longer := helpers.EmailIdentifier("hugh") + "ff"
+
+	pgp := &abstract.OpenPGP{Username: "hugh", Record: &dns.OPENPGPKEY{Hdr: dns.RR_Header{Name: longer + "._openpgpkey"}}}
+	if _, err := pgp.GetRecords("", 0, "example.com."); err == nil {
+		t.Error("OpenPGP.GetRecords of a record whose first label only starts with the hash: expected an error, got none")
+	}
+
+	pgp = &abstract.OpenPGP{Record: &dns.OPENPGPKEY{Hdr: dns.RR_Header{Name: longer + "._openpgpkey"}}}
+	pgp.EnrichFromPrevious(&abstract.OpenPGP{Username: "hugh"})
+	if pgp.Username != "" {
+		t.Errorf("OpenPGP key whose first label only starts with the hash, enriched: username %q, want none", pgp.Username)
+	}
+
+	smime := &abstract.SMimeCert{Username: "hugh", Record: &dns.SMIMEA{Hdr: dns.RR_Header{Name: longer + "._smimecert"}}}
+	if _, err := smime.GetRecords("", 0, "example.com."); err == nil {
+		t.Error("SMimeCert.GetRecords of a record whose first label only starts with the hash: expected an error, got none")
 	}
 }

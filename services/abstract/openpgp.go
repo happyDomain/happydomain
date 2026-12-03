@@ -56,22 +56,23 @@ func (s *OpenPGP) GetRecords(domain string, ttl uint32, origin string) ([]happyd
 		return nil, fmt.Errorf("no OPENPGPKEY record defined")
 	}
 
-	if s.Username != "" {
-		identifier := helpers.EmailIdentifier(s.Username)
-		if !strings.HasPrefix(domain, identifier) {
-			return nil, fmt.Errorf("Invalid prefix")
-		}
+	// The key sits on the domain of the address; the hash of its username
+	// prefixes the name of its record.
+	if s.Username != "" && !usernameNames(s.Username, s.Record.Hdr.Name) {
+		return nil, fmt.Errorf("Invalid prefix")
 	}
 
 	return []happydns.Record{s.Record}, nil
 }
 
-// usernameNames tells whether the hash of username prefixes name: a username
-// given to a record named for another would make it refused.
+// usernameNames tells whether the hash of username is the first label of
+// name: a username given to a record named for another would make it
+// refused.
 func usernameNames(username, name string) bool {
 	identifier := helpers.EmailIdentifier(username)
+	label, _, _ := strings.Cut(name, ".")
 	// DNS names are case-insensitive, the hex of the hash as well.
-	return username != "" && len(name) >= len(identifier) && strings.EqualFold(name[:len(identifier)], identifier)
+	return username != "" && strings.EqualFold(label, identifier)
 }
 
 type SMimeCert struct {
@@ -98,11 +99,8 @@ func (s *SMimeCert) GetRecords(domain string, ttl uint32, origin string) ([]happ
 		return nil, fmt.Errorf("no SMIMEA record defined")
 	}
 
-	if s.Username != "" {
-		identifier := helpers.EmailIdentifier(s.Username)
-		if !strings.HasPrefix(s.Record.Hdr.Name, identifier) {
-			return nil, fmt.Errorf("Invalid prefix")
-		}
+	if s.Username != "" && !usernameNames(s.Username, s.Record.Hdr.Name) {
+		return nil, fmt.Errorf("Invalid prefix")
 	}
 
 	return []happydns.Record{s.Record}, nil
