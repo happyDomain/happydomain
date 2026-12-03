@@ -97,7 +97,7 @@
             id: "username",
             label: "Username",
             description:
-                "Email username (e.g., 'user' for user@domain.com). The SHA-224 hash will be computed automatically.",
+                "Email username (e.g., 'user' for user@domain.com). Its SHA-256 hash, truncated to 28 bytes, will be computed automatically.",
             type: "string",
             placeholder: "user",
         }}
@@ -111,8 +111,8 @@
             id: "name-hash",
             label: "Name Hash",
             description: value["username"]
-                ? "SHA-224 hash computed from username (used as subdomain prefix)"
-                : "SHA-224 hash of the username (28 bytes in hex). Edit directly or provide username above.",
+                ? "SHA-256 hash of the username, truncated to 28 bytes (used as subdomain prefix)"
+                : "SHA-256 hash of the username, truncated to 28 bytes (in hex). Edit directly or provide username above.",
             type: "string",
             placeholder: "c93f1e400f26708f98cb19d936620da35eec8f72e57f9eec01c1afd6",
         }}
