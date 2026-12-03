@@ -131,8 +131,7 @@
             "monitoring": "Überwachung",
             "summary": "Zusammenfassung",
             "provider": "Zone gehostet auf",
-            "title": "Zone anzeigen",
-            "subtitle": "Ihre Zone im Standard-BIND-Format"
+            "title": "Zone anzeigen"
         },
         "see-records": "Entsprechende Einträge anzeigen",
         "alias-creation": "Einen Alias hinzufügen, der auf {{domain}} zeigt:",

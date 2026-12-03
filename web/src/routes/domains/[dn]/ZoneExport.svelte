@@ -71,11 +71,7 @@
 </script>
 
 <div class="flex-fill pb-1 pt-2 d-flex flex-column" style="min-width: 0;">
-    <PageTitle
-        title={$t("domains.view.title")}
-        domain={domain.domain}
-        subtitle={$t("domains.view.subtitle")}
-    >
+    <PageTitle title={$t("domains.view.title")} domain={domain.domain} class="border-0 pb-0 mb-2">
         <div class="flex-fill d-flex justify-content-end align-items-end gap-2 mb-2">
             <Button
                 color="secondary"
@@ -110,6 +106,6 @@
         </div>
     {:else}
         <!-- eslint-disable-next-line svelte/no-at-html-tags -- highlight.js escapes what it highlights and adds only its own markup -->
-        <pre class="flex-fill mb-0"><code>{@html highlight(zoneContent)}</code></pre>
+        <pre class="flex-fill mb-2"><code>{@html highlight(zoneContent)}</code></pre>
     {/if}
 </div>

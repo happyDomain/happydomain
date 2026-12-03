@@ -146,8 +146,7 @@
             "monitoring": "Monitorado",
             "summary": "Resumo",
             "provider": "Zono gastigita ĉe",
-            "title": "Vidi zonon",
-            "subtitle": "Via zono en norma BIND-formato"
+            "title": "Vidi zonon"
         },
         "see-records": "Vidi respondajn rikordojn",
         "alias-creation": "Aldoni alias montrantan al {{domain}}:",

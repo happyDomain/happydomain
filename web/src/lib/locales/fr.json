@@ -232,7 +232,6 @@
             "monitoring": "Supervision",
             "summary": "Résumé",
             "title": "Voir la zone",
-            "subtitle": "Votre zone au format BIND standard",
             "provider": "Zone hébergée par"
         },
         "see-records": "Voir les enregistrements correspondants",

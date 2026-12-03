@@ -143,8 +143,7 @@
             "monitoring": "监控",
             "summary": "Gisun i ešengge",
             "provider": "区域 提供商",
-            "title": "区域 be tuwame",
-            "subtitle": "Sini 区域 BIND 格式 de"
+            "title": "区域 be tuwame"
         },
         "see-records": "记录 be tuwame",
         "alias-creation": "{{domain}} de 别名 be nongtime:",

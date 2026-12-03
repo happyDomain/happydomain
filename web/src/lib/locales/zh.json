@@ -145,8 +145,7 @@
             "monitoring": "监控",
             "summary": "概览",
             "provider": "托管方",
-            "title": "查看区域",
-            "subtitle": "标准 BIND 格式的区域文件"
+            "title": "查看区域"
         },
         "see-records": "查看对应记录",
         "alias-creation": "添加指向 {{domain}} 的别名：",

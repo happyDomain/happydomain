@@ -131,8 +131,7 @@
             "monitoring": "Monitoreo",
             "summary": "Resumen",
             "provider": "Zona alojada en",
-            "title": "Ver zona",
-            "subtitle": "Su zona en formato BIND estándar"
+            "title": "Ver zona"
         },
         "see-records": "Ver registros correspondientes",
         "alias-creation": "Añadir un alias que apunte a {{domain}}:",

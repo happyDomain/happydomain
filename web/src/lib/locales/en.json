@@ -213,8 +213,7 @@
             "cancel-title": "Keep my domain in HappyDomain",
             "description": "Review the modifications that will be applied to {{domain}}",
             "provider": "Zone hosted on",
-            "title": "View zone",
-            "subtitle": "Your zone in standard BIND format"
+            "title": "View zone"
         },
         "alias-creation": "Add an alias pointing to {{domain}}:",
         "alias-creation-sample": "This will create the alias:",

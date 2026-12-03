@@ -143,8 +143,7 @@
             "monitoring": "监控",
             "summary": "མདོར་བསྡུས།",
             "provider": "区域 提供商",
-            "title": "区域 ལྟ་བ།",
-            "subtitle": "ཁྱེད་ཀྱི་ 区域 BIND རྣམ་གཞག་ཏུ།"
+            "title": "区域 ལྟ་བ།"
         },
         "see-records": "记录 མཐུན་པ་ལྟ་བ།",
         "alias-creation": "{{domain}} ལ་指针 གི་ 别名 ཁ་སྣོན།",
