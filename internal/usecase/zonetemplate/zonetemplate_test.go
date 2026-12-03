@@ -126,6 +126,12 @@ www   IN CNAME example.com.
 mail  IN A   192.0.2.1
 `
 
+// originRecords are the SOA and the NS of sourceZone, relative to it.
+var originRecords = []string{
+	"@ 3600 IN SOA ns1.provider.net. hostmaster.example.com. 1 7200 3600 1209600 3600",
+	"@ 3600 IN NS ns1.provider.net.",
+}
+
 // newZone analyzes a zone file into a zone stored under origin.
 func (f *fixture) newZone(t *testing.T, origin, text string) (*happydns.Domain, *happydns.Zone) {
 	t.Helper()
@@ -188,6 +194,29 @@ func TestImportLeavesTheOriginOut(t *testing.T) {
 	}
 	if len(tpl.Services["www"]) != 1 || len(tpl.Services["mail"]) != 1 {
 		t.Errorf("imported template services = %v, want www and mail", tpl.Services)
+	}
+}
+
+// A file giving a template nothing is refused, an empty template being
+// created without file: one with no record, or only the origin, which a
+// template leaves out.
+func TestImportRefusesAFileGivingNothing(t *testing.T) {
+	for name, file := range map[string]string{
+		"empty":        "",
+		"comments":     "; nothing here\n",
+		"origin alone": strings.Join(originRecords, "\n") + "\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := newFixture(t, 0)
+			_, err := f.uc.ImportZoneTemplate(alice, happydns.ZoneTemplateInput{Name: "nothing"}, "example.com.", strings.NewReader(file))
+			var verr happydns.ValidationError
+			if !errors.As(err, &verr) {
+				t.Errorf("ImportZoneTemplate = %v, want a validation error", err)
+			}
+			if list, _ := f.uc.ListZoneTemplates(alice); len(list) != 0 {
+				t.Errorf("%d templates after the refusal, want none", len(list))
+			}
+		})
 	}
 }
 

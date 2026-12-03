@@ -22,7 +22,6 @@
 package zonetemplate
 
 import (
-	"errors"
 	"fmt"
 	"io"
 	"strings"
@@ -47,24 +46,23 @@ func (s *Service) ImportZoneTemplate(user *happydns.User, input happydns.ZoneTem
 		origin = strings.ToLower(normalized)
 	}
 
-	rrs, err := helpers.ParseZoneFile(zoneFile, origin)
-	var outOfOrigin *helpers.OutOfOriginError
-	if errors.As(err, &outOfOrigin) {
-		// Kept, it would name a subdomain of the domains the template is
-		// applied to.
-		return nil, happydns.ValidationError{Msg: fmt.Sprintf("Record %q is not part of the template, written for %s", outOfOrigin.Record.Header().String(), origin)}
-	} else if err != nil {
-		return nil, happydns.ValidationError{Msg: fmt.Sprintf("Unable to read your zone file: %s", err.Error())}
+	// A record out of origin is refused: kept, it would name a subdomain of
+	// the domains the template is applied to.
+	services, defaultTTL, err := svc.AnalyzeZoneFile(zoneFile, origin, fmt.Sprintf("the template, written for %s", origin))
+	if err != nil {
+		return nil, err
 	}
 
-	services, defaultTTL, err := svc.AnalyzeZone(origin, rrs)
-	if err != nil {
-		return nil, happydns.ValidationError{Msg: fmt.Sprintf("Unable to perform the analysis of your zone: %s", err.Error())}
+	// An empty template is created without file: a file giving it nothing
+	// is a mistake.
+	services = withoutOrigin(services)
+	if len(services) == 0 {
+		return nil, happydns.ValidationError{Msg: "Your zone file contains only the SOA and NS records of its origin, which a template does not keep."}
 	}
 
 	// The names of the services are relative to origin: copied as they
 	// are, they name the origin of the templates.
-	services, err = s.copyServices(withoutOrigin(services), happydns.ZoneTemplateOrigin)
+	services, err = s.copyServices(services, happydns.ZoneTemplateOrigin)
 	if err != nil {
 		return nil, err
 	}
