@@ -1248,3 +1248,48 @@ func TestConvertibleRecordNameFields(t *testing.T) {
 		}
 	}
 }
+
+func TestEmptyRDataNames(t *testing.T) {
+	hdr := func(rrtype uint16) dns.RR_Header {
+		return dns.RR_Header{Name: "www", Rrtype: rrtype, Class: dns.ClassINET, Ttl: 3600}
+	}
+
+	tests := []struct {
+		name  string
+		input happydns.Record
+		want  []string
+	}{
+		{"CNAME with a target", &dns.CNAME{Hdr: hdr(dns.TypeCNAME), Target: "web"}, nil},
+		{"CNAME pointing at the apex", &dns.CNAME{Hdr: hdr(dns.TypeCNAME), Target: "@"}, nil},
+		{"CNAME without target", &dns.CNAME{Hdr: hdr(dns.TypeCNAME)}, []string{"Target"}},
+		{"MX without host", &dns.MX{Hdr: hdr(dns.TypeMX), Preference: 10}, []string{"Mx"}},
+		{"SRV with no service", &dns.SRV{Hdr: hdr(dns.TypeSRV), Target: "."}, nil},
+		{"SOA missing both names", &dns.SOA{Hdr: hdr(dns.TypeSOA)}, []string{"Ns", "Mbox"}},
+		{"record without names", &dns.A{Hdr: hdr(dns.TypeA), A: []byte{192, 0, 2, 1}}, nil},
+		{"HIP with an empty rendezvous server", &dns.HIP{Hdr: hdr(dns.TypeHIP), RendezvousServers: []string{"rvs", ""}}, []string{"RendezvousServers"}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := EmptyRDataNames(tt.input); !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("got %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestEmptyRDataNames_PseudoType(t *testing.T) {
+	rr := NewRecord("www", "ALIAS", 3600, "example.com.")
+	if rr == nil {
+		t.Fatal("ALIAS should be a known pseudo-type")
+	}
+
+	if got := EmptyRDataNames(rr); !reflect.DeepEqual(got, []string{"Target"}) {
+		t.Errorf("an ALIAS without target: got %v, want [Target]", got)
+	}
+
+	rr.(*dns.PrivateRR).Data.(happydns.TargetRdata).SetTarget("web")
+	if got := EmptyRDataNames(rr); got != nil {
+		t.Errorf("an ALIAS with a target: got %v, want none", got)
+	}
+}

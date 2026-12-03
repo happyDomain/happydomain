@@ -24,6 +24,7 @@ package helpers
 import (
 	"log"
 	"reflect"
+	"slices"
 	"strings"
 
 	"github.com/miekg/dns"
@@ -252,6 +253,43 @@ func rdataNames(rr happydns.Record, f func(string) string) {
 			}
 		}
 	}
+}
+
+// EmptyRDataNames lists the rdata fields of rr meant to hold a domain name
+// but left empty. The apex is written "@" and the root ".", so an empty name
+// is never a valid one, only a field the user did not fill.
+func EmptyRDataNames(rr happydns.Record) (fields []string) {
+	if prr, ok := rr.(*dns.PrivateRR); ok {
+		if rdata, ok := prr.Data.(happydns.TargetRdata); ok && rdata.TargetIsHostname() && rdata.GetTarget() == "" {
+			return []string{"Target"}
+		}
+		return nil
+	}
+
+	v, ok := rdataFields(rr)
+	if !ok {
+		return nil
+	}
+
+	for i := 0; i < v.NumField(); i++ {
+		f := v.Type().Field(i)
+		if !isDomainNameField(f) {
+			continue
+		}
+
+		switch field := v.Field(i); field.Kind() {
+		case reflect.String:
+			if field.String() == "" {
+				fields = append(fields, f.Name)
+			}
+		case reflect.Slice:
+			if field.Type().Elem().Kind() == reflect.String && slices.Contains(field.Interface().([]string), "") {
+				fields = append(fields, f.Name)
+			}
+		}
+	}
+
+	return
 }
 
 // RDataNameFields lists the rdata fields of rr holding a single domain name,

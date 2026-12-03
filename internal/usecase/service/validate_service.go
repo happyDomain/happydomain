@@ -25,7 +25,11 @@ import (
 	"crypto/sha1"
 	"fmt"
 	"io"
+	"strings"
 
+	"github.com/miekg/dns"
+
+	"git.happydns.org/happyDomain/internal/helpers"
 	"git.happydns.org/happyDomain/model"
 )
 
@@ -50,6 +54,12 @@ func (uc *ValidateServiceUsecase) Validate(svc happydns.ServiceBody, subdomain h
 
 	if len(rrs) == 0 {
 		return nil, fmt.Errorf("no record can be generated from your service.")
+	}
+
+	for _, rr := range rrs {
+		if fields := helpers.EmptyRDataNames(rr); len(fields) > 0 {
+			return nil, happydns.ValidationError{Msg: fmt.Sprintf("the %s record has no %s.", dns.TypeToString[rr.Header().Rrtype], strings.Join(fields, ", "))}
+		}
 	}
 
 	hash := sha1.New()
