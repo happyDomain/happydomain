@@ -132,6 +132,11 @@ var originRecords = []string{
 	"@ 3600 IN NS ns1.provider.net.",
 }
 
+// templateZone is sourceZone without its origin, as most templates are.
+var templateZone = strings.Join(slices.DeleteFunc(strings.SplitAfter(sourceZone, "\n"), func(line string) bool {
+	return strings.Contains(line, " SOA ") || strings.Contains(line, " NS ")
+}), "")
+
 // newZone analyzes a zone file into a zone stored under origin.
 func (f *fixture) newZone(t *testing.T, origin, text string) (*happydns.Domain, *happydns.Zone) {
 	t.Helper()
@@ -171,26 +176,25 @@ func recordsOf(t *testing.T, origin string, zone *happydns.Zone) []string {
 
 func (f *fixture) template(t *testing.T, user *happydns.User, name string) *happydns.ZoneTemplate {
 	t.Helper()
-	tpl, err := f.uc.ImportZoneTemplate(user, happydns.ZoneTemplateInput{Name: name}, "", strings.NewReader(sourceZone))
+	tpl, err := f.uc.ImportZoneTemplate(user, happydns.ZoneTemplateInput{Name: name}, "", strings.NewReader(templateZone))
 	if err != nil {
 		t.Fatal(err)
 	}
 	return tpl
 }
 
-func TestImportLeavesTheOriginOut(t *testing.T) {
+func TestImportLeavesOutTheOrigin(t *testing.T) {
 	f := newFixture(t, 0)
-	tpl := f.template(t, alice, "Mail")
+	tpl, err := f.uc.ImportZoneTemplate(alice, happydns.ZoneTemplateInput{Name: "Mail"}, "", strings.NewReader(sourceZone))
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	if !tpl.UserId.Equals(alice.Id) || tpl.DefaultTTL != 3600 {
 		t.Errorf("imported template = %+v, want alice as owner", tpl.ZoneTemplateMeta)
 	}
-	for subdomain, svcs := range tpl.Services {
-		for _, s := range svcs {
-			if strings.HasPrefix(s.Type, "abstract.") && strings.HasSuffix(s.Type, "Origin") {
-				t.Errorf("imported template holds the origin %s under %q", s.Type, subdomain)
-			}
-		}
+	if len(tpl.Services[""]) != 2 {
+		t.Errorf("imported template apex = %v, want the MX and the SPF without the origin", tpl.Services[""])
 	}
 	if len(tpl.Services["www"]) != 1 || len(tpl.Services["mail"]) != 1 {
 		t.Errorf("imported template services = %v, want www and mail", tpl.Services)
@@ -526,27 +530,10 @@ func TestEditRefusesInvalidServices(t *testing.T) {
 func TestEditRefusals(t *testing.T) {
 	f := newFixture(t, 0)
 	tpl := f.template(t, alice, "mail")
-	_, zone := f.newZone(t, "example.com.", sourceZone)
-
-	var origin *happydns.Service
-	for _, s := range zone.Services[""] {
-		if s.Type == "abstract.Origin" {
-			origin = s
-		}
-	}
-	if origin == nil {
-		t.Fatalf("the zone has no origin: %v", zone.Services[""])
-	}
 
 	var verr happydns.ValidationError
-	if _, err := f.uc.AddZoneTemplateService(alice, tpl.Id, "@", origin); !errors.As(err, &verr) {
-		t.Errorf("AddZoneTemplateService of the origin = %v, want a validation error", err)
-	}
 	if _, err := f.uc.AddZoneTemplateService(alice, tpl.Id, "www", nil); !errors.As(err, &verr) {
 		t.Errorf("AddZoneTemplateService without service = %v, want a validation error", err)
-	}
-	if _, err := f.uc.UpdateZoneTemplateService(alice, tpl.Id, "", tpl.Services[""][0].Id, origin); !errors.As(err, &verr) {
-		t.Errorf("UpdateZoneTemplateService to the origin = %v, want a validation error", err)
 	}
 
 	unknown := happydns.Identifier{0x42}
@@ -631,8 +618,52 @@ func TestEditRecords(t *testing.T) {
 	if _, err := f.uc.AddZoneTemplateRecords(alice, tpl.Id, []string{"blog.elsewhere.org. 3600 IN A 192.0.2.7"}); err == nil {
 		t.Error("AddZoneTemplateRecords out of the origin succeeded")
 	}
-	if _, err := f.uc.AddZoneTemplateRecords(alice, tpl.Id, []string{"@ 3600 IN NS ns.example.net."}); err == nil {
-		t.Error("AddZoneTemplateRecords of a NS at the apex succeeded, a template cannot hold the origin")
+}
+
+// A template made without origin can be given one, and stays editable.
+func TestTemplateWithAnOrigin(t *testing.T) {
+	f := newFixture(t, 0)
+	tpl := f.template(t, alice, "hosted")
+
+	tpl, err := f.uc.AddZoneTemplateRecords(alice, tpl.Id, originRecords)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.ContainsFunc(tpl.Services[""], func(s *happydns.Service) bool { return s.Type == "abstract.Origin" }) {
+		t.Fatalf("template apex = %v, want an origin", tpl.Services[""])
+	}
+
+	if _, err := f.uc.UpdateZoneTemplate(alice, tpl.Id, happydns.ZoneTemplateInput{Name: "renamed"}); err != nil {
+		t.Errorf("UpdateZoneTemplate of a template with an origin = %v", err)
+	}
+	if _, err := f.uc.AddZoneTemplateRecords(alice, tpl.Id, []string{"blog 3600 IN A 192.0.2.7"}); err != nil {
+		t.Errorf("AddZoneTemplateRecords to a template with an origin = %v", err)
+	}
+}
+
+// The origin of a template is not mandatory, as that of a zone is: it can be
+// deleted.
+func TestDeleteTheOriginOfATemplate(t *testing.T) {
+	f := newFixture(t, 0)
+	tpl := f.template(t, alice, "hosted")
+	tpl, err := f.uc.AddZoneTemplateRecords(alice, tpl.Id, originRecords)
+	if err != nil {
+		t.Fatal(err)
+	}
+	i := slices.IndexFunc(tpl.Services[""], func(s *happydns.Service) bool { return s.Type == "abstract.Origin" })
+	if i < 0 {
+		t.Fatalf("template apex = %v, want an origin", tpl.Services[""])
+	}
+
+	tpl, err = f.uc.DeleteZoneTemplateService(alice, tpl.Id, "@", tpl.Services[""][i].Id)
+	if err != nil {
+		t.Fatalf("DeleteZoneTemplateService of the origin = %v", err)
+	}
+	if slices.ContainsFunc(tpl.Services[""], func(s *happydns.Service) bool { return s.Type == "abstract.Origin" }) {
+		t.Errorf("template apex after deleting the origin = %v, want no origin", tpl.Services[""])
+	}
+	if _, err := f.uc.DeleteZoneTemplateService(alice, tpl.Id, "@", happydns.Identifier{0xff}); !errors.As(err, new(happydns.NotFoundError)) {
+		t.Errorf("DeleteZoneTemplateService of an unknown service = %v, want a NotFoundError", err)
 	}
 }
 
@@ -916,6 +947,95 @@ $TTL 3600
 				t.Errorf("services of blog after merge = %v, want %v", got, tc.want)
 			}
 		})
+	}
+}
+
+// An origin among the applied services replaces the one of the zone.
+func TestApplyTheOriginOfTheTemplate(t *testing.T) {
+	for _, mode := range []happydns.ZoneTemplateApplyMode{happydns.ZoneTemplateMerge, happydns.ZoneTemplateOverwrite} {
+		t.Run(string(mode), func(t *testing.T) {
+			f := newFixture(t, 0)
+			tpl, err := f.uc.AddZoneTemplateRecords(alice, f.template(t, alice, "full").Id, originRecords)
+			if err != nil {
+				t.Fatal(err)
+			}
+			domain, zone := f.newZone(t, "target.org.", targetZone)
+
+			zone, err = f.uc.ApplyZoneTemplate(alice, domain, zone, happydns.ApplyZoneTemplateForm{TemplateId: tpl.Id, Mode: mode})
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			got := recordsOf(t, "target.org.", zone)
+			for _, rr := range []string{
+				"target.org. NS ns1.provider.net.",
+				"target.org. SOA ns1.provider.net. hostmaster.target.org. 1 7200 3600 1209600 3600",
+			} {
+				if !slices.Contains(got, rr) {
+					t.Errorf("records lack %q:\n%s", rr, strings.Join(got, "\n"))
+				}
+			}
+			for _, rr := range got {
+				if strings.Contains(rr, "host.net.") {
+					t.Errorf("the origin of the zone is kept: %q", rr)
+				}
+			}
+		})
+	}
+}
+
+// A partial origin, a lone SOA or lone NS, replaces only what it brings:
+// the zone keeps the rest of its own.
+func TestApplyAPartialOrigin(t *testing.T) {
+	for name, tc := range map[string]struct {
+		records []string
+		want    []string
+	}{
+		"NS only": {
+			records: []string{"@ 3600 IN NS ns9.other.net."},
+			want: []string{
+				"target.org. NS ns9.other.net.",
+				"target.org. SOA ns1.host.net. hostmaster.target.org. 1 7200 3600 1209600 3600",
+			},
+		},
+		"SOA only": {
+			records: []string{"@ 3600 IN SOA ns9.other.net. hostmaster 9 7200 3600 1209600 3600"},
+			want: []string{
+				"target.org. NS ns1.host.net.",
+				"target.org. SOA ns9.other.net. hostmaster.target.org. 9 7200 3600 1209600 3600",
+			},
+		},
+	} {
+		for _, mode := range []happydns.ZoneTemplateApplyMode{happydns.ZoneTemplateMerge, happydns.ZoneTemplateOverwrite} {
+			t.Run(name+"/"+string(mode), func(t *testing.T) {
+				f := newFixture(t, 0)
+				tpl, err := f.uc.AddZoneTemplateRecords(alice, f.template(t, alice, "partial").Id, tc.records)
+				if err != nil {
+					t.Fatal(err)
+				}
+				domain, zone := f.newZone(t, "target.org.", targetZone)
+
+				zone, err = f.uc.ApplyZoneTemplate(alice, domain, zone, happydns.ApplyZoneTemplateForm{TemplateId: tpl.Id, Mode: mode})
+				if err != nil {
+					t.Fatal(err)
+				}
+
+				var got []string
+				for _, rr := range recordsOf(t, "target.org.", zone) {
+					if strings.HasPrefix(rr, "target.org. NS ") || strings.HasPrefix(rr, "target.org. SOA ") {
+						got = append(got, rr)
+					}
+				}
+				if !slices.Equal(got, tc.want) {
+					t.Errorf("origin of the zone:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(tc.want, "\n"))
+				}
+				if n := len(slices.DeleteFunc(slices.Clone(zone.Services[""]), func(s *happydns.Service) bool {
+					return s.Type != "abstract.Origin" && s.Type != "abstract.NSOnlyOrigin"
+				})); n != 1 {
+					t.Errorf("%d origins in the zone, want 1", n)
+				}
+			})
+		}
 	}
 }
 

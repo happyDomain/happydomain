@@ -286,10 +286,6 @@ func (s *Service) DeleteZoneTemplate(user *happydns.User, id happydns.Identifier
 
 // save stores the changes made to a template.
 func (s *Service) save(t *happydns.ZoneTemplate) error {
-	if hasOrigin(t.Services) {
-		return happydns.ValidationError{Msg: "A template cannot hold the origin of a zone, its SOA and NS records: they belong to the domain it is applied to."}
-	}
-
 	// Removing the last record of a subdomain leaves it without service.
 	for subdomain, svcs := range t.Services {
 		if len(svcs) == 0 {

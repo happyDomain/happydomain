@@ -593,7 +593,7 @@ func (tc *ZoneTemplateController) UpdateZoneTemplateRecord(c *gin.Context) {
 //
 //	@Summary	Apply a zone template
 //	@Schemes
-//	@Description	Apply a template to a zone, merging its services with those of the zone or overwriting them. The origin of the zone (SOA and NS records) is kept. A published zone is not changed: an editable zone is derived from it first.
+//	@Description	Apply a template to a zone, merging its services with those of the zone or overwriting them. The origin of the zone (SOA and NS records) is kept, unless the template has its own. A published zone is not changed: an editable zone is derived from it first.
 //	@Tags			zones
 //	@Accept			json
 //	@Produce		json

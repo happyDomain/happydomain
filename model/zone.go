@@ -24,6 +24,7 @@ package happydns
 import (
 	"fmt"
 	"maps"
+	"slices"
 	"time"
 )
 
@@ -92,15 +93,34 @@ func (zone *Zone) eraseService(subdomain Subdomain, old *Service, idx int, new *
 			return fmt.Errorf("You cannot delete this service. It is mandatory.")
 		}
 
-		if len(zone.Services[subdomain]) <= 1 {
-			delete(zone.Services, subdomain)
-		} else {
-			zone.Services[subdomain] = append(zone.Services[subdomain][:idx], zone.Services[subdomain][idx+1:]...)
-		}
+		zone.removeService(subdomain, idx)
 	} else {
 		zone.Services[subdomain][idx] = new
 	}
 
+	return nil
+}
+
+// removeService removes the service at idx under subdomain, and subdomain
+// once it holds no service.
+func (zone *Zone) removeService(subdomain Subdomain, idx int) {
+	zone.Services[subdomain] = slices.Delete(zone.Services[subdomain], idx, idx+1)
+	if len(zone.Services[subdomain]) == 0 {
+		delete(zone.Services, subdomain)
+	}
+}
+
+// RemoveService removes the Service identified by the given id, under the
+// given subdomain, whatever it is. Unlike EraseService, it removes the origin
+// too: mandatory in a zone, it is not in a zone template.
+func (zone *Zone) RemoveService(subdomain Subdomain, id []byte) error {
+	subdomain = subdomain.Normalize()
+	idx, svc := zone.FindSubdomainService(subdomain, id)
+	if svc == nil {
+		return fmt.Errorf("service not found")
+	}
+
+	zone.removeService(subdomain, idx)
 	return nil
 }
 

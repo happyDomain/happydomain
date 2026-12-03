@@ -59,30 +59,18 @@ func (s *Service) ApplyZoneTemplate(user *happydns.User, domain *happydns.Domain
 	}
 
 	return s.zones.ActionOnEditableZone(user, domain, zone, func(z *happydns.Zone) error {
+		zoneOrigin, zoneServices := splitOrigin(z.Services)
+		addOrigin, addServices := splitOrigin(services)
 		if form.Mode == happydns.ZoneTemplateOverwrite {
-			z.Services = overwrite(z.Services, services)
+			z.Services = addServices
 		} else {
-			z.Services = s.merge(z.Services, services, domain.DomainName)
+			z.Services = s.merge(zoneServices, addServices, domain.DomainName)
+		}
+		if o := s.keepOrigin(zoneOrigin, addOrigin, domain.DomainName); o != nil {
+			z.Services[o.subdomain] = append([]*happydns.Service{o.service}, z.Services[o.subdomain]...)
 		}
 		return nil
 	})
-}
-
-// overwrite keeps the origin of zone only, and adds the services of the
-// template.
-func overwrite(zone, template map[happydns.Subdomain][]*happydns.Service) map[happydns.Subdomain][]*happydns.Service {
-	ret := map[happydns.Subdomain][]*happydns.Service{}
-	for subdomain, svcs := range zone {
-		for _, svc := range svcs {
-			if isOrigin(subdomain, svc) {
-				ret[subdomain] = append(ret[subdomain], svc)
-			}
-		}
-	}
-	for subdomain, svcs := range template {
-		ret[subdomain] = append(ret[subdomain], svcs...)
-	}
-	return ret
 }
 
 // merge adds the services of the template to those of zone, without
@@ -93,8 +81,6 @@ func overwrite(zone, template map[happydns.Subdomain][]*happydns.Service) map[ha
 //   - of a type it cannot stand next to, or that cannot stand next to it;
 //   - all of its name, when it has to be alone there, as a CNAME;
 //   - the one alone there, unless it can stand next to it.
-//
-// The origin of the zone is always kept.
 func (s *Service) merge(zone, template map[happydns.Subdomain][]*happydns.Service, origin string) map[happydns.Subdomain][]*happydns.Service {
 	ret := map[happydns.Subdomain][]*happydns.Service{}
 	for subdomain, svcs := range zone {
@@ -113,9 +99,6 @@ func (s *Service) merge(zone, template map[happydns.Subdomain][]*happydns.Servic
 			addR := s.restrictionsOf(add.Type)
 			addAlone := addR.Alone || isCNAME(subdomain, add)
 			current = slices.DeleteFunc(current, func(existing *happydns.Service) bool {
-				if isOrigin(subdomain, existing) {
-					return false
-				}
 				existingR := s.restrictionsOf(existing.Type)
 				switch {
 				case existing.Type == add.Type && addR.Single:

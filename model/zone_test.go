@@ -478,3 +478,48 @@ func TestZoneEraseServiceOriginProtection(t *testing.T) {
 		t.Error("Origin service should not have been deleted")
 	}
 }
+
+// RemoveService removes the origin too, which EraseService refuses, and
+// takes "@" for the apex.
+func TestZoneRemoveService(t *testing.T) {
+	zone := createTestZone()
+
+	originService := &happydns.Service{
+		ServiceMeta: happydns.ServiceMeta{
+			Type: "abstract.Origin",
+			Id:   happydns.Identifier{0x99, 0x99, 0x99},
+		},
+		Service: &mockOriginBody{mockServiceBody{nbResources: 1, comment: "origin"}},
+	}
+	zone.Services[""] = []*happydns.Service{originService}
+
+	if err := zone.RemoveService("@", originService.Id); err != nil {
+		t.Fatalf("RemoveService(origin) error = %v", err)
+	}
+	if _, ok := zone.Services[""]; ok {
+		t.Error("RemoveService() should have removed the apex once empty")
+	}
+
+	if err := zone.RemoveService("sub", happydns.Identifier{0xff, 0xff, 0xff}); err == nil {
+		t.Error("RemoveService() expected error for non-existent service")
+	}
+}
+
+// EraseService takes "@" for the apex, as FindSubdomainService does.
+func TestZoneEraseServiceAtApex(t *testing.T) {
+	zone := createTestZone()
+
+	service := &happydns.Service{
+		ServiceMeta: happydns.ServiceMeta{Type: "svcs.TXT", Id: happydns.Identifier{0x98}},
+		Service:     &mockServiceBody{nbResources: 1, comment: "txt"},
+	}
+	zone.Services[""] = append(zone.Services[""], service)
+	before := len(zone.Services[""])
+
+	if err := zone.EraseService("@", service.Id, nil); err != nil {
+		t.Fatalf("EraseService(@) error = %v", err)
+	}
+	if got := len(zone.Services[""]); got != before-1 {
+		t.Errorf("apex has %d services after EraseService(@), want %d", got, before-1)
+	}
+}

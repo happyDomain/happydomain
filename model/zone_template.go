@@ -34,7 +34,8 @@ const (
 	// zone, replacing those that cannot stand next to them.
 	ZoneTemplateMerge ZoneTemplateApplyMode = "merge"
 	// ZoneTemplateOverwrite replaces the services of the zone by those of
-	// the template, but for the origin of the zone, kept as it is.
+	// the template, but for the origin of the zone, kept unless the
+	// template has its own.
 	ZoneTemplateOverwrite ZoneTemplateApplyMode = "overwrite"
 )
 
@@ -129,7 +130,7 @@ type ZoneTemplateUsecase interface {
 	// but for its origin, as a template.
 	CreateZoneTemplateFromZone(user *User, input ZoneTemplateInput, domain *Domain, zone *Zone) (*ZoneTemplate, error)
 	// ImportZoneTemplate makes a template from a zone file written for
-	// origin, ZoneTemplateOrigin when empty.
+	// origin, ZoneTemplateOrigin when empty, but for its origin.
 	ImportZoneTemplate(user *User, input ZoneTemplateInput, origin string, zoneFile io.Reader) (*ZoneTemplate, error)
 	// UpdateZoneTemplate changes the name and the description of a
 	// template.

@@ -476,7 +476,7 @@
             "origin": "Origine",
             "origin-help": "Le domaine pour lequel le fichier de zone est écrit : les noms sous lui sont lus relativement à lui, et désignent les domaines auxquels le modèle est appliqué. Les textes, comme un include SPF, sont conservés tels quels.",
             "zone": "Fichier de zone",
-            "zone-help": "Ses enregistrements SOA et NS sont laissés de côté : ils appartiennent au domaine auquel le modèle est appliqué."
+            "zone-help": "Ses enregistrements SOA et NS sont ignorés : ils appartiennent au domaine. Ajoutez-les ensuite au modèle pour remplacer ceux de chaque domaine auquel il est appliqué."
         },
         "create": "Créer le modèle",
         "import-submit": "Importer",

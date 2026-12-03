@@ -25,13 +25,17 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"github.com/miekg/dns"
+
 	serviceUC "git.happydns.org/happyDomain/internal/usecase/service"
 	"git.happydns.org/happyDomain/model"
+	"git.happydns.org/happyDomain/services/abstract"
 )
 
 // originTypes are the services holding the SOA and the NS records of the
-// apex of a zone. They belong to the domain and its provider: templates
-// never hold them, and applying one keeps those of the zone.
+// apex of a zone. They belong to the domain and its provider, so a template
+// made from a zone or a zone file leaves them out; one added to a template
+// afterwards replaces the origin of the zones it is applied to.
 var originTypes = []string{"abstract.Origin", "abstract.NSOnlyOrigin"}
 
 func isOrigin(subdomain happydns.Subdomain, s *happydns.Service) bool {
@@ -46,28 +50,85 @@ func isOrigin(subdomain happydns.Subdomain, s *happydns.Service) bool {
 	return false
 }
 
-func hasOrigin(services map[happydns.Subdomain][]*happydns.Service) bool {
+// completeOrigin gives add, an origin applied to a zone, the parts of
+// existing, the origin of the zone, it lacks: a lone NS keeps the SOA of the
+// zone, a lone SOA its NS. The parts taken are copied, existing may be shared
+// with the published zone.
+func completeOrigin(existing, add *happydns.Service) {
+	soa, ns := originParts(add.Service)
+	zoneSOA, zoneNS := originParts(existing.Service)
+	if soa == nil && zoneSOA != nil {
+		soa = dns.Copy(zoneSOA).(*dns.SOA)
+	}
+	if len(ns) == 0 {
+		for _, rr := range zoneNS {
+			ns = append(ns, dns.Copy(rr).(*dns.NS))
+		}
+	}
+
+	if soa == nil {
+		add.Type, add.Service = "abstract.NSOnlyOrigin", &abstract.NSOnlyOrigin{NameServers: ns}
+	} else {
+		add.Type, add.Service = "abstract.Origin", &abstract.Origin{SOA: soa, NameServers: ns}
+	}
+}
+
+func originParts(body happydns.ServiceBody) (*dns.SOA, []*dns.NS) {
+	switch o := body.(type) {
+	case *abstract.Origin:
+		return o.SOA, o.NameServers
+	case *abstract.NSOnlyOrigin:
+		return nil, o.NameServers
+	}
+	return nil, nil
+}
+
+// origin is the origin of a zone, with the name it is under: "" or "@".
+type origin struct {
+	subdomain happydns.Subdomain
+	service   *happydns.Service
+}
+
+// splitOrigin separates the origin of services, nil when they have none,
+// from the other services. A zone has a single origin: any other is left
+// out.
+func splitOrigin(services map[happydns.Subdomain][]*happydns.Service) (*origin, map[happydns.Subdomain][]*happydns.Service) {
+	var o *origin
+	others := map[happydns.Subdomain][]*happydns.Service{}
 	for subdomain, svcs := range services {
 		for _, s := range svcs {
-			if isOrigin(subdomain, s) {
-				return true
+			if !isOrigin(subdomain, s) {
+				others[subdomain] = append(others[subdomain], s)
+			} else if o == nil {
+				o = &origin{subdomain: subdomain, service: s}
 			}
 		}
 	}
-	return false
+	return o, others
+}
+
+// keepOrigin is the origin of a zone once services are applied to it: the
+// one applied, completed by the one of the zone, or else the one of the
+// zone. The one of the zone stays when the one applied gives the same
+// records.
+func (s *Service) keepOrigin(zone, add *origin, domainOrigin string) *origin {
+	switch {
+	case add == nil:
+		return zone
+	case zone == nil:
+		return add
+	}
+	completeOrigin(zone.service, add.service)
+	if s.sameService(zone.subdomain, zone.service, add.service, domainOrigin) {
+		return zone
+	}
+	return add
 }
 
 // withoutOrigin is services but for the origin of the zone.
 func withoutOrigin(services map[happydns.Subdomain][]*happydns.Service) map[happydns.Subdomain][]*happydns.Service {
-	ret := map[happydns.Subdomain][]*happydns.Service{}
-	for subdomain, svcs := range services {
-		for _, s := range svcs {
-			if !isOrigin(subdomain, s) {
-				ret[subdomain] = append(ret[subdomain], s)
-			}
-		}
-	}
-	return ret
+	_, others := splitOrigin(services)
+	return others
 }
 
 func parseServices(msgs map[happydns.Subdomain][]*happydns.ServiceMessage) (map[happydns.Subdomain][]*happydns.Service, error) {

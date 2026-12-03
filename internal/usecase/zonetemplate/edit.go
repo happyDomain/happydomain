@@ -74,12 +74,9 @@ func (s *Service) ImportZoneTemplate(user *happydns.User, input happydns.ZoneTem
 }
 
 // checkService refuses the services a template cannot hold.
-func checkService(subdomain happydns.Subdomain, service *happydns.Service) error {
+func checkService(service *happydns.Service) error {
 	if service == nil || service.Service == nil {
 		return happydns.ValidationError{Msg: "Unable to parse the given service."}
-	}
-	if isOrigin(subdomain, service) {
-		return happydns.ValidationError{Msg: "A template cannot hold the origin of a zone: it belongs to the domain it is applied to."}
 	}
 	return nil
 }
@@ -91,7 +88,7 @@ func (s *Service) AddZoneTemplateService(user *happydns.User, id happydns.Identi
 	}
 
 	subdomain = subdomain.Normalize()
-	if err := checkService(subdomain, service); err != nil {
+	if err := checkService(service); err != nil {
 		return nil, err
 	}
 	if err := s.identify(subdomain, service, happydns.ZoneTemplateOrigin); err != nil {
@@ -109,7 +106,7 @@ func (s *Service) UpdateZoneTemplateService(user *happydns.User, id happydns.Ide
 	}
 
 	subdomain = subdomain.Normalize()
-	if err := checkService(subdomain, service); err != nil {
+	if err := checkService(service); err != nil {
 		return nil, err
 	}
 	if _, err := s.validator.Validate(service.Service, subdomain, happydns.Origin(happydns.ZoneTemplateOrigin)); err != nil {
@@ -131,7 +128,9 @@ func (s *Service) DeleteZoneTemplateService(user *happydns.User, id happydns.Ide
 		return nil, err
 	}
 
-	if err := t.Zone().EraseService(subdomain.Normalize(), serviceId, nil); err != nil {
+	// Not through Zone.EraseService: the origin of a template is not
+	// mandatory, as that of a zone is.
+	if err := t.Zone().RemoveService(subdomain.Normalize(), serviceId); err != nil {
 		return nil, happydns.NotFoundError{Msg: fmt.Sprintf("Unable to delete the service: %s", err.Error())}
 	}
 	return t, s.save(t)
