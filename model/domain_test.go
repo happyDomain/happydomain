@@ -293,3 +293,19 @@ func TestNormalizeDomainName(t *testing.T) {
 		}
 	}
 }
+
+func TestDomainCurrentZoneId(t *testing.T) {
+	current := happydns.Identifier{0x01}
+	older := happydns.Identifier{0x02}
+
+	id, ok := (&happydns.Domain{ZoneHistory: []happydns.Identifier{current, older}}).CurrentZoneId()
+	if !ok || !id.Equals(current) {
+		t.Errorf("CurrentZoneId() = %v, %v; want %v, true", id, ok, current)
+	}
+
+	for _, history := range [][]happydns.Identifier{nil, {}} {
+		if id, ok := (&happydns.Domain{ZoneHistory: history}).CurrentZoneId(); ok || id != nil {
+			t.Errorf("CurrentZoneId() on %v = %v, %v; want nil, false", history, id, ok)
+		}
+	}
+}

@@ -105,6 +105,15 @@ func NewDomain(user *User, name string, providerID Identifier) (*Domain, error) 
 	return d, nil
 }
 
+// CurrentZoneId returns the identifier of the zone being edited, the newest
+// of the history; false when the domain has no zone yet.
+func (d *Domain) CurrentZoneId() (Identifier, bool) {
+	if len(d.ZoneHistory) == 0 {
+		return nil, false
+	}
+	return d.ZoneHistory[0], true
+}
+
 // HasZone checks if the given Zone's identifier is part of this Domain
 // history.
 func (d *Domain) HasZone(zoneId Identifier) (found bool) {
