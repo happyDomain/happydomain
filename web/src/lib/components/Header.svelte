@@ -39,10 +39,11 @@
         Nav,
     } from "@sveltestrap/sveltestrap";
 
-    import { logout as APILogout, cleanUserSession } from "$lib/api/user";
+    import { logout as APILogout, cleanUserSession, forgetOfflineData } from "$lib/api/user";
     import HelpButton from "$lib/components/Help.svelte";
     import { appConfig } from "$lib/stores/config";
     import { openReportModal } from "$lib/stores/report";
+    import type { User } from "$lib/model/user";
     import { userSession, refreshUserSession } from "$lib/stores/usersession";
     import { toasts } from "$lib/stores/toasts";
     import { t, locales, locale } from "$lib/translations";
@@ -55,8 +56,13 @@
 
     function logout() {
         APILogout().then(
-            () => {
-                cleanUserSession();
+            async () => {
+                await cleanUserSession();
+                // Logged out, whatever the refresh below says: when it cannot
+                // reach the server, a session kept here would send the login
+                // page back to the interface. Without authentication, the
+                // refresh brings the default user back.
+                userSession.set({} as User);
                 refreshUserSession().then(
                     () => {},
                     () => {
@@ -65,6 +71,9 @@
                 );
             },
             (error) => {
+                // The server keeps the session, but this device forgets
+                // what it had kept of it. The work in progress stays.
+                forgetOfflineData();
                 toasts.addErrorToast({
                     title: $t("errors.logout"),
                     message: error,

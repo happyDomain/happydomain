@@ -79,8 +79,10 @@
                 : loginForm;
 
             authUser(formWithCaptcha).then(
-                () => {
-                    cleanUserSession();
+                async () => {
+                    // Before any request of the new session, so that none is
+                    // served what the previous one left.
+                    await cleanUserSession();
                     providers.set(undefined);
                     formSent = false;
                     emailState = true;

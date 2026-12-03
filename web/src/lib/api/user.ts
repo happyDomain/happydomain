@@ -35,6 +35,7 @@ import {
 } from "$lib/api-base/sdk.gen";
 import type { UserSettings } from "$lib/model/usersettings";
 import type { User, SignUpForm, LoginForm } from "$lib/model/user";
+import { purgeApiCaches } from "$lib/offline-cache";
 import { unwrapSdkResponse, unwrapEmptyResponse } from "./errors";
 
 export async function registerUser(form: SignUpForm): Promise<boolean> {
@@ -141,13 +142,29 @@ export async function saveAccountSettings(
     ) as UserSettings;
 }
 
-export function cleanUserSession(): void {
+// forgetOfflineData drops what the service worker kept for offline use, which
+// belongs to the session being closed.
+export async function forgetOfflineData(): Promise<void> {
+    if (typeof caches === "undefined") return;
+
+    await purgeApiCaches(caches).catch((err) =>
+        console.error("Unable to purge the API cache:", err),
+    );
+}
+
+// cleanUserSession drops what the browser kept of the session being opened or
+// closed, what the service worker kept for offline use included. The service
+// worker purges it as well on login and logout, but only when it handles the
+// request.
+export async function cleanUserSession(): Promise<void> {
     for (const k of Object.keys(sessionStorage)) {
         if (k.indexOf("newprovider-") == 0) {
             sessionStorage.removeItem(k);
         }
     }
     localStorage.removeItem("collapsedGroups");
+
+    await forgetOfflineData();
 }
 
 export async function exportUserData(user: User): Promise<{ text: string; errors: string[] }> {
