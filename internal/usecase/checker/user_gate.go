@@ -161,26 +161,22 @@ func (g *UserGater) allowPolicy(uid string) bool {
 	return allow
 }
 
-// allowBudget enforces the MaxChecksPerDay quota. Returns true if the user
-// still has budget for a job of the given interval. A limit of 0 means
-// unlimited.
 func (g *UserGater) allowBudget(uid string, interval time.Duration) bool {
 	b := g.getOrCreateBudget(uid)
-	limit := b.limit.Load()
+	return !budgetDenies(b.used.Load(), b.limit.Load(), interval)
+}
+
+// budgetDenies is the single budget rule, shared by the scheduler gate and
+// the planned-executions snapshot so both always agree. Short-interval jobs
+// are refused early, near the cap, so they do not starve the rarer ones.
+func budgetDenies(used, limit int64, interval time.Duration) bool {
 	if limit <= 0 {
+		return false
+	}
+	if used >= limit {
 		return true
 	}
-	used := b.used.Load()
-	if used >= limit {
-		return false
-	}
-	// Interval-aware throttling: once 80% of the budget is consumed,
-	// start skipping short-interval jobs so longer-interval (rarer,
-	// more "important") jobs are not starved.
-	if float64(used)/float64(limit) >= throttleFillRatio && interval > 0 && interval < throttleShortIntervalCutoff {
-		return false
-	}
-	return true
+	return float64(used)/float64(limit) >= throttleFillRatio && interval > 0 && interval < throttleShortIntervalCutoff
 }
 
 // getOrCreateBudget returns the current day's budget for the user, resetting
@@ -292,25 +288,13 @@ func (g *UserGater) IsRateLimited(userID string, interval time.Duration) bool {
 // Returns a closure that always reports false when the userID is empty, the
 // user is unknown, or the user has no effective limit.
 func (g *UserGater) RateLimiterFor(userID string) func(time.Duration) bool {
-	none := func(time.Duration) bool { return false }
 	if userID == "" {
-		return none
+		return func(time.Duration) bool { return false }
 	}
 	b := g.getOrCreateBudget(userID)
-	limit := b.limit.Load()
-	if limit <= 0 {
-		return none
-	}
-	used := b.used.Load()
-	if used >= limit {
-		return func(time.Duration) bool { return true }
-	}
-	if float64(used)/float64(limit) < throttleFillRatio {
-		return none
-	}
-	// Throttling active: short-interval jobs are denied, longer ones pass.
+	used, limit := b.used.Load(), b.limit.Load()
 	return func(interval time.Duration) bool {
-		return interval > 0 && interval < throttleShortIntervalCutoff
+		return budgetDenies(used, limit, interval)
 	}
 }
 
