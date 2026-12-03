@@ -22,10 +22,13 @@
 package orchestrator
 
 import (
+	"errors"
 	"fmt"
+	"io"
 	"log"
 	"time"
 
+	"git.happydns.org/happyDomain/internal/helpers"
 	svc "git.happydns.org/happyDomain/internal/serviceanalyzer"
 	zoneUC "git.happydns.org/happyDomain/internal/usecase/zone"
 	"git.happydns.org/happyDomain/model"
@@ -48,6 +51,25 @@ func NewZoneImporterUsecase(domainUpdater DomainUpdater, zoneCreator *zoneUC.Cre
 		zoneCreator:   zoneCreator,
 		zoneGetter:    zoneGetter,
 	}
+}
+
+// ImportFile imports a BIND-style zone file as the newest zone of the domain.
+// A broken file is refused as a whole, so a partial zone never replaces the
+// current one.
+func (uc *ZoneImporterUsecase) ImportFile(user *happydns.User, domain *happydns.Domain, zoneFile io.Reader) (*happydns.Zone, error) {
+	rrs, err := helpers.ParseZoneFile(zoneFile, domain.DomainName)
+	var outOfOrigin *helpers.OutOfOriginError
+	if errors.As(err, &outOfOrigin) {
+		return nil, happydns.ValidationError{Msg: fmt.Sprintf("Record %q is not part of the domain %s", outOfOrigin.Record.Header().String(), domain.DomainName)}
+	} else if err != nil {
+		return nil, happydns.ValidationError{Msg: fmt.Sprintf("Unable to read your zone file: %s", err.Error())}
+	}
+	// Rather a failed export than a wish to empty the zone.
+	if len(rrs) == 0 {
+		return nil, happydns.ValidationError{Msg: "Your zone file contains no record"}
+	}
+
+	return uc.Import(user, domain, rrs, false)
 }
 
 // Import analyzes rrs into services, optionally carries over metadata from the

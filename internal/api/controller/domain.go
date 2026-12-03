@@ -27,7 +27,6 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	"github.com/miekg/dns"
 
 	"git.happydns.org/happyDomain/internal/api/middleware"
 	checkerUC "git.happydns.org/happyDomain/internal/usecase/checker"
@@ -324,14 +323,7 @@ func (dc *DomainController) ImportZone(c *gin.Context) {
 	}
 	defer fd.Close()
 
-	zp := dns.NewZoneParser(fd, domain.DomainName, "")
-
-	var rrs []happydns.Record
-	for rr, ok := zp.Next(); ok; rr, ok = zp.Next() {
-		rrs = append(rrs, rr)
-	}
-
-	zone, err := dc.zoneImporter.Import(user, domain, rrs, false)
+	zone, err := dc.zoneImporter.ImportFile(user, domain, fd)
 	if err != nil {
 		middleware.ErrorResponse(c, http.StatusInternalServerError, err)
 		return

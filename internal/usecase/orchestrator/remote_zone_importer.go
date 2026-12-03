@@ -39,13 +39,19 @@ import (
 	"git.happydns.org/happyDomain/model"
 )
 
+// RecordsImporter is the only part of ZoneImporterUsecase the remote import
+// needs.
+type RecordsImporter interface {
+	Import(user *happydns.User, domain *happydns.Domain, rrs []happydns.Record, partial bool) (*happydns.Zone, error)
+}
+
 // RemoteZoneImporterUsecase fetches the live DNS records for a domain directly
 // from the provider and delegates to ZoneImporterUsecase to persist them.  It
 // also appends a domain log entry on success.
 type RemoteZoneImporterUsecase struct {
 	appendDomainLog   domainlogUC.DomainLogAppender
 	providerService   ProviderGetter
-	zoneImporter      happydns.ZoneImporterUsecase
+	zoneImporter      RecordsImporter
 	zoneGetter        *zoneUC.GetZoneUsecase
 	zoneRetriever     ZoneRetriever
 	schedulerNotifier happydns.SchedulerDomainNotifier
@@ -66,7 +72,7 @@ const remoteImportTimeout = 5 * time.Minute
 func NewRemoteZoneImporterUsecase(
 	appendDomainLog domainlogUC.DomainLogAppender,
 	providerService ProviderGetter,
-	zoneImporter happydns.ZoneImporterUsecase,
+	zoneImporter RecordsImporter,
 	zoneGetter *zoneUC.GetZoneUsecase,
 	zoneRetriever ZoneRetriever,
 ) *RemoteZoneImporterUsecase {

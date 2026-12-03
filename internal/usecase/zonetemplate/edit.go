@@ -22,11 +22,10 @@
 package zonetemplate
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"strings"
-
-	"github.com/miekg/dns"
 
 	"git.happydns.org/happyDomain/internal/helpers"
 	svc "git.happydns.org/happyDomain/internal/serviceanalyzer"
@@ -48,20 +47,13 @@ func (s *Service) ImportZoneTemplate(user *happydns.User, input happydns.ZoneTem
 		origin = strings.ToLower(normalized)
 	}
 
-	zp := dns.NewZoneParser(zoneFile, origin, "")
-	// $INCLUDE would read files of the server.
-	zp.SetIncludeAllowed(false)
-
-	var rrs []happydns.Record
-	for rr, ok := zp.Next(); ok; rr, ok = zp.Next() {
+	rrs, err := helpers.ParseZoneFile(zoneFile, origin)
+	var outOfOrigin *helpers.OutOfOriginError
+	if errors.As(err, &outOfOrigin) {
 		// Kept, it would name a subdomain of the domains the template is
 		// applied to.
-		if !dns.IsSubDomain(origin, dns.CanonicalName(rr.Header().Name)) {
-			return nil, happydns.ValidationError{Msg: fmt.Sprintf("Record %q is not part of the template, written for %s", rr.Header().String(), origin)}
-		}
-		rrs = append(rrs, rr)
-	}
-	if err := zp.Err(); err != nil {
+		return nil, happydns.ValidationError{Msg: fmt.Sprintf("Record %q is not part of the template, written for %s", outOfOrigin.Record.Header().String(), origin)}
+	} else if err != nil {
 		return nil, happydns.ValidationError{Msg: fmt.Sprintf("Unable to read your zone file: %s", err.Error())}
 	}
 
