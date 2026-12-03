@@ -52,7 +52,8 @@ func NewServiceUsecases() *Service {
 }
 
 // ValidateService verifies that body generates at least one DNS record and
-// returns a SHA-1 hash of the resulting RDATA for change-detection purposes.
+// returns a SHA-1 hash of the resulting records, to tell services giving the
+// same records.
 func (s *Service) ValidateService(body happydns.ServiceBody, subdomain happydns.Subdomain, origin happydns.Origin) ([]byte, error) {
 	return s.ValidateServiceUC.Validate(body, subdomain, origin)
 }

@@ -45,8 +45,9 @@ func NewValidateServiceUsecase() *ValidateServiceUsecase {
 // Validate runs the check of svc, when it is a happydns.ServiceValidator,
 // then looks at the records it stores.  It
 // returns an error when no records are generated, otherwise it returns a
-// SHA-1 hash of all record strings concatenated — suitable for change
-// detection on the client side.
+// SHA-1 hash of all record strings concatenated: a fingerprint to tell
+// services giving the same records, never an id, as a service keeps its id
+// when its records change.
 func (uc *ValidateServiceUsecase) Validate(svc happydns.ServiceBody, subdomain happydns.Subdomain, origin happydns.Origin) ([]byte, error) {
 	if validator, ok := svc.(happydns.ServiceValidator); ok {
 		if err := validator.Validate(string(subdomain), string(origin)); err != nil {

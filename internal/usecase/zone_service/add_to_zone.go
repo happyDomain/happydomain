@@ -22,6 +22,8 @@
 package zoneService
 
 import (
+	"fmt"
+
 	serviceUC "git.happydns.org/happyDomain/internal/usecase/service"
 	"git.happydns.org/happyDomain/model"
 )
@@ -39,9 +41,10 @@ func NewAddToZoneUsecase(validateService *serviceUC.ValidateServiceUsecase) *Add
 	}
 }
 
-// AddService validates service, assigns it a content-derived identifier, and
-// appends it to zone under subdomain.  An error is returned when validation
-// fails.
+// AddService validates service, gives it an id of its own, and appends it to
+// zone under subdomain: an id of the fingerprint of its records could already
+// be the one of another service, kept after its records changed.  An error is
+// returned when validation fails.
 func (uc *AddToZoneUsecase) AddService(
 	zone *happydns.Zone,
 	subdomain happydns.Subdomain,
@@ -54,12 +57,15 @@ func (uc *AddToZoneUsecase) AddService(
 
 	subdomain = subdomain.Normalize()
 
-	hash, err := uc.validateService.Validate(service.Service, subdomain, origin)
-	if err != nil {
+	if _, err := uc.validateService.Validate(service.Service, subdomain, origin); err != nil {
 		return err
 	}
 
-	service.Id = hash
+	id, err := happydns.NewRandomIdentifier()
+	if err != nil {
+		return happydns.InternalError{Err: fmt.Errorf("unable to identify the service %s under %q: %w", service.Type, subdomain, err), UserMessage: "Sorry, we are currently unable to update your zone. Please retry later."}
+	}
+	service.Id = id
 	service.Domain = string(subdomain)
 
 	zone.Services[subdomain] = append(zone.Services[subdomain], service)

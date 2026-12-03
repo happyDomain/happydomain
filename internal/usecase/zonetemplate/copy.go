@@ -87,7 +87,7 @@ func parseServices(msgs map[happydns.Subdomain][]*happydns.ServiceMessage) (map[
 // copyServices makes a deep copy of services for origin. The names of the
 // services are relative to their origin: copied as they are, they name the
 // domain they are applied to. Each copy is checked to give records under
-// origin, and identified by their fingerprint.
+// origin, and gets an id of its own.
 func (s *Service) copyServices(services map[happydns.Subdomain][]*happydns.Service, origin string) (map[happydns.Subdomain][]*happydns.Service, error) {
 	ret := map[happydns.Subdomain][]*happydns.Service{}
 	for subdomain, svcs := range services {
@@ -127,19 +127,23 @@ func (s *Service) copyService(subdomain happydns.Subdomain, orig *happydns.Servi
 	return c, nil
 }
 
-// identify checks that service gives records under origin, and identifies it
-// by their fingerprint, as a service added to a zone is.
+// identify checks that service gives records under origin, and gives it an
+// id of its own: an id of the fingerprint of its records could already be
+// the one of another service, kept after its records changed.
 func (s *Service) identify(subdomain happydns.Subdomain, service *happydns.Service, origin string) error {
 	if service.Service == nil {
 		return happydns.ValidationError{Msg: "Unable to parse the given service."}
 	}
 
-	hash, err := s.validator.Validate(service.Service, subdomain, happydns.Origin(origin))
-	if err != nil {
+	if _, err := s.validator.Validate(service.Service, subdomain, happydns.Origin(origin)); err != nil {
 		return happydns.ValidationError{Msg: fmt.Sprintf("The service %s of %s is invalid: %s", service.Type, displaySubdomain(subdomain), err.Error())}
 	}
 
-	service.Id = hash
+	id, err := happydns.NewRandomIdentifier()
+	if err != nil {
+		return happydns.InternalError{Err: fmt.Errorf("unable to identify the service %s under %q: %w", service.Type, subdomain, err), UserMessage: "Sorry, we are unable to copy the services."}
+	}
+	service.Id = id
 	service.Domain = string(subdomain)
 	return nil
 }

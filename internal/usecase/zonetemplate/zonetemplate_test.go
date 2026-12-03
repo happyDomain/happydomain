@@ -889,3 +889,36 @@ $TTL 3600
 		})
 	}
 }
+
+// A service of the zone keeps its id when its records change: a service
+// applied again from the template, giving its former records, must not take
+// that id.
+func TestApplyNeverSharesAnId(t *testing.T) {
+	f := newFixture(t, 0)
+	tpl := f.template(t, alice, "mail")
+	domain, zone := f.newZone(t, "target.org.", targetZone)
+
+	zone, err := f.uc.ApplyZoneTemplate(alice, domain, zone, happydns.ApplyZoneTemplateForm{TemplateId: tpl.Id, Mode: happydns.ZoneTemplateMerge})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, edited := f.newZone(t, "target.org.", "mail 3600 IN A 192.0.2.9\n")
+	zone.Services["mail"][0].Service = edited.Services["mail"][0].Service
+	if err := f.store.UpdateZone(zone); err != nil {
+		t.Fatal(err)
+	}
+
+	zone, err = f.uc.ApplyZoneTemplate(alice, domain, zone, happydns.ApplyZoneTemplateForm{TemplateId: tpl.Id, Mode: happydns.ZoneTemplateMerge})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var ids []string
+	for subdomain, svcs := range zone.Services {
+		for _, svc := range svcs {
+			if slices.Contains(ids, svc.Id.String()) {
+				t.Errorf("the service %s at %q shares the id %s", svc.Type, subdomain, svc.Id)
+			}
+			ids = append(ids, svc.Id.String())
+		}
+	}
+}
