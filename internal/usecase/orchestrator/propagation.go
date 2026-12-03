@@ -82,11 +82,11 @@ func SetPropagationTimes(
 				continue
 			}
 
-			newHash := zoneUC.ServiceRDataHash(newSvc, origin, defaultTTL)
+			newHash := zoneUC.ServiceRDataHash(newSvc, origin)
 
 			if len(candidates) == 1 {
 				oldSvc := candidates[0]
-				oldHash := zoneUC.ServiceRDataHash(oldSvc, origin, oldDefaultTTL)
+				oldHash := zoneUC.ServiceRDataHash(oldSvc, origin)
 				if newHash != oldHash {
 					// Service changed: use old service TTL.
 					oldTTL := oldDefaultTTL
@@ -102,7 +102,7 @@ func SetPropagationTimes(
 			// Multiple candidates: try to find exact RDATA match.
 			matched := false
 			for _, oldSvc := range candidates {
-				if zoneUC.ServiceRDataHash(oldSvc, origin, oldDefaultTTL) == newHash {
+				if zoneUC.ServiceRDataHash(oldSvc, origin) == newHash {
 					// Exact match: service unchanged, don't touch PropagatedAt.
 					matched = true
 					break

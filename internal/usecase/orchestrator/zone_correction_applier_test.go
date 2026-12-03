@@ -269,8 +269,9 @@ func TestApply_Refetch_WhenProviderManagesSOASerial(t *testing.T) {
 			"": {
 				{
 					ServiceMeta: happydns.ServiceMeta{
-						Id:   happydns.Identifier([]byte("origin-svc")),
-						Type: "abstract.Origin",
+						Id:          happydns.Identifier([]byte("origin-svc")),
+						Type:        "abstract.Origin",
+						UserComment: "the origin",
 					},
 					Service: &abstract.Origin{
 						SOA: &dns.SOA{
@@ -346,6 +347,12 @@ func TestApply_Refetch_WhenProviderManagesSOASerial(t *testing.T) {
 	wipSerial := getOriginSOASerial(t, updatedWIP)
 	if wipSerial != newSerial {
 		t.Errorf("WIP zone SOA serial: got %d, want %d", wipSerial, newSerial)
+	}
+	// The origin published, whose serial changed, is still the one of the
+	// WIP zone.
+	origins := snapshot.Services[""]
+	if len(origins) != 1 || !origins[0].Id.Equals(happydns.Identifier([]byte("origin-svc"))) || origins[0].UserComment != "the origin" {
+		t.Errorf("snapshot origin: %+v, want the id and comment of the WIP origin", origins)
 	}
 }
 

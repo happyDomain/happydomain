@@ -22,41 +22,52 @@
 package zone
 
 import (
+	"cmp"
 	"crypto/sha256"
 	"fmt"
-	"sort"
+	"slices"
 	"strings"
 
+	"git.happydns.org/happyDomain/internal/helpers"
 	intsvc "git.happydns.org/happyDomain/internal/serviceanalyzer"
 	"git.happydns.org/happyDomain/model"
 )
 
-// ServiceRDataHash computes a SHA-256 hex digest of the RDATA of all records
-// produced by the service. This is used to match services across re-analyses
-// when multiple services of the same type exist under the same subdomain.
-func ServiceRDataHash(svc *happydns.Service, origin string, defaultTTL uint32) string {
-	ttl := defaultTTL
-	if svc.Ttl != 0 {
-		ttl = svc.Ttl
-	}
-
-	records, err := svc.Service.GetRecords(svc.Domain, ttl, origin)
-	if err != nil {
+// ServiceRDataHash computes a SHA-256 hex digest of the owner names and RDATA
+// of all records produced by the service. A body that cannot give its
+// records (e.g. a legacy body without its record) has no hash.
+func ServiceRDataHash(svc *happydns.Service, origin string) string {
+	parts, ok := serviceRData(svc, origin)
+	if !ok {
 		return ""
 	}
 
-	var parts []string
-	for _, rr := range records {
-		// Get the full string and strip the header to keep only RDATA
-		full := rr.String()
-		hdr := rr.Header().String()
-		rdata := strings.TrimPrefix(full, hdr)
-		parts = append(parts, rdata)
-	}
-	sort.Strings(parts)
-
 	h := sha256.Sum256([]byte(strings.Join(parts, "\n")))
 	return fmt.Sprintf("%x", h)
+}
+
+// serviceRData gives the owner name and RDATA of each record of svc, sorted,
+// false when its body cannot give them (e.g. a legacy body without its
+// record).
+func serviceRData(svc *happydns.Service, origin string) (parts []string, ok bool) {
+	records, err := svc.Service.GetRecords(svc.Domain, svc.Ttl, origin)
+	if err != nil {
+		return nil, false
+	}
+
+	for _, rr := range records {
+		// Compare the records as published, their names, in the owner and
+		// the RDATA, made absolute.
+		rr = helpers.RecordAbsolute(helpers.CopyRecord(rr), origin, svc.Domain)
+		// Keep the owner name and the RDATA, not the TTL: records that
+		// differ only by their name (keys of several addresses on one
+		// domain) belong to different services. DNS names are
+		// case-insensitive: compare owners in lowercase.
+		rdata := strings.TrimPrefix(rr.String(), rr.Header().String())
+		parts = append(parts, strings.ToLower(rr.Header().Name)+" "+rdata)
+	}
+	slices.Sort(parts)
+	return parts, true
 }
 
 // transferMetadata copies metadata fields from an old service to a new one
@@ -98,45 +109,185 @@ func transferMetadata(oldSvc, newSvc *happydns.Service, origin string, defaultTT
 	}
 }
 
-// ReassociateMetadata transfers metadata from old services to new services
-// after a zone re-analysis. It matches services by type and subdomain,
-// using RDATA hashing to disambiguate when multiple services of the same
-// type exist under the same subdomain.
-func ReassociateMetadata(oldServices, newServices map[happydns.Subdomain][]*happydns.Service, origin string, defaultTTL uint32) {
+// ServiceMatch tells what a new service continues among the old services.
+type ServiceMatch struct {
+	// Old is the old service the new one continues, nil for a service
+	// added, or one of which the old service is unknown.
+	Old *happydns.Service
+}
+
+// MatchServices tells, for each new service, the old one it continues. On
+// each subdomain and type, a new service continues first the old one giving
+// the same records, then, round after round, the one its records are closest
+// to (see closestPairs). An old service is continued by one new service at
+// most, whatever the order of the services.
+func MatchServices(oldServices, newServices map[happydns.Subdomain][]*happydns.Service, origin string) map[*happydns.Service]ServiceMatch {
+	ret := map[*happydns.Service]ServiceMatch{}
 	for dn, newSvcs := range newServices {
-		oldSvcs := oldServices[dn]
-		if len(oldSvcs) == 0 {
-			continue
+		oldByType := groupByType(oldServices[dn])
+		for svcType, news := range groupByType(newSvcs) {
+			matchServices(ret, oldByType[svcType], news, origin)
 		}
+	}
+	return ret
+}
 
-		// Group old services by type. Services stored under the former name of
-		// a renamed service must still match, otherwise their metadata (id,
-		// user comment, aliases) would be lost on the first re-analysis.
-		oldByType := map[string][]*happydns.Service{}
-		for _, svc := range oldSvcs {
-			svcType := intsvc.CanonicalServiceType(svc.Type)
-			oldByType[svcType] = append(oldByType[svcType], svc)
+// groupByType groups svcs by type. Services stored under the former name of
+// a renamed service must still match, otherwise their metadata (id, user
+// comment, aliases) would be lost on the first re-analysis.
+func groupByType(svcs []*happydns.Service) map[string][]*happydns.Service {
+	ret := map[string][]*happydns.Service{}
+	for _, svc := range svcs {
+		svcType := intsvc.CanonicalServiceType(svc.Type)
+		ret[svcType] = append(ret[svcType], svc)
+	}
+	return ret
+}
+
+// serviceRecords is a service with the records serviceRData gives.
+type serviceRecords struct {
+	svc   *happydns.Service
+	parts []string
+	ok    bool
+}
+
+func withRecords(svcs []*happydns.Service, origin string) []serviceRecords {
+	ret := make([]serviceRecords, len(svcs))
+	for i, svc := range svcs {
+		ret[i].svc = svc
+		ret[i].parts, ret[i].ok = serviceRData(svc, origin)
+	}
+	return ret
+}
+
+// matchServices fills ret for news, services of one subdomain and type, from
+// olds, the old services of the same.
+func matchServices(ret map[*happydns.Service]ServiceMatch, oldSvcs, newSvcs []*happydns.Service, origin string) {
+	olds, news := withRecords(oldSvcs, origin), withRecords(newSvcs, origin)
+
+	// The same records first: they tell identical services apart, which
+	// closestPairs leaves tied.
+	news = slices.DeleteFunc(news, func(n serviceRecords) bool {
+		i := slices.IndexFunc(olds, func(o serviceRecords) bool {
+			return o.ok && n.ok && slices.Equal(o.parts, n.parts)
+		})
+		if i < 0 {
+			return false
 		}
+		ret[n.svc] = ServiceMatch{Old: olds[i].svc}
+		olds = slices.Delete(olds, i, i+1)
+		return true
+	})
 
-		for _, newSvc := range newSvcs {
-			candidates := oldByType[intsvc.CanonicalServiceType(newSvc.Type)]
-			if len(candidates) == 0 {
-				continue
-			}
+	// Pairing some services can untie the others: go on until no pair is
+	// left.
+	for {
+		pairs := closestPairs(olds, news)
+		if len(pairs) == 0 {
+			break
+		}
+		for i, j := range pairs {
+			ret[news[j].svc] = ServiceMatch{Old: olds[i].svc}
+			olds[i].svc, news[j].svc = nil, nil
+		}
+		paired := func(s serviceRecords) bool { return s.svc == nil }
+		olds, news = slices.DeleteFunc(olds, paired), slices.DeleteFunc(news, paired)
+	}
 
-			if len(candidates) == 1 {
-				// Unambiguous match
-				transferMetadata(candidates[0], newSvc, origin, defaultTTL)
-			} else {
-				// Ambiguous: match by RDATA hash
-				newHash := ServiceRDataHash(newSvc, origin, defaultTTL)
-				for _, oldSvc := range candidates {
-					if ServiceRDataHash(oldSvc, origin, defaultTTL) == newHash {
-						transferMetadata(oldSvc, newSvc, origin, defaultTTL)
-						break
-					}
-				}
-			}
+	for _, n := range news {
+		ret[n.svc] = ServiceMatch{}
+	}
+}
+
+// closestPairs pairs an old and a new service when the records of each share
+// the most with the other's, more than with any other service: first the
+// same records, then the same owner names (a key rotated on the name of its
+// address). It gives the index of the new service by the one of the old.
+//
+// A single old and a single new service are paired even when nothing ties
+// them: the records do not tell a service changed from one deleted and
+// another added, and a changed service must keep its id and comment.
+func closestPairs(olds, news []serviceRecords) map[int]int {
+	scores := make([][]kinship, len(olds))
+	for i := range olds {
+		scores[i] = make([]kinship, len(news))
+		for j := range news {
+			scores[i][j] = kinshipOf(olds[i].parts, news[j].parts)
+		}
+	}
+
+	pairs := map[int]int{}
+	for i := range olds {
+		j := uniqueBest(len(news), func(j int) kinship { return scores[i][j] })
+		if j >= 0 && uniqueBest(len(olds), func(i int) kinship { return scores[i][j] }) == i {
+			pairs[i] = j
+		}
+	}
+	return pairs
+}
+
+// uniqueBest gives the index of the single greatest score, -1 when there is
+// none or a tie.
+func uniqueBest(n int, score func(int) kinship) int {
+	best, tie := -1, false
+	var bestScore kinship
+	for k := range n {
+		s := score(k)
+		c := 1
+		if best >= 0 {
+			c = s.compare(bestScore)
+		}
+		switch {
+		case c > 0:
+			best, bestScore, tie = k, s, false
+		case c == 0:
+			tie = true
+		}
+	}
+	if tie {
+		return -1
+	}
+	return best
+}
+
+// kinship tells what the records of two services share: records whole (owner
+// name and RDATA), and owner names; each record counts once.
+type kinship struct{ records, owners int }
+
+// compare weighs a record shared whole over any number of records sharing
+// only their owner name.
+func (k kinship) compare(o kinship) int {
+	return cmp.Or(cmp.Compare(k.records, o.records), cmp.Compare(k.owners, o.owners))
+}
+
+func kinshipOf(a, b []string) (k kinship) {
+	parts := map[string]int{}
+	owners := map[string]int{}
+	for _, part := range a {
+		parts[part]++
+		owner, _, _ := strings.Cut(part, " ")
+		owners[owner]++
+	}
+	for _, part := range b {
+		if parts[part] > 0 {
+			parts[part]--
+			k.records++
+		}
+		if owner, _, _ := strings.Cut(part, " "); owners[owner] > 0 {
+			owners[owner]--
+			k.owners++
+		}
+	}
+	return
+}
+
+// ReassociateMetadata transfers metadata from old services to new services
+// after a zone re-analysis, from each old service to the new one continuing
+// it (see MatchServices).
+func ReassociateMetadata(oldServices, newServices map[happydns.Subdomain][]*happydns.Service, origin string, defaultTTL uint32) {
+	for newSvc, match := range MatchServices(oldServices, newServices, origin) {
+		if match.Old != nil {
+			transferMetadata(match.Old, newSvc, origin, defaultTTL)
 		}
 	}
 }

@@ -31,6 +31,7 @@ import (
 	"git.happydns.org/happyDomain/internal/usecase/orchestrator"
 	zoneUC "git.happydns.org/happyDomain/internal/usecase/zone"
 	"git.happydns.org/happyDomain/model"
+	_ "git.happydns.org/happyDomain/services"
 )
 
 func TestZoneImporter_StoresPartial(t *testing.T) {
@@ -151,4 +152,77 @@ func TestZoneImporter_ImportFileRefusesEmptyFile(t *testing.T) {
 			t.Errorf("ImportFile(%q) created a zone; want none", file)
 		}
 	}
+}
+
+// Fetched again, the zone of the provider keeps the identity of the services
+// of the current zone: one changed on its name, alone of its type, and the
+// one giving the same records among several, whatever their order.
+func TestZoneImporter_RefetchKeepsTheServices(t *testing.T) {
+	for _, newFirst := range []bool{false, true} {
+		domain := &happydns.Domain{
+			Id:         happydns.Identifier([]byte("test-domain")),
+			DomainName: "example.com.",
+		}
+		uc := newFileImporter(domain)
+
+		zone, err := uc.Import(&happydns.User{}, domain, parseRecords(t, "www 300 IN A 192.0.2.1\nsvc 300 IN HTTPS 1 . alpn=h2\n"), false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		www, svc := zone.Services["www"][0], zone.Services["svc"][0]
+		www.UserComment = "the site"
+		svc.UserComment = "the service"
+
+		svcs := "svc 300 IN HTTPS 1 . alpn=h2\nsvc 300 IN HTTPS 2 . alpn=h3\n"
+		if newFirst {
+			svcs = "svc 300 IN HTTPS 2 . alpn=h3\nsvc 300 IN HTTPS 1 . alpn=h2\n"
+		}
+		zone, err = uc.Import(&happydns.User{}, domain, parseRecords(t, "www 300 IN A 192.0.2.9\n"+svcs), false)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if got := zone.Services["www"]; len(got) != 1 || !got[0].Id.Equals(www.Id) || got[0].UserComment != "the site" {
+			t.Errorf("newFirst=%v: www after the fetch: %+v, want the id %s and comment of the zone", newFirst, got, www.Id)
+		}
+		same := serviceGiving(t, zone.Services, "svc", "h2")
+		if !same.Id.Equals(svc.Id) || same.UserComment != "the service" {
+			t.Errorf("newFirst=%v: svc giving the same records: id %s, comment %q; want %s, %q", newFirst, same.Id, same.UserComment, svc.Id, "the service")
+		}
+		if other := serviceGiving(t, zone.Services, "svc", "h3"); other.Id.Equals(svc.Id) {
+			t.Errorf("newFirst=%v: the new svc took the id %s", newFirst, svc.Id)
+		}
+	}
+}
+
+func parseRecords(t *testing.T, text string) []happydns.Record {
+	t.Helper()
+	zp := dns.NewZoneParser(strings.NewReader(text), "example.com.", "")
+	var rrs []happydns.Record
+	for rr, ok := zp.Next(); ok; rr, ok = zp.Next() {
+		rrs = append(rrs, rr)
+	}
+	if err := zp.Err(); err != nil {
+		t.Fatal(err)
+	}
+	return rrs
+}
+
+// serviceGiving finds the service of subdomain giving a record containing
+// rdata.
+func serviceGiving(t *testing.T, services map[happydns.Subdomain][]*happydns.Service, subdomain happydns.Subdomain, rdata string) *happydns.Service {
+	t.Helper()
+	for _, svc := range services[subdomain] {
+		rrs, err := svc.Service.GetRecords(string(subdomain), 0, "example.com.")
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, rr := range rrs {
+			if strings.Contains(rr.String(), rdata) {
+				return svc
+			}
+		}
+	}
+	t.Fatalf("no service at %q gives %q", subdomain, rdata)
+	return nil
 }

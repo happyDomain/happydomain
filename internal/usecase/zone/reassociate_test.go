@@ -22,11 +22,15 @@
 package zone
 
 import (
+	"errors"
+	"slices"
 	"testing"
 
 	"github.com/miekg/dns"
 
+	"git.happydns.org/happyDomain/internal/helpers"
 	"git.happydns.org/happyDomain/model"
+	"git.happydns.org/happyDomain/services/abstract"
 )
 
 // testEnricherService is a mock service body that implements MetadataEnricher.
@@ -54,6 +58,9 @@ type testSimpleService struct {
 func (s *testSimpleService) GetNbResources() int { return 1 }
 func (s *testSimpleService) GenComment() string  { return "" }
 func (s *testSimpleService) GetRecords(domain string, ttl uint32, origin string) ([]happydns.Record, error) {
+	if s.Record == nil {
+		return nil, errors.New("no A record defined")
+	}
 	return []happydns.Record{s.Record}, nil
 }
 
@@ -266,5 +273,258 @@ func TestReassociateMetadata_TtlTransfer(t *testing.T) {
 	// The record had TTL 0 (zone default), after transfer it should be set to defaultTTL
 	if record.Hdr.Ttl != defaultTTL {
 		t.Errorf("expected record TTL to be set to defaultTTL %d, got %d", defaultTTL, record.Hdr.Ttl)
+	}
+}
+
+// An old service gives its id to the new service giving its records,
+// whatever their order, and to no other.
+func TestReassociateMetadata_SameRecordsFirst(t *testing.T) {
+	for _, reversed := range []bool{false, true} {
+		oldId := makeIdentifier(3)
+		oldSvc := &happydns.Service{
+			ServiceMeta: happydns.ServiceMeta{Id: oldId, Type: "svcs.testSimpleService", UserComment: "kept"},
+			Service:     &testSimpleService{Record: &dns.A{A: []byte{1, 2, 3, 4}}},
+		}
+		other := &happydns.Service{
+			ServiceMeta: happydns.ServiceMeta{Id: makeIdentifier(97), Type: "svcs.testSimpleService"},
+			Service:     &testSimpleService{Record: &dns.A{A: []byte{5, 6, 7, 8}}},
+		}
+		same := &happydns.Service{
+			ServiceMeta: happydns.ServiceMeta{Id: makeIdentifier(98), Type: "svcs.testSimpleService"},
+			Service:     &testSimpleService{Record: &dns.A{A: []byte{1, 2, 3, 4}}},
+		}
+		newSvcs := []*happydns.Service{other, same}
+		if reversed {
+			newSvcs = []*happydns.Service{same, other}
+		}
+
+		dn := happydns.Subdomain("www")
+		ReassociateMetadata(map[happydns.Subdomain][]*happydns.Service{dn: {oldSvc}}, map[happydns.Subdomain][]*happydns.Service{dn: newSvcs}, "example.com.", 300)
+
+		if !same.Id.Equals(oldId) || same.UserComment != "kept" {
+			t.Errorf("reversed=%v: the service giving the same records got id %v, comment %q; want %v, %q", reversed, same.Id, same.UserComment, oldId, "kept")
+		}
+		if other.Id.Equals(oldId) || other.UserComment != "" {
+			t.Errorf("reversed=%v: the other service got id %v, comment %q", reversed, other.Id, other.UserComment)
+		}
+	}
+}
+
+// With no service giving its records, an old service among several new ones
+// of its type gives its id to none: which one it was is unknown.
+func TestReassociateMetadata_AmbiguousGivesNothing(t *testing.T) {
+	oldId := makeIdentifier(3)
+	oldSvc := &happydns.Service{
+		ServiceMeta: happydns.ServiceMeta{Id: oldId, Type: "svcs.testSimpleService"},
+		Service:     &testSimpleService{Record: &dns.A{A: []byte{1, 2, 3, 4}}},
+	}
+	newSvcs := []*happydns.Service{
+		{
+			ServiceMeta: happydns.ServiceMeta{Id: makeIdentifier(97), Type: "svcs.testSimpleService"},
+			Service:     &testSimpleService{Record: &dns.A{A: []byte{5, 6, 7, 8}}},
+		},
+		{
+			ServiceMeta: happydns.ServiceMeta{Id: makeIdentifier(98), Type: "svcs.testSimpleService"},
+			Service:     &testSimpleService{Record: &dns.A{A: []byte{9, 10, 11, 12}}},
+		},
+	}
+
+	dn := happydns.Subdomain("www")
+	ReassociateMetadata(map[happydns.Subdomain][]*happydns.Service{dn: {oldSvc}}, map[happydns.Subdomain][]*happydns.Service{dn: newSvcs}, "example.com.", 300)
+
+	for _, svc := range newSvcs {
+		if svc.Id.Equals(oldId) {
+			t.Errorf("a new service got the old id %v", oldId)
+		}
+	}
+}
+
+// A legacy body whose record is nil gives no hash, and
+// its metadata still goes to the single service of its type.
+func TestServiceRDataHash_LegacyBodyGivesNoHash(t *testing.T) {
+	legacy := &happydns.Service{
+		ServiceMeta: happydns.ServiceMeta{Id: makeIdentifier(1), Type: "svcs.testSimpleService", UserComment: "legacy"},
+		Service:     &testSimpleService{},
+	}
+	if h := ServiceRDataHash(legacy, "example.com."); h != "" {
+		t.Errorf("hash of a legacy body: %q, want none", h)
+	}
+
+	analyzed := &happydns.Service{
+		ServiceMeta: happydns.ServiceMeta{Id: makeIdentifier(99), Type: "svcs.testSimpleService"},
+		Service:     &testSimpleService{Record: &dns.A{A: []byte{1, 2, 3, 4}}},
+	}
+	ReassociateMetadata(map[happydns.Subdomain][]*happydns.Service{"": {legacy}}, map[happydns.Subdomain][]*happydns.Service{"": {analyzed}}, "example.com.", 300)
+	if !analyzed.Id.Equals(legacy.Id) || analyzed.UserComment != "legacy" {
+		t.Errorf("metadata of the legacy service not transferred: id %v, comment %q", analyzed.Id, analyzed.UserComment)
+	}
+}
+
+// testMultiService is a mock service body holding several A records.
+type testMultiService struct {
+	Records []*dns.A
+}
+
+func (s *testMultiService) GetNbResources() int { return len(s.Records) }
+func (s *testMultiService) GenComment() string  { return "" }
+func (s *testMultiService) GetRecords(domain string, ttl uint32, origin string) (rrs []happydns.Record, err error) {
+	for _, rr := range s.Records {
+		rrs = append(rrs, rr)
+	}
+	return
+}
+
+func multiService(id byte, comment string, ips ...byte) *happydns.Service {
+	body := &testMultiService{}
+	for _, ip := range ips {
+		body.Records = append(body.Records, &dns.A{Hdr: dns.RR_Header{Name: "", Rrtype: dns.TypeA, Class: dns.ClassINET, Ttl: 300}, A: []byte{192, 0, 2, ip}})
+	}
+	return &happydns.Service{
+		ServiceMeta: happydns.ServiceMeta{Id: makeIdentifier(id), Type: "svcs.testMultiService", Domain: "www", UserComment: comment},
+		Service:     body,
+	}
+}
+
+// Once a new service matches an old one by its records, the single old and
+// the single new service left are paired: the changed service keeps its
+// metadata.
+func TestReassociateMetadata_PairsTheChangedServiceLeft(t *testing.T) {
+	kept := multiService(1, "kept", 1)
+	changed := multiService(2, "changed", 2)
+
+	newKept := multiService(11, "", 1)
+	newChanged := multiService(12, "", 3)
+
+	ReassociateMetadata(
+		map[happydns.Subdomain][]*happydns.Service{"www": {kept, changed}},
+		map[happydns.Subdomain][]*happydns.Service{"www": {newChanged, newKept}},
+		"example.com.", 300,
+	)
+
+	if !newKept.Id.Equals(kept.Id) || newKept.UserComment != "kept" {
+		t.Errorf("unchanged service: id %v, comment %q, want %v %q", newKept.Id, newKept.UserComment, kept.Id, "kept")
+	}
+	if !newChanged.Id.Equals(changed.Id) || newChanged.UserComment != "changed" {
+		t.Errorf("changed service: id %v, comment %q, want %v %q", newChanged.Id, newChanged.UserComment, changed.Id, "changed")
+	}
+}
+
+// Records differing only by their owner name, as the keys of two addresses
+// sharing one key, match the old service of their own name.
+func TestReassociateMetadata_SameRDataOnAnotherName(t *testing.T) {
+	named := func(id byte, name, comment string) *happydns.Service {
+		return &happydns.Service{
+			ServiceMeta: happydns.ServiceMeta{Id: makeIdentifier(id), Type: "svcs.testSimpleService", UserComment: comment},
+			Service:     &testSimpleService{Record: &dns.A{Hdr: dns.RR_Header{Name: name, Rrtype: dns.TypeA, Class: dns.ClassINET, Ttl: 300}, A: []byte{192, 0, 2, 1}}},
+		}
+	}
+	bob, alice := named(1, "bob", "bob"), named(2, "alice", "alice")
+	newAlice, newBob := named(11, "alice", ""), named(12, "bob", "")
+
+	ReassociateMetadata(
+		map[happydns.Subdomain][]*happydns.Service{"": {bob, alice}},
+		map[happydns.Subdomain][]*happydns.Service{"": {newAlice, newBob}},
+		"example.com.", 300,
+	)
+
+	if !newAlice.Id.Equals(alice.Id) || newAlice.UserComment != "alice" {
+		t.Errorf("alice: id %v, comment %q, want %v %q", newAlice.Id, newAlice.UserComment, alice.Id, "alice")
+	}
+	if !newBob.Id.Equals(bob.Id) || newBob.UserComment != "bob" {
+		t.Errorf("bob: id %v, comment %q, want %v %q", newBob.Id, newBob.UserComment, bob.Id, "bob")
+	}
+}
+
+// A key rotated beside a key added on the same domain: the rotated key keeps
+// the metadata of the old one, which its owner name ties it to; the added
+// key gets none.
+func TestReassociateMetadata_PairsByOwnerName(t *testing.T) {
+	key := func(id byte, username, publicKey, comment string) *happydns.Service {
+		return &happydns.Service{
+			ServiceMeta: happydns.ServiceMeta{Id: makeIdentifier(id), Type: "abstract.OpenPGP", UserComment: comment},
+			Service: &abstract.OpenPGP{Record: &dns.OPENPGPKEY{
+				Hdr:       dns.RR_Header{Name: helpers.EmailIdentifier(username) + "._openpgpkey", Rrtype: dns.TypeOPENPGPKEY, Class: dns.ClassINET, Ttl: 300},
+				PublicKey: publicKey,
+			}},
+		}
+	}
+
+	for _, reversed := range []bool{false, true} {
+		alice := key(1, "alice", "AQID", "Alice")
+		rotated := key(11, "alice", "CQoL", "")
+		bob := key(12, "bob", "BAUG", "")
+		analyzed := []*happydns.Service{bob, rotated}
+		if reversed {
+			analyzed = []*happydns.Service{rotated, bob}
+		}
+
+		ReassociateMetadata(
+			map[happydns.Subdomain][]*happydns.Service{"": {alice}},
+			map[happydns.Subdomain][]*happydns.Service{"": analyzed},
+			"example.com.", 300,
+		)
+
+		if !rotated.Id.Equals(alice.Id) || rotated.UserComment != "Alice" {
+			t.Errorf("reversed=%v: rotated key: id %v, comment %q, want %v %q", reversed, rotated.Id, rotated.UserComment, alice.Id, "Alice")
+		}
+		if bob.Id.Equals(alice.Id) || bob.UserComment != "" {
+			t.Errorf("reversed=%v: added key: id %v, comment %q, want its own and none", reversed, bob.Id, bob.UserComment)
+		}
+	}
+}
+
+// Pairing the closest services first unties the others: the changed services
+// left each keep the metadata of their own.
+func TestReassociateMetadata_PairsRoundAfterRound(t *testing.T) {
+	z, x, w := multiService(1, "z", 1, 2), multiService(2, "x", 3), multiService(3, "w", 9)
+	y1, y2, y3 := multiService(11, "", 1, 2, 3), multiService(12, "", 3, 4), multiService(13, "", 8)
+
+	ReassociateMetadata(
+		map[happydns.Subdomain][]*happydns.Service{"www": {z, x, w}},
+		map[happydns.Subdomain][]*happydns.Service{"www": {y3, y2, y1}},
+		"example.com.", 300,
+	)
+
+	for _, tc := range []struct{ got, want *happydns.Service }{{y1, z}, {y2, x}, {y3, w}} {
+		if !tc.got.Id.Equals(tc.want.Id) || tc.got.UserComment != tc.want.UserComment {
+			t.Errorf("id %v, comment %q, want %v %q", tc.got.Id, tc.got.UserComment, tc.want.Id, tc.want.UserComment)
+		}
+	}
+}
+
+// testCNAMEService is a service body holding a single CNAME record.
+type testCNAMEService struct {
+	Record *dns.CNAME
+}
+
+func (s *testCNAMEService) GetNbResources() int { return 1 }
+func (s *testCNAMEService) GenComment() string  { return "" }
+func (s *testCNAMEService) GetRecords(domain string, ttl uint32, origin string) ([]happydns.Record, error) {
+	return []happydns.Record{s.Record}, nil
+}
+
+// Services publishing the same records are the same, whether their bodies
+// store names relative to their subdomain or absolute, in the RDATA as well.
+func TestServiceRData_ComparesRecordsAsPublished(t *testing.T) {
+	cname := func(name, target string) *happydns.Service {
+		return &happydns.Service{
+			ServiceMeta: happydns.ServiceMeta{Type: "svcs.testCNAMEService", Domain: "www"},
+			Service: &testCNAMEService{Record: &dns.CNAME{
+				Hdr:    dns.RR_Header{Name: name, Rrtype: dns.TypeCNAME, Class: dns.ClassINET, Ttl: 300},
+				Target: target,
+			}},
+		}
+	}
+
+	relative, ok := serviceRData(cname("", "web"), "example.com.")
+	if !ok {
+		t.Fatal("serviceRData of a relative CNAME: no records")
+	}
+	absolute, ok := serviceRData(cname("WWW.Example.COM.", "web.example.com."), "example.com.")
+	if !ok {
+		t.Fatal("serviceRData of an absolute CNAME: no records")
+	}
+	if !slices.Equal(relative, absolute) {
+		t.Errorf("serviceRData: %q relative, %q absolute, want the same", relative, absolute)
 	}
 }
