@@ -22,95 +22,47 @@
 package middleware
 
 import (
-	"errors"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
 
-	notifUC "git.happydns.org/happyDomain/internal/usecase/notification"
 	"git.happydns.org/happyDomain/model"
 )
 
 const (
-	ctxKeyNotificationChannel    = "notification_channel"
-	ctxKeyNotificationPreference = "notification_preference"
+	ctxKeyNotificationChannelId    = "notification_channel_id"
+	ctxKeyNotificationPreferenceId = "notification_preference_id"
 )
 
-// Centralizes ownership check so per-channel endpoints cannot forget it.
-func NotificationChannelHandler(store notifUC.NotificationChannelStorage) gin.HandlerFunc {
+// notificationIdHandler parses the path parameter param into ctxKey. Whose
+// record it names is checked by the usecases, which every endpoint goes
+// through.
+func notificationIdHandler(param, ctxKey, errmsg string) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		user := MyUser(c)
-		if user == nil {
-			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"errmsg": "User not defined."})
-			return
-		}
-
-		channelId, err := happydns.NewIdentifierFromString(c.Param("channelId"))
+		id, err := happydns.NewIdentifierFromString(c.Param(param))
 		if err != nil {
-			c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"errmsg": "Invalid channel ID"})
+			c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"errmsg": errmsg})
 			return
 		}
 
-		ch, err := store.GetChannel(channelId)
-		if err != nil {
-			if errors.Is(err, happydns.ErrNotificationChannelNotFound) {
-				c.AbortWithStatusJSON(http.StatusNotFound, gin.H{"errmsg": "Channel not found"})
-				return
-			}
-			c.AbortWithStatusJSON(http.StatusInternalServerError, gin.H{"errmsg": err.Error()})
-			return
-		}
-
-		if !ch.UserId.Equals(user.Id) {
-			// 404 not 403: do not leak the existence of channels owned by others.
-			c.AbortWithStatusJSON(http.StatusNotFound, gin.H{"errmsg": "Channel not found"})
-			return
-		}
-
-		c.Set(ctxKeyNotificationChannel, ch)
+		c.Set(ctxKey, id)
 		c.Next()
 	}
 }
 
-// Panics if middleware not installed — wiring bug, not runtime.
-func MyNotificationChannel(c *gin.Context) *happydns.NotificationChannel {
-	return c.MustGet(ctxKeyNotificationChannel).(*happydns.NotificationChannel)
+func NotificationChannelHandler() gin.HandlerFunc {
+	return notificationIdHandler("channelId", ctxKeyNotificationChannelId, "Invalid channel ID")
 }
 
-func NotificationPreferenceHandler(store notifUC.NotificationPreferenceStorage) gin.HandlerFunc {
-	return func(c *gin.Context) {
-		user := MyUser(c)
-		if user == nil {
-			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"errmsg": "User not defined."})
-			return
-		}
-
-		prefId, err := happydns.NewIdentifierFromString(c.Param("prefId"))
-		if err != nil {
-			c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"errmsg": "Invalid preference ID"})
-			return
-		}
-
-		pref, err := store.GetPreference(prefId)
-		if err != nil {
-			if errors.Is(err, happydns.ErrNotificationPreferenceNotFound) {
-				c.AbortWithStatusJSON(http.StatusNotFound, gin.H{"errmsg": "Preference not found"})
-				return
-			}
-			c.AbortWithStatusJSON(http.StatusInternalServerError, gin.H{"errmsg": err.Error()})
-			return
-		}
-
-		if !pref.UserId.Equals(user.Id) {
-			c.AbortWithStatusJSON(http.StatusNotFound, gin.H{"errmsg": "Preference not found"})
-			return
-		}
-
-		c.Set(ctxKeyNotificationPreference, pref)
-		c.Next()
-	}
+// Panics if middleware not installed: wiring bug, not runtime.
+func MyNotificationChannelId(c *gin.Context) happydns.Identifier {
+	return c.MustGet(ctxKeyNotificationChannelId).(happydns.Identifier)
 }
 
-func MyNotificationPreference(c *gin.Context) *happydns.NotificationPreference {
-	return c.MustGet(ctxKeyNotificationPreference).(*happydns.NotificationPreference)
+func NotificationPreferenceHandler() gin.HandlerFunc {
+	return notificationIdHandler("prefId", ctxKeyNotificationPreferenceId, "Invalid preference ID")
+}
+
+func MyNotificationPreferenceId(c *gin.Context) happydns.Identifier {
+	return c.MustGet(ctxKeyNotificationPreferenceId).(happydns.Identifier)
 }

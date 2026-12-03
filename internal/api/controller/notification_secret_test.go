@@ -41,6 +41,14 @@ import (
 
 func channelTestController(t *testing.T) (*NotificationController, storage.Storage) {
 	t.Helper()
+	nc, db, _ := channelTestControllerRegistry(t)
+	return nc, db
+}
+
+// channelTestControllerRegistry is channelTestController, also returning the
+// registry for a test to register another sender.
+func channelTestControllerRegistry(t *testing.T) (*NotificationController, storage.Storage, *notifPkg.Registry) {
+	t.Helper()
 	gin.SetMode(gin.TestMode)
 
 	db, err := inmemory.Instantiate()
@@ -63,7 +71,7 @@ func channelTestController(t *testing.T) (*NotificationController, storage.Stora
 	registry := notifPkg.NewRegistry(secrets)
 	registry.Register(notifPkg.Adapt(notifPkg.NewWebhookSender("https://happydomain.example", guard), guard))
 
-	return NewNotificationController(nil, registry, db, db, db), db
+	return newNotificationControllerFor(registry, db), db, registry
 }
 
 func TestChannelSecretLifecycle(t *testing.T) {
@@ -199,12 +207,12 @@ func TestChannelHeadersAreSealed(t *testing.T) {
 // when echoed back. A stored one that no longer opens is not the user's to
 // fix, and the reason, naming a safe, stays in the logs.
 func TestUnifiedPushEndpointIsSealed(t *testing.T) {
-	nc, db := channelTestController(t)
+	nc, db, registry := channelTestControllerRegistry(t)
 	guard, err := netguard.New("outbound", "-outbound-allowed-target", []string{"192.0.2.10"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	nc.registry.Register(notifPkg.Adapt(notifPkg.NewUnifiedPushSender("https://happydomain.example", guard), guard))
+	registry.Register(notifPkg.Adapt(notifPkg.NewUnifiedPushSender("https://happydomain.example", guard), guard))
 	user := &happydns.User{Id: happydns.Identifier{0x01}, Email: "u@example.com"}
 
 	w, c := channelRequest(t, http.MethodPost, `{"type":"unifiedpush","name":"phone","enabled":true,"config":{"endpoint":"https://192.0.2.10/push/c4p4b1l1ty"}}`, user, nil)
@@ -255,9 +263,22 @@ func TestSealErrorTellsReferenceErrors(t *testing.T) {
 	for _, sentinel := range []error{secret.ErrUnresolvedReference, secret.ErrReferencesOnly, secret.ErrReferenceAsSecret} {
 		w := httptest.NewRecorder()
 		c, _ := gin.CreateTestContext(w)
-		sealError(c, fmt.Errorf("headers.X-Token: %w: no such file in the directory of the keystore", sentinel))
+		notificationError(c, fmt.Errorf("headers.X-Token: %w: no such file in the directory of the keystore", sentinel))
 		if w.Code != http.StatusBadRequest || !strings.Contains(w.Body.String(), sentinel.Error()) {
-			t.Errorf("sealError(%v) = %d %s, want 400 with the reason", sentinel, w.Code, w.Body.String())
+			t.Errorf("notificationError(%v) = %d %s, want 400 with the reason", sentinel, w.Code, w.Body.String())
 		}
+	}
+}
+
+// A stored secret whose keystore is locked comes wrapped in
+// ErrChannelSecretsUnavailable: still answered 423 with the unlock form.
+func TestNotificationErrorLockedKeystore(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	locked := happydns.KeystoreLockedError{KeystoreLock: happydns.KeystoreLock{Ref: "personal"}}
+	w := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(w)
+	notificationError(c, fmt.Errorf("%w: %w", notifPkg.ErrChannelSecretsUnavailable, locked))
+	if w.Code != http.StatusLocked || !strings.Contains(w.Body.String(), `"locked"`) {
+		t.Errorf("notificationError = %d %s, want 423 with the unlock form", w.Code, w.Body.String())
 	}
 }

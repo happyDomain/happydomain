@@ -90,6 +90,9 @@ type Usecases struct {
 
 	notificationDispatcher *notifUC.Dispatcher
 	notificationRegistry   *notifPkg.Registry
+	notificationChannels   *notifUC.ChannelUsecase
+	notificationPrefs      *notifUC.PreferenceUsecase
+	notificationHistory    *notifUC.HistoryUsecase
 
 	domainWatchWorker *domainwatch.Worker
 }

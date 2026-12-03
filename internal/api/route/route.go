@@ -32,7 +32,6 @@ import (
 	"git.happydns.org/happyDomain/internal/api/controller"
 	"git.happydns.org/happyDomain/internal/api/middleware"
 	"git.happydns.org/happyDomain/internal/netguard"
-	notifPkg "git.happydns.org/happyDomain/internal/notifier"
 	"git.happydns.org/happyDomain/internal/usecase"
 	checkerUC "git.happydns.org/happyDomain/internal/usecase/checker"
 	notifUC "git.happydns.org/happyDomain/internal/usecase/notification"
@@ -83,10 +82,9 @@ type Dependencies struct {
 	Keystores *usecase.KeystoreUsecase
 
 	NotificationDispatcher *notifUC.Dispatcher
-	NotificationRegistry   *notifPkg.Registry
-	NotificationChannels   notifUC.NotificationChannelStorage
-	NotificationPrefs      notifUC.NotificationPreferenceStorage
-	NotificationRecords    notifUC.NotificationRecordStorage
+	NotificationChannelUC  *notifUC.ChannelUsecase
+	NotificationPrefUC     *notifUC.PreferenceUsecase
+	NotificationHistoryUC  *notifUC.HistoryUsecase
 }
 
 //	@title			happyDomain API
@@ -202,10 +200,9 @@ func DeclareRoutes(cfg *happydns.Options, router *gin.RouterGroup, dep Dependenc
 		nc = DeclareNotificationRoutes(
 			apiAuthRoutes,
 			dep.NotificationDispatcher,
-			dep.NotificationRegistry,
-			dep.NotificationChannels,
-			dep.NotificationPrefs,
-			dep.NotificationRecords,
+			dep.NotificationChannelUC,
+			dep.NotificationPrefUC,
+			dep.NotificationHistoryUC,
 		)
 	}
 

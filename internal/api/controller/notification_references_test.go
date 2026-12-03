@@ -45,7 +45,7 @@ func refController(t *testing.T) (*NotificationController, storage.Storage) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return NewNotificationController(nil, nil, db, db, db), db
+	return newNotificationControllerFor(nil, db), db
 }
 
 // refChannel stores a webhook channel of user and returns it.
@@ -72,8 +72,8 @@ func refPreference(t *testing.T, db storage.Storage, user *happydns.User, channe
 	return pref
 }
 
-// refRequest returns a request of user with body, the channel or preference
-// in context as the middleware would have put it.
+// refRequest returns a request of user with body, the id of the channel or
+// preference in context as the middleware would have put it.
 func refRequest(method, body string, user *happydns.User, ctxKey string, ctxValue any) (*httptest.ResponseRecorder, *gin.Context) {
 	w := httptest.NewRecorder()
 	c, _ := gin.CreateTestContext(w)
@@ -94,7 +94,7 @@ func TestDeleteChannelUsedByPreference(t *testing.T) {
 	ch := refChannel(t, db, user)
 	refPreference(t, db, user, ch.Id)
 
-	w, c := refRequest(http.MethodDelete, "", user, "notification_channel", ch)
+	w, c := refRequest(http.MethodDelete, "", user, "notification_channel_id", ch.Id)
 	nc.DeleteChannel(c)
 	c.Writer.WriteHeaderNow()
 	if w.Code != http.StatusConflict {
@@ -117,7 +117,7 @@ func TestDeleteChannelUnused(t *testing.T) {
 	refPreference(t, db, user, kept.Id)
 	refPreference(t, db, other, ch.Id)
 
-	w, c := refRequest(http.MethodDelete, "", user, "notification_channel", ch)
+	w, c := refRequest(http.MethodDelete, "", user, "notification_channel_id", ch.Id)
 	nc.DeleteChannel(c)
 	c.Writer.WriteHeaderNow()
 	if w.Code != http.StatusNoContent {
@@ -176,7 +176,7 @@ func TestUpdatePreferenceAddingChannel(t *testing.T) {
 	ch := refChannel(t, db, user)
 	pref := refPreference(t, db, user, ch.Id)
 
-	w, c := refRequest(http.MethodPut, refBody(t, 3, ch.Id, happydns.Identifier{0x0f}), user, "notification_preference", pref)
+	w, c := refRequest(http.MethodPut, refBody(t, 3, ch.Id, happydns.Identifier{0x0f}), user, "notification_preference_id", pref.Id)
 	nc.UpdatePreference(c)
 	if w.Code != http.StatusBadRequest {
 		t.Fatalf("UpdatePreference adding an unknown channel = %d %s, want 400", w.Code, w.Body.String())
@@ -186,7 +186,7 @@ func TestUpdatePreferenceAddingChannel(t *testing.T) {
 	}
 
 	added := refChannel(t, db, user)
-	w, c = refRequest(http.MethodPut, refBody(t, 3, ch.Id, added.Id), user, "notification_preference", pref)
+	w, c = refRequest(http.MethodPut, refBody(t, 3, ch.Id, added.Id), user, "notification_preference_id", pref.Id)
 	nc.UpdatePreference(c)
 	if w.Code != http.StatusOK {
 		t.Fatalf("UpdatePreference adding an own channel = %d %s, want 200", w.Code, w.Body.String())
@@ -201,7 +201,7 @@ func TestUpdatePreferenceKeepingStaleChannel(t *testing.T) {
 	stale := happydns.Identifier{0x0f}
 	pref := refPreference(t, db, user, stale)
 
-	w, c := refRequest(http.MethodPut, refBody(t, 3, stale), user, "notification_preference", pref)
+	w, c := refRequest(http.MethodPut, refBody(t, 3, stale), user, "notification_preference_id", pref.Id)
 	nc.UpdatePreference(c)
 	if w.Code != http.StatusOK {
 		t.Fatalf("UpdatePreference keeping a stale channel = %d %s, want 200", w.Code, w.Body.String())

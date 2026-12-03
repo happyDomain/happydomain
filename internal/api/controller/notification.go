@@ -22,16 +22,13 @@
 package controller
 
 import (
-	"bytes"
 	"errors"
-	"fmt"
 	"log"
 	"net/http"
-	"slices"
 	"strconv"
-	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/gin-gonic/gin/binding"
 
 	"git.happydns.org/happyDomain/internal/api/middleware"
 	notifPkg "git.happydns.org/happyDomain/internal/notifier"
@@ -39,9 +36,6 @@ import (
 	notifUC "git.happydns.org/happyDomain/internal/usecase/notification"
 	"git.happydns.org/happyDomain/model"
 )
-
-// Caps ?limit= so an unbounded request can't OOM the in-memory slice.
-const maxHistoryLimit = 500
 
 // Bounds the persisted annotation to prevent state bloat.
 const maxAnnotationLength = 1024
@@ -54,58 +48,56 @@ func internalError(c *gin.Context, err error) {
 	})
 }
 
-// sealError answers a failure to seal a channel config: what the owner
-// entered or chose (a keystore, a reference, a placeholder with no stored
-// value behind it) is theirs to fix, anything else is internal.
-func sealError(c *gin.Context, err error) {
-	if keystoreChosen(err) || errors.Is(err, happydns.ErrKeystoreLocked) || secret.IsReferenceError(err) {
-		middleware.ErrorResponse(c, http.StatusBadRequest, err)
-		return
-	}
-	if errors.Is(err, secret.ErrRedactedSecret) {
+// notificationError answers what a notification usecase failed with. Only
+// errors the owner can fix are detailed: the others may name a safe, so they
+// go to the logs only.
+func notificationError(c *gin.Context, err error) {
+	switch {
+	case errors.Is(err, happydns.ErrNotificationChannelNotFound), errors.Is(err, happydns.ErrNotificationPreferenceNotFound):
+		middleware.ErrorResponse(c, http.StatusNotFound, err)
+	// Before ErrChannelSecretsUnavailable, which also matches it: this one
+	// is the user's to fix.
+	case errors.Is(err, secret.ErrRedactedSecret):
 		c.AbortWithStatusJSON(http.StatusBadRequest, happydns.ErrorResponse{
 			Message: "a secret of this channel was sent as the placeholder, with no stored value to stand for: enter it again",
 		})
-		return
-	}
-	internalError(c, err)
-}
-
-// acceptError answers a channel config refused before being stored. Stored
-// secrets that do not open are not the user's to fix, and their reason names
-// a safe: it goes to the logs only.
-func acceptError(c *gin.Context, err error) {
-	switch {
-	case errors.Is(err, secret.ErrRedactedSecret):
-		sealError(c, err)
+	// Before ErrChannelSecretsUnavailable too, which wraps it when the
+	// keystore of a stored secret is locked: answered 423 with its form.
+	case errors.Is(err, happydns.ErrKeystoreLocked):
+		middleware.ErrorResponse(c, http.StatusBadRequest, err)
 	case errors.Is(err, notifPkg.ErrChannelSecretsUnavailable):
 		internalError(c, err)
-	default:
+	case keystoreChosen(err), secret.IsReferenceError(err):
 		middleware.ErrorResponse(c, http.StatusBadRequest, err)
+	// Before HTTPError, which it implements: its message may name a safe.
+	case errors.As(err, new(happydns.InternalError)):
+		internalError(c, err)
+	// The errors that carry their own status and message for the user.
+	case errors.As(err, new(happydns.HTTPError)):
+		middleware.ErrorResponse(c, http.StatusBadRequest, err)
+	default:
+		internalError(c, err)
 	}
 }
 
 type NotificationController struct {
-	dispatcher   *notifUC.Dispatcher
-	registry     *notifPkg.Registry
-	channelStore notifUC.NotificationChannelStorage
-	prefStore    notifUC.NotificationPreferenceStorage
-	recordStore  notifUC.NotificationRecordStorage
+	dispatcher *notifUC.Dispatcher
+	channels   *notifUC.ChannelUsecase
+	prefs      *notifUC.PreferenceUsecase
+	history    *notifUC.HistoryUsecase
 }
 
 func NewNotificationController(
 	dispatcher *notifUC.Dispatcher,
-	registry *notifPkg.Registry,
-	channelStore notifUC.NotificationChannelStorage,
-	prefStore notifUC.NotificationPreferenceStorage,
-	recordStore notifUC.NotificationRecordStorage,
+	channels *notifUC.ChannelUsecase,
+	prefs *notifUC.PreferenceUsecase,
+	history *notifUC.HistoryUsecase,
 ) *NotificationController {
 	return &NotificationController{
-		dispatcher:   dispatcher,
-		registry:     registry,
-		channelStore: channelStore,
-		prefStore:    prefStore,
-		recordStore:  recordStore,
+		dispatcher: dispatcher,
+		channels:   channels,
+		prefs:      prefs,
+		history:    history,
 	}
 }
 
@@ -115,7 +107,7 @@ func NewNotificationController(
 // @Success	200	{array}	string
 // @Router		/notifications/channel-types [get]
 func (nc *NotificationController) ListChannelTypes(c *gin.Context) {
-	c.JSON(http.StatusOK, nc.registry.Types())
+	c.JSON(http.StatusOK, nc.channels.ChannelTypes())
 }
 
 // @Summary	List notification channels
@@ -124,21 +116,12 @@ func (nc *NotificationController) ListChannelTypes(c *gin.Context) {
 // @Success	200	{array}		happydns.NotificationChannel
 // @Router		/notifications/channels [get]
 func (nc *NotificationController) ListChannels(c *gin.Context) {
-	user := middleware.MyUser(c)
-	channels, err := nc.channelStore.ListChannelsByUser(user.Id)
+	channels, err := nc.channels.ListChannels(middleware.MyUser(c))
 	if err != nil {
 		internalError(c, err)
 		return
 	}
-	redacted, err := nc.registry.RedactChannels(channels)
-	if err != nil {
-		internalError(c, err)
-		return
-	}
-	if redacted == nil {
-		redacted = []*happydns.NotificationChannel{}
-	}
-	c.JSON(http.StatusOK, redacted)
+	c.JSON(http.StatusOK, channels)
 }
 
 // @Summary	Create a notification channel
@@ -150,50 +133,18 @@ func (nc *NotificationController) ListChannels(c *gin.Context) {
 // @Success	201		{object}	happydns.NotificationChannel
 // @Router		/notifications/channels [post]
 func (nc *NotificationController) CreateChannel(c *gin.Context) {
-	user := middleware.MyUser(c)
-
 	var ch happydns.NotificationChannel
 	if err := c.ShouldBindJSON(&ch); err != nil {
 		middleware.ErrorResponse(c, http.StatusBadRequest, err)
 		return
 	}
 
-	ch.UserId = user.Id
-
-	// Chosen here, whatever the client sent: secrets are sealed bound to it.
-	id, err := happydns.NewRandomIdentifier()
+	created, err := nc.channels.CreateChannel(c.Request.Context(), middleware.MyUser(c), &ch)
 	if err != nil {
-		internalError(c, err)
+		notificationError(c, err)
 		return
 	}
-	ch.Id = id
-
-	if err := nc.registry.CheckIncomingChannel(&ch); err != nil {
-		middleware.ErrorResponse(c, http.StatusBadRequest, err)
-		return
-	}
-
-	if _, err := nc.registry.AcceptChannelConfig(c.Request.Context(), &ch); err != nil {
-		acceptError(c, err)
-		return
-	}
-
-	if err := nc.registry.SealChannelConfig(c.Request.Context(), &ch, secret.KeystoreFromContext(c.Request.Context())); err != nil {
-		sealError(c, err)
-		return
-	}
-
-	if err := nc.channelStore.CreateChannel(&ch); err != nil {
-		internalError(c, err)
-		return
-	}
-
-	redacted, err := nc.registry.RedactChannel(&ch)
-	if err != nil {
-		internalError(c, err)
-		return
-	}
-	c.JSON(http.StatusCreated, redacted)
+	c.JSON(http.StatusCreated, created)
 }
 
 // @Summary	Get a notification channel
@@ -203,12 +154,12 @@ func (nc *NotificationController) CreateChannel(c *gin.Context) {
 // @Success	200			{object}	happydns.NotificationChannel
 // @Router		/notifications/channels/{channelId} [get]
 func (nc *NotificationController) GetChannel(c *gin.Context) {
-	redacted, err := nc.registry.RedactChannel(middleware.MyNotificationChannel(c))
+	ch, err := nc.channels.ShowChannel(middleware.MyUser(c), middleware.MyNotificationChannelId(c))
 	if err != nil {
-		internalError(c, err)
+		notificationError(c, err)
 		return
 	}
-	c.JSON(http.StatusOK, redacted)
+	c.JSON(http.StatusOK, ch)
 }
 
 // Absent body fields are preserved so omitting one (e.g. "enabled") doesn't silently zero it.
@@ -224,72 +175,29 @@ func (nc *NotificationController) GetChannel(c *gin.Context) {
 //	@Failure	400			{object}	happydns.ErrorResponse	"Type of the channel changed"
 //	@Router		/notifications/channels/{channelId} [put]
 func (nc *NotificationController) UpdateChannel(c *gin.Context) {
-	// Held from the read to the write, so a reseal running meanwhile is not
-	// undone by the values read before it.
-	defer notifUC.LockChannel(middleware.MyNotificationChannel(c).Id)()
-
-	existing, err := nc.channelStore.GetChannel(middleware.MyNotificationChannel(c).Id)
-	if errors.Is(err, happydns.ErrNotificationChannelNotFound) {
-		middleware.ErrorResponse(c, http.StatusNotFound, err)
-		return
-	}
-	if err != nil {
-		internalError(c, err)
-		return
-	}
-
-	// Bind onto a clone so json.Unmarshal only overwrites present fields; identity fields are forced back below.
-	// A clone, not a copy: decoding reuses the slices it finds, and the merge below reads existing.
-	ch := existing.Clone()
-	if err := c.ShouldBindJSON(ch); err != nil {
-		middleware.ErrorResponse(c, http.StatusBadRequest, err)
-		return
-	}
-
-	ch.Id = existing.Id
-	ch.UserId = existing.UserId
-
-	// A config left out of the body is the stored one, sealed values
-	// included; only one the client sent is checked.
-	if !bytes.Equal(ch.Config, existing.Config) {
-		if err := nc.registry.CheckIncomingChannel(ch); err != nil {
-			middleware.ErrorResponse(c, http.StatusBadRequest, err)
-			return
-		}
-	}
-
-	// Carry forward stored secrets so a GET → PUT round-trip does not wipe them.
-	// A change of type is refused there: each type reads its own config.
-	merged, err := nc.registry.MergeChannelForUpdate(existing, ch)
+	// Read before the usecase takes the channel lock: a slow client must not
+	// hold it.
+	body, err := c.GetRawData()
 	if err != nil {
 		middleware.ErrorResponse(c, http.StatusBadRequest, err)
 		return
 	}
-	ch.Config = merged
 
-	if _, err := nc.registry.AcceptChannelConfig(c.Request.Context(), ch); err != nil {
-		acceptError(c, err)
+	// Bound onto the stored channel, so fields absent from the body are kept.
+	var bindErr error
+	updated, err := nc.channels.UpdateChannel(c.Request.Context(), middleware.MyUser(c), middleware.MyNotificationChannelId(c), func(ch *happydns.NotificationChannel) error {
+		bindErr = binding.JSON.BindBody(body, ch)
+		return bindErr
+	})
+	if bindErr != nil {
+		middleware.ErrorResponse(c, http.StatusBadRequest, bindErr)
 		return
 	}
-
-	// Where the stored config is, whose secrets the update may all replace.
-	current, _ := nc.registry.ChannelSafes(existing)
-	if err := nc.registry.SealChannelConfig(c.Request.Context(), ch, secret.KeystoreFromContext(c.Request.Context()), current...); err != nil {
-		sealError(c, err)
-		return
-	}
-
-	if err := nc.channelStore.UpdateChannel(ch); err != nil {
-		internalError(c, err)
-		return
-	}
-
-	redacted, err := nc.registry.RedactChannel(ch)
 	if err != nil {
-		internalError(c, err)
+		notificationError(c, err)
 		return
 	}
-	c.JSON(http.StatusOK, redacted)
+	c.JSON(http.StatusOK, updated)
 }
 
 // @Summary	Delete a notification channel
@@ -299,42 +207,11 @@ func (nc *NotificationController) UpdateChannel(c *gin.Context) {
 // @Failure	409	{object}	happydns.ErrorResponse	"Channel used by a notification preference"
 // @Router		/notifications/channels/{channelId} [delete]
 func (nc *NotificationController) DeleteChannel(c *gin.Context) {
-	ch := middleware.MyNotificationChannel(c)
-
-	// A preference listing channels sends only to those: once the only one
-	// it lists is gone, it sends nothing, and nothing tells the user.
-	prefs, err := nc.prefStore.ListPreferencesByUser(ch.UserId)
-	if err != nil {
-		internalError(c, err)
+	if err := nc.channels.DeleteChannel(middleware.MyUser(c), middleware.MyNotificationChannelId(c)); err != nil {
+		notificationError(c, err)
 		return
 	}
-	if n := countPreferencesUsing(prefs, ch.Id); n > 0 {
-		c.AbortWithStatusJSON(http.StatusConflict, happydns.ErrorResponse{
-			Message: fmt.Sprintf("This channel is used by %d notification preference(s): remove it from them first.", n),
-		})
-		return
-	}
-
-	unlock := notifUC.LockChannel(ch.Id)
-	err = nc.channelStore.DeleteChannel(ch.Id)
-	unlock()
-	if err != nil {
-		internalError(c, err)
-		return
-	}
-
 	c.Status(http.StatusNoContent)
-}
-
-// countPreferencesUsing returns how many of prefs list the channel id.
-// Preferences listing no channel send to all of them and are not counted.
-func countPreferencesUsing(prefs []*happydns.NotificationPreference, id happydns.Identifier) (n int) {
-	for _, p := range prefs {
-		if slices.ContainsFunc(p.ChannelIds, id.Equals) {
-			n++
-		}
-	}
-	return
 }
 
 // @Summary	Send a test notification
@@ -344,7 +221,11 @@ func countPreferencesUsing(prefs []*happydns.NotificationPreference, id happydns
 // @Router		/notifications/channels/{channelId}/test [post]
 func (nc *NotificationController) TestChannel(c *gin.Context) {
 	user := middleware.MyUser(c)
-	ch := middleware.MyNotificationChannel(c)
+	ch, err := nc.channels.GetChannel(user, middleware.MyNotificationChannelId(c))
+	if err != nil {
+		notificationError(c, err)
+		return
+	}
 
 	if err := nc.dispatcher.SendTestNotification(c.Request.Context(), ch, user); err != nil {
 		if errors.Is(err, notifPkg.ErrChannelTypeDisabled) {
@@ -358,76 +239,16 @@ func (nc *NotificationController) TestChannel(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"message": "Test notification sent"})
 }
 
-// Hours, when set, must be in 0–23. Timezone, when set, must be a valid IANA name.
-func validateQuietHours(p *happydns.NotificationPreference) error {
-	if p.QuietStart != nil && (*p.QuietStart < 0 || *p.QuietStart > 23) {
-		return fmt.Errorf("quietStart must be between 0 and 23")
-	}
-	if p.QuietEnd != nil && (*p.QuietEnd < 0 || *p.QuietEnd > 23) {
-		return fmt.Errorf("quietEnd must be between 0 and 23")
-	}
-	if p.Timezone != "" {
-		if _, err := time.LoadLocation(p.Timezone); err != nil {
-			return fmt.Errorf("timezone %q is not a valid IANA name", p.Timezone)
-		}
-	}
-	return nil
-}
-
-// channelIdSet returns the set of ids, as strings.
-func channelIdSet(ids []happydns.Identifier) map[string]bool {
-	set := make(map[string]bool, len(ids))
-	for _, id := range ids {
-		set[id.String()] = true
-	}
-	return set
-}
-
-// checkAddedChannels refuses with a happydns.ValidationError a preference
-// listing a channel its user does not have: it would never match, and the
-// preference would send nothing. Only the channels not in listed, those the
-// stored preference lists, are checked: the interface sends back the ones it
-// does not show, and a reference left from before stays editable.
-func (nc *NotificationController) checkAddedChannels(pref *happydns.NotificationPreference, listed map[string]bool) error {
-	channels, err := nc.channelStore.ListChannelsByUser(pref.UserId)
-	if err != nil {
-		return err
-	}
-
-	for _, id := range pref.ChannelIds {
-		if listed[id.String()] {
-			continue
-		}
-		if !slices.ContainsFunc(channels, func(ch *happydns.NotificationChannel) bool { return ch.Id.Equals(id) }) {
-			return happydns.ValidationError{Msg: fmt.Sprintf("unknown notification channel %q", id.String())}
-		}
-	}
-	return nil
-}
-
-// preferenceChannelsError answers what checkAddedChannels failed with.
-func preferenceChannelsError(c *gin.Context, err error) {
-	if errors.As(err, new(happydns.ValidationError)) {
-		middleware.ErrorResponse(c, http.StatusBadRequest, err)
-	} else {
-		internalError(c, err)
-	}
-}
-
 // @Summary	List notification preferences
 // @Tags		notifications
 // @Produce	json
 // @Success	200	{array}		happydns.NotificationPreference
 // @Router		/notifications/preferences [get]
 func (nc *NotificationController) ListPreferences(c *gin.Context) {
-	user := middleware.MyUser(c)
-	prefs, err := nc.prefStore.ListPreferencesByUser(user.Id)
+	prefs, err := nc.prefs.ListPreferences(middleware.MyUser(c))
 	if err != nil {
 		internalError(c, err)
 		return
-	}
-	if prefs == nil {
-		prefs = []*happydns.NotificationPreference{}
 	}
 	c.JSON(http.StatusOK, prefs)
 }
@@ -441,32 +262,18 @@ func (nc *NotificationController) ListPreferences(c *gin.Context) {
 // @Failure	400		{object}	happydns.ErrorResponse	"Unknown channel listed"
 // @Router		/notifications/preferences [post]
 func (nc *NotificationController) CreatePreference(c *gin.Context) {
-	user := middleware.MyUser(c)
-
 	var pref happydns.NotificationPreference
 	if err := c.ShouldBindJSON(&pref); err != nil {
 		middleware.ErrorResponse(c, http.StatusBadRequest, err)
 		return
 	}
 
-	pref.UserId = user.Id
-
-	if err := validateQuietHours(&pref); err != nil {
-		middleware.ErrorResponse(c, http.StatusBadRequest, err)
+	created, err := nc.prefs.CreatePreference(middleware.MyUser(c), &pref)
+	if err != nil {
+		notificationError(c, err)
 		return
 	}
-
-	if err := nc.checkAddedChannels(&pref, nil); err != nil {
-		preferenceChannelsError(c, err)
-		return
-	}
-
-	if err := nc.prefStore.CreatePreference(&pref); err != nil {
-		internalError(c, err)
-		return
-	}
-
-	c.JSON(http.StatusCreated, pref)
+	c.JSON(http.StatusCreated, created)
 }
 
 // @Summary	Get a notification preference
@@ -476,7 +283,12 @@ func (nc *NotificationController) CreatePreference(c *gin.Context) {
 // @Success	200		{object}	happydns.NotificationPreference
 // @Router		/notifications/preferences/{prefId} [get]
 func (nc *NotificationController) GetPreference(c *gin.Context) {
-	c.JSON(http.StatusOK, middleware.MyNotificationPreference(c))
+	pref, err := nc.prefs.GetPreference(middleware.MyUser(c), middleware.MyNotificationPreferenceId(c))
+	if err != nil {
+		notificationError(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, pref)
 }
 
 // Absent body fields preserved (see UpdateChannel).
@@ -491,35 +303,27 @@ func (nc *NotificationController) GetPreference(c *gin.Context) {
 //	@Failure	400		{object}	happydns.ErrorResponse	"Unknown channel listed"
 //	@Router		/notifications/preferences/{prefId} [put]
 func (nc *NotificationController) UpdatePreference(c *gin.Context) {
-	existing := middleware.MyNotificationPreference(c)
-
-	listed := channelIdSet(existing.ChannelIds)
-
-	pref := existing.Clone()
-	if err := c.ShouldBindJSON(pref); err != nil {
+	// Read up front, as in UpdateChannel.
+	body, err := c.GetRawData()
+	if err != nil {
 		middleware.ErrorResponse(c, http.StatusBadRequest, err)
 		return
 	}
 
-	pref.Id = existing.Id
-	pref.UserId = existing.UserId
-
-	if err := validateQuietHours(pref); err != nil {
-		middleware.ErrorResponse(c, http.StatusBadRequest, err)
+	var bindErr error
+	updated, err := nc.prefs.UpdatePreference(middleware.MyUser(c), middleware.MyNotificationPreferenceId(c), func(pref *happydns.NotificationPreference) error {
+		bindErr = binding.JSON.BindBody(body, pref)
+		return bindErr
+	})
+	if bindErr != nil {
+		middleware.ErrorResponse(c, http.StatusBadRequest, bindErr)
 		return
 	}
-
-	if err := nc.checkAddedChannels(pref, listed); err != nil {
-		preferenceChannelsError(c, err)
+	if err != nil {
+		notificationError(c, err)
 		return
 	}
-
-	if err := nc.prefStore.UpdatePreference(pref); err != nil {
-		internalError(c, err)
-		return
-	}
-
-	c.JSON(http.StatusOK, pref)
+	c.JSON(http.StatusOK, updated)
 }
 
 // @Summary	Delete a notification preference
@@ -528,13 +332,10 @@ func (nc *NotificationController) UpdatePreference(c *gin.Context) {
 // @Success	204
 // @Router		/notifications/preferences/{prefId} [delete]
 func (nc *NotificationController) DeletePreference(c *gin.Context) {
-	pref := middleware.MyNotificationPreference(c)
-
-	if err := nc.prefStore.DeletePreference(pref.Id); err != nil {
-		internalError(c, err)
+	if err := nc.prefs.DeletePreference(middleware.MyUser(c), middleware.MyNotificationPreferenceId(c)); err != nil {
+		notificationError(c, err)
 		return
 	}
-
 	c.Status(http.StatusNoContent)
 }
 
@@ -545,25 +346,17 @@ func (nc *NotificationController) DeletePreference(c *gin.Context) {
 // @Success	200		{array}		happydns.NotificationRecord
 // @Router		/notifications/history [get]
 func (nc *NotificationController) ListHistory(c *gin.Context) {
-	user := middleware.MyUser(c)
-
-	limit := 50
-	if l := c.Query("limit"); l != "" {
-		if parsed, err := strconv.Atoi(l); err == nil && parsed > 0 {
-			limit = parsed
-		}
-	}
-	if limit > maxHistoryLimit {
-		limit = maxHistoryLimit
+	// Malformed, it is no limit: the default one applies.
+	// On overflow, Atoi returns its bound with the error.
+	limit, err := strconv.Atoi(c.Query("limit"))
+	if err != nil {
+		limit = 0
 	}
 
-	records, err := nc.recordStore.ListRecordsByUser(user.Id, limit)
+	records, err := nc.history.ListHistory(middleware.MyUser(c), limit)
 	if err != nil {
 		internalError(c, err)
 		return
-	}
-	if records == nil {
-		records = []*happydns.NotificationRecord{}
 	}
 	c.JSON(http.StatusOK, records)
 }

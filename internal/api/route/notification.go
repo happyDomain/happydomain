@@ -30,7 +30,6 @@ import (
 
 	"git.happydns.org/happyDomain/internal/api/controller"
 	"git.happydns.org/happyDomain/internal/api/middleware"
-	notifPkg "git.happydns.org/happyDomain/internal/notifier"
 	notifUC "git.happydns.org/happyDomain/internal/usecase/notification"
 	happydns "git.happydns.org/happyDomain/model"
 )
@@ -38,12 +37,11 @@ import (
 func DeclareNotificationRoutes(
 	apiAuthRoutes *gin.RouterGroup,
 	dispatcher *notifUC.Dispatcher,
-	registry *notifPkg.Registry,
-	channelStore notifUC.NotificationChannelStorage,
-	prefStore notifUC.NotificationPreferenceStorage,
-	recordStore notifUC.NotificationRecordStorage,
+	channelUC *notifUC.ChannelUsecase,
+	prefUC *notifUC.PreferenceUsecase,
+	historyUC *notifUC.HistoryUsecase,
 ) *controller.NotificationController {
-	nc := controller.NewNotificationController(dispatcher, registry, channelStore, prefStore, recordStore)
+	nc := controller.NewNotificationController(dispatcher, channelUC, prefUC, historyUC)
 
 	notif := apiAuthRoutes.Group("/notifications")
 
@@ -55,7 +53,7 @@ func DeclareNotificationRoutes(
 	channels.GET("", nc.ListChannels)
 	channels.POST("", nc.CreateChannel)
 
-	channelID := channels.Group("/:channelId", middleware.NotificationChannelHandler(channelStore))
+	channelID := channels.Group("/:channelId", middleware.NotificationChannelHandler())
 	channelID.GET("", nc.GetChannel)
 	channelID.PUT("", nc.UpdateChannel)
 	channelID.DELETE("", nc.DeleteChannel)
@@ -86,7 +84,7 @@ func DeclareNotificationRoutes(
 	prefs.GET("", nc.ListPreferences)
 	prefs.POST("", nc.CreatePreference)
 
-	prefID := prefs.Group("/:prefId", middleware.NotificationPreferenceHandler(prefStore))
+	prefID := prefs.Group("/:prefId", middleware.NotificationPreferenceHandler())
 	prefID.GET("", nc.GetPreference)
 	prefID.PUT("", nc.UpdatePreference)
 	prefID.DELETE("", nc.DeletePreference)

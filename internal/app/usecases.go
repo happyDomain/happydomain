@@ -220,6 +220,9 @@ func (app *App) initUsecases() {
 		log.Printf("Notification channel types enabled: %v", registry.Types())
 	}
 	app.usecases.notificationRegistry = registry
+	app.usecases.notificationChannels = notifUC.NewChannelUsecase(app.store, app.store, registry)
+	app.usecases.notificationPrefs = notifUC.NewPreferenceUsecase(app.store, app.store)
+	app.usecases.notificationHistory = notifUC.NewHistoryUsecase(app.store)
 	app.usecases.keystores = usecase.NewKeystoreUsecase(app.secrets, app.secretHolders()).
 		WithLoginPasswords(authUserService)
 	if app.cfg.EnableKeystoreExtraction {

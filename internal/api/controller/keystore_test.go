@@ -260,14 +260,14 @@ func TestSealErrorKeystoreLocked(t *testing.T) {
 
 	w := httptest.NewRecorder()
 	c, _ := gin.CreateTestContext(w)
-	sealError(c, happydns.KeystoreLockedError{KeystoreLock: happydns.KeystoreLock{Ref: "abc"}})
+	notificationError(c, happydns.KeystoreLockedError{KeystoreLock: happydns.KeystoreLock{Ref: "abc"}})
 	if w.Code != http.StatusLocked {
 		t.Errorf("locked keystore = %d, want 423", w.Code)
 	}
 
 	w = httptest.NewRecorder()
 	c, _ = gin.CreateTestContext(w)
-	sealError(c, happydns.ErrKeystoreLocked)
+	notificationError(c, happydns.ErrKeystoreLocked)
 	if w.Code != http.StatusBadRequest {
 		t.Errorf("bare ErrKeystoreLocked = %d, want 400", w.Code)
 	}

@@ -36,6 +36,7 @@ import (
 	"git.happydns.org/happyDomain/internal/secret"
 	"git.happydns.org/happyDomain/internal/storage"
 	"git.happydns.org/happyDomain/internal/storage/inmemory"
+	notifUC "git.happydns.org/happyDomain/internal/usecase/notification"
 	"git.happydns.org/happyDomain/model"
 )
 
@@ -109,7 +110,16 @@ func newTestNotificationController(t *testing.T) (*NotificationController, stora
 	if err != nil {
 		t.Fatal(err)
 	}
-	return NewNotificationController(nil, newWebhookRegistry(t), db, db, db), db
+	return newNotificationControllerFor(newWebhookRegistry(t), db), db
+}
+
+// newNotificationControllerFor returns a controller whose usecases use
+// registry over db.
+func newNotificationControllerFor(registry *notifPkg.Registry, db storage.Storage) *NotificationController {
+	return NewNotificationController(nil,
+		notifUC.NewChannelUsecase(db, db, registry),
+		notifUC.NewPreferenceUsecase(db, db),
+		notifUC.NewHistoryUsecase(db))
 }
 
 func channelRequest(t *testing.T, method string, body string, user *happydns.User, existing *happydns.NotificationChannel) (*httptest.ResponseRecorder, *gin.Context) {
@@ -120,7 +130,7 @@ func channelRequest(t *testing.T, method string, body string, user *happydns.Use
 	c.Request.Header.Set("Content-Type", "application/json")
 	c.Set("LoggedUser", user)
 	if existing != nil {
-		c.Set("notification_channel", existing)
+		c.Set("notification_channel_id", existing.Id)
 	}
 	return w, c
 }
@@ -167,8 +177,14 @@ func TestCreateChannelIgnoresClientId(t *testing.T) {
 // old type, secrets included, into the new one. The refused update leaves the
 // stored channel as it was, config and secret included.
 func TestUpdateChannelRejectsTypeChange(t *testing.T) {
-	nc, db := newTestNotificationController(t)
-	nc.registry.Register(notifPkg.Adapt(notifPkg.NewEmailSender(nil, "https://happydomain.example"), nil))
+	gin.SetMode(gin.TestMode)
+	db, err := inmemory.Instantiate()
+	if err != nil {
+		t.Fatal(err)
+	}
+	registry := newWebhookRegistry(t)
+	registry.Register(notifPkg.Adapt(notifPkg.NewEmailSender(nil, "https://happydomain.example"), nil))
+	nc := newNotificationControllerFor(registry, db)
 
 	user := &happydns.User{Id: happydns.Identifier{0x01}}
 	existingId := newTestIdentifier(t)
@@ -214,7 +230,7 @@ func TestUpdatePreferenceLeavesExistingAlone(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	nc := NewNotificationController(nil, newChannelRegistry(), db, db, db)
+	nc := newNotificationControllerFor(newChannelRegistry(), db)
 
 	user := &happydns.User{Id: happydns.Identifier{0x01}}
 	start := 22
@@ -238,7 +254,7 @@ func TestUpdatePreferenceLeavesExistingAlone(t *testing.T) {
 	c.Request = httptest.NewRequest(http.MethodPut, "/notifications/preferences", bytes.NewBufferString(`{"quietStart":5,"channelIds":[`+string(chId)+`]}`))
 	c.Request.Header.Set("Content-Type", "application/json")
 	c.Set("LoggedUser", user)
-	c.Set("notification_preference", existing)
+	c.Set("notification_preference_id", existing.Id)
 
 	nc.UpdatePreference(c)
 	if w.Code != http.StatusOK {

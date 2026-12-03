@@ -196,10 +196,9 @@ func (app *App) setupRouter() {
 
 			Keystores:              app.usecases.keystores,
 			NotificationDispatcher: app.usecases.notificationDispatcher,
-			NotificationRegistry:   app.usecases.notificationRegistry,
-			NotificationChannels:   app.store,
-			NotificationPrefs:      app.store,
-			NotificationRecords:    app.store,
+			NotificationChannelUC:  app.usecases.notificationChannels,
+			NotificationPrefUC:     app.usecases.notificationPrefs,
+			NotificationHistoryUC:  app.usecases.notificationHistory,
 		},
 	)
 	web.DeclareRoutes(app.cfg, baserouter, app.captchaVerifier)
