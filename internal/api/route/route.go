@@ -130,7 +130,8 @@ func DeclareRoutes(cfg *happydns.Options, router *gin.RouterGroup, dep Dependenc
 
 	declareRouteSwagger(cfg, baseRoutes)
 
-	apiRoutes := router.Group("/api")
+	// Nothing of the API is kept by a cache unless a route says otherwise.
+	apiRoutes := router.Group("/api", middleware.NoStore())
 
 	lc := DeclareAuthenticationRoutes(
 		cfg,
@@ -166,7 +167,8 @@ func DeclareRoutes(cfg *happydns.Options, router *gin.RouterGroup, dep Dependenc
 	DeclareUserRecoveryRoutes(apiRoutes, dep.AuthUser, auc)
 	DeclareVersionRoutes(apiRoutes)
 
-	apiAuthRoutes := router.Group("/api")
+	// Below apiRoutes, so that it shares its no-store.
+	apiAuthRoutes := apiRoutes.Group("")
 
 	if cfg.NoAuth {
 		apiAuthRoutes.Use(middleware.NoAuthMiddleware(dep.Authentication))

@@ -23,6 +23,7 @@ package controller
 
 import (
 	"net/http"
+	"time"
 
 	"github.com/gin-gonic/gin"
 
@@ -77,7 +78,7 @@ func (psc *ProviderSpecsController) GetProviderSpecIcon(c *gin.Context) {
 
 	// The icon may have been fetched from the provider's website, so it gets
 	// the same treatment as any other third-party bytes served from our origin.
-	middleware.ServeSandboxedImage(c, contentType, cnt)
+	middleware.ServeSandboxedImage(c, 7*24*time.Hour, contentType, cnt)
 }
 
 // GetProviderSpec returns a description of the expected settings and the provider capabilities.

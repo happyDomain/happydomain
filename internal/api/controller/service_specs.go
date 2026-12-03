@@ -27,6 +27,7 @@ import (
 	"net/http"
 	"reflect"
 	"strconv"
+	"time"
 
 	"github.com/gin-gonic/gin"
 
@@ -80,7 +81,9 @@ func (ssc *ServiceSpecsController) GetServiceSpecIcon(c *gin.Context) {
 		return
 	}
 
-	c.Data(http.StatusOK, "image/png", cnt)
+	// The same for every user, and only changing with a deployment: only the
+	// icon itself may be kept, never an error.
+	middleware.ServePublicData(c, 24*time.Hour, "image/png", cnt)
 }
 
 // GetServiceSpec returns a description of the expected fields.

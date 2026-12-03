@@ -23,6 +23,7 @@ package middleware
 
 import (
 	"net/http"
+	"time"
 
 	"github.com/gin-gonic/gin"
 )
@@ -39,11 +40,11 @@ func setSandboxHeaders(c *gin.Context, extraCSP string) {
 }
 
 // ServeSandboxedImage writes bytes fetched from a third party (an icon, a
-// provider logo) as if they were served from our own origin.
-func ServeSandboxedImage(c *gin.Context, contentType string, data []byte) {
-	c.Header("Cache-Control", "public, max-age=86400")
+// provider logo) as if they were served from our own origin. Caches, the
+// service worker of the web interface included, may keep them for maxAge.
+func ServeSandboxedImage(c *gin.Context, maxAge time.Duration, contentType string, data []byte) {
 	setSandboxHeaders(c, "")
-	c.Data(http.StatusOK, contentType, data)
+	ServePublicData(c, maxAge, contentType, data)
 }
 
 // ServeSandboxedHTML writes an HTML document built from third party data

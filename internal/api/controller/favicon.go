@@ -23,6 +23,7 @@ package controller
 
 import (
 	"net/http"
+	"time"
 
 	"github.com/gin-gonic/gin"
 
@@ -62,5 +63,5 @@ func (fc *FaviconController) GetDomainFavicon(c *gin.Context) {
 
 	// These bytes come from a host the caller named but are served from our
 	// own origin. The service only ever returns an image content type.
-	middleware.ServeSandboxedImage(c, contentType, iconBytes)
+	middleware.ServeSandboxedImage(c, 24*time.Hour, contentType, iconBytes)
 }

@@ -229,6 +229,8 @@ func NoRoute(cfg *happydns.Options, router *gin.Engine) {
 	serveIndex := serveOrReverse("/", cfg)
 	router.NoRoute(func(c *gin.Context) {
 		if strings.HasPrefix(c.Request.URL.Path, cfg.BasePath+"/api") || strings.Contains(c.Request.Header.Get("Accept"), "application/json") {
+			// Outside the API groups, which set it for everything else.
+			c.Header("Cache-Control", "no-store")
 			c.JSON(404, gin.H{"code": "PAGE_NOT_FOUND", "errmsg": "Page not found"})
 		} else if cfg.BasePath != "" && !strings.HasPrefix(c.Request.URL.Path, cfg.BasePath) {
 			c.Redirect(http.StatusFound, cfg.BasePath+c.Request.URL.Path)
