@@ -111,7 +111,7 @@ func splitOrigin(services map[happydns.Subdomain][]*happydns.Service) (*origin, 
 // one applied, completed by the one of the zone, or else the one of the
 // zone. The one of the zone stays when the one applied gives the same
 // records.
-func (s *Service) keepOrigin(zone, add *origin, domainOrigin string) *origin {
+func keepOrigin(zone, add *origin, fingerprint func(happydns.Subdomain, *happydns.Service) []byte) *origin {
 	switch {
 	case add == nil:
 		return zone
@@ -119,7 +119,7 @@ func (s *Service) keepOrigin(zone, add *origin, domainOrigin string) *origin {
 		return add
 	}
 	completeOrigin(zone.service, add.service)
-	if s.sameService(zone.subdomain, zone.service, add.service, domainOrigin) {
+	if sameAs([]*happydns.Service{zone.service}, zone.subdomain, add.service, fingerprint) >= 0 {
 		return zone
 	}
 	return add

@@ -32,6 +32,7 @@ import (
 
 	"github.com/miekg/dns"
 
+	"git.happydns.org/happyDomain/internal/helpers"
 	"git.happydns.org/happyDomain/internal/serviceanalyzer"
 	"git.happydns.org/happyDomain/internal/storage"
 	"git.happydns.org/happyDomain/internal/storage/inmemory"
@@ -41,7 +42,7 @@ import (
 	"git.happydns.org/happyDomain/internal/usecase/zonetemplate"
 	"git.happydns.org/happyDomain/model"
 	_ "git.happydns.org/happyDomain/services"
-	_ "git.happydns.org/happyDomain/services/abstract"
+	"git.happydns.org/happyDomain/services/abstract"
 )
 
 // records edits the records of a zone, as the zone use cases do.
@@ -950,6 +951,196 @@ $TTL 3600
 	}
 }
 
+// A service of the zone giving the same records as one of the file stays,
+// with its id and metadata.
+func TestApplyRecordsKeepsTheSameServices(t *testing.T) {
+	for _, mode := range []happydns.ZoneTemplateApplyMode{happydns.ZoneTemplateMerge, happydns.ZoneTemplateOverwrite} {
+		t.Run(string(mode), func(t *testing.T) {
+			f := newFixture(t, 0)
+			domain, zone := f.newZone(t, "target.org.", targetZone)
+			www := zone.Services["www"][0]
+			www.UserComment = "the site"
+
+			zone, err := f.applyRecords(t, domain, zone, "www 3600 IN A 198.51.100.1\n", mode)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := zone.Services["www"]; len(got) != 1 || got[0] != www {
+				t.Errorf("services at www after the file: %v, want the one of the zone", got)
+			}
+		})
+	}
+}
+
+// A service of the file in place of a single one of its type on its name
+// succeeds it: it takes its id, comment and aliases, not its propagation,
+// its records were never published.
+func TestApplyRecordsSucceedsTheServiceItChanges(t *testing.T) {
+	for _, mode := range []happydns.ZoneTemplateApplyMode{happydns.ZoneTemplateMerge, happydns.ZoneTemplateOverwrite} {
+		t.Run(string(mode), func(t *testing.T) {
+			f := newFixture(t, 0)
+			domain, zone := f.newZone(t, "target.org.", targetZone)
+			published := time.Now()
+			mx := mxOf(t, zone)
+			mx.UserComment = "the mail"
+			mx.Aliases = []string{"post"}
+			mx.PropagatedAt = &published
+			oldId := mx.Id
+
+			zone, err := f.applyRecords(t, domain, zone, "@ 3600 IN MX 20 mx.new.net.\n", mode)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			got := mxOf(t, zone)
+			if got == mx {
+				t.Fatal("the MX of the zone is kept, want the one of the file")
+			}
+			if !got.Id.Equals(oldId) || got.UserComment != "the mail" || !slices.Equal(got.Aliases, []string{"post"}) {
+				t.Errorf("MX after the file: id %s, comment %q, aliases %v; want those of the zone", got.Id, got.UserComment, got.Aliases)
+			}
+			if got.PropagatedAt != nil {
+				t.Errorf("MX after the file propagated at %v, want never published", got.PropagatedAt)
+			}
+		})
+	}
+}
+
+// A key of the file in place of one of the zone keeps the username of the
+// zone, which no record gives. Merged, it would stand next to it.
+func TestApplyRecordsKeepsTheUsernameOfAKey(t *testing.T) {
+	f := newFixture(t, 0)
+	name := helpers.EmailIdentifier("hugh") + "._openpgpkey"
+	domain, zone := f.newZone(t, "target.org.", targetZone+name+" IN OPENPGPKEY AQID\n")
+	keyOf(t, zone).Username = "hugh"
+
+	zone, err := f.applyRecords(t, domain, zone, name+" 3600 IN OPENPGPKEY BAUG\n", happydns.ZoneTemplateOverwrite)
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := keyOf(t, zone)
+	if key.Record.PublicKey != "BAUG" || key.Username != "hugh" {
+		t.Errorf("key after the file: %s, username %q; want BAUG of hugh", key.Record.PublicKey, key.Username)
+	}
+}
+
+// keyOf finds the only OpenPGP key of zone, which the analyzer puts at the
+// apex.
+func keyOf(t *testing.T, zone *happydns.Zone) *abstract.OpenPGP {
+	t.Helper()
+	var keys []*abstract.OpenPGP
+	for _, s := range zone.Services[""] {
+		if key, ok := s.Service.(*abstract.OpenPGP); ok {
+			keys = append(keys, key)
+		}
+	}
+	if len(keys) != 1 {
+		t.Fatalf("%d OpenPGP keys at the apex, want 1", len(keys))
+	}
+	return keys[0]
+}
+
+// Merged next to the services of the zone, or among several of its type
+// replaced, a service of the file has no predecessor: it gets an id of its
+// own.
+func TestApplyRecordsNewServicesGetTheirOwnId(t *testing.T) {
+	for name, tc := range map[string]struct {
+		file string
+		mode happydns.ZoneTemplateApplyMode
+	}{
+		"merged next to":       {"svc 3600 IN HTTPS 3 . alpn=h3\n", happydns.ZoneTemplateMerge},
+		"replacing among many": {"svc 3600 IN HTTPS 3 . alpn=h3\nsvc 3600 IN HTTPS 4 . alpn=h3\n", happydns.ZoneTemplateOverwrite},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := newFixture(t, 0)
+			domain, zone := f.newZone(t, "target.org.", targetZone+"svc IN HTTPS 1 . alpn=h2\nsvc IN HTTPS 2 . alpn=h2\n")
+			var oldIds []string
+			for _, s := range zone.Services["svc"] {
+				oldIds = append(oldIds, s.Id.String())
+			}
+			if len(oldIds) != 2 {
+				t.Fatalf("%d services at svc in the zone, want 2", len(oldIds))
+			}
+
+			zone, err := f.applyRecords(t, domain, zone, tc.file, tc.mode)
+			if err != nil {
+				t.Fatal(err)
+			}
+			n := 0
+			for _, s := range zone.Services["svc"] {
+				if !slices.Contains(oldIds, s.Id.String()) {
+					n++
+				}
+			}
+			if want := strings.Count(tc.file, "\n"); n != want {
+				t.Errorf("%d services at svc with an id of their own, want %d", n, want)
+			}
+		})
+	}
+}
+
+// Merging the same file twice changes nothing the second time.
+func TestApplyRecordsTwice(t *testing.T) {
+	for name, file := range map[string]string{
+		"a service":  "@ 3600 IN MX 20 mx.new.net.\n",
+		"a lone NS":  "@ 3600 IN NS ns9.other.net.\n",
+		"a lone SOA": "@ 3600 IN SOA ns9.other.net. hostmaster 9 7200 3600 1209600 3600\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := newFixture(t, 0)
+			domain, zone := f.newZone(t, "target.org.", targetZone)
+
+			zone, err := f.applyRecords(t, domain, zone, file, happydns.ZoneTemplateMerge)
+			if err != nil {
+				t.Fatal(err)
+			}
+			before := map[*happydns.Service]bool{}
+			for _, svcs := range zone.Services {
+				for _, svc := range svcs {
+					before[svc] = true
+				}
+			}
+
+			zone, err = f.applyRecords(t, domain, zone, file, happydns.ZoneTemplateMerge)
+			if err != nil {
+				t.Fatal(err)
+			}
+			n := 0
+			for subdomain, svcs := range zone.Services {
+				for _, svc := range svcs {
+					n++
+					if !before[svc] {
+						t.Errorf("the second merge changed the service %s at %q", svc.Type, subdomain)
+					}
+				}
+			}
+			if n != len(before) {
+				t.Errorf("%d services after the second merge, want %d", n, len(before))
+			}
+		})
+	}
+}
+
+// mxOf finds the only service of zone giving MX records at its apex.
+func mxOf(t *testing.T, zone *happydns.Zone) *happydns.Service {
+	t.Helper()
+	var found *happydns.Service
+	for _, s := range zone.Services[""] {
+		for _, rr := range happydns.ServiceRecords(s.Service) {
+			if rr.Header().Rrtype == dns.TypeMX {
+				if found != nil && found != s {
+					t.Fatal("several services give MX records")
+				}
+				found = s
+			}
+		}
+	}
+	if found == nil {
+		t.Fatal("no service gives MX records")
+	}
+	return found
+}
+
 // An origin among the applied services replaces the one of the zone.
 func TestApplyTheOriginOfTheTemplate(t *testing.T) {
 	for _, mode := range []happydns.ZoneTemplateApplyMode{happydns.ZoneTemplateMerge, happydns.ZoneTemplateOverwrite} {
@@ -1070,4 +1261,18 @@ func TestApplyNeverSharesAnId(t *testing.T) {
 			ids = append(ids, svc.Id.String())
 		}
 	}
+}
+
+// applyRecords applies the records of file, as a template holding them.
+func (f *fixture) applyRecords(t *testing.T, domain *happydns.Domain, zone *happydns.Zone, file string, mode happydns.ZoneTemplateApplyMode) (*happydns.Zone, error) {
+	t.Helper()
+	tpl, err := f.uc.CreateZoneTemplate(alice, happydns.ZoneTemplateInput{Name: "records"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	tpl, err = f.uc.AddZoneTemplateRecords(alice, tpl.Id, strings.Split(strings.TrimSuffix(file, "\n"), "\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return f.uc.ApplyZoneTemplate(alice, domain, zone, happydns.ApplyZoneTemplateForm{TemplateId: tpl.Id, Mode: mode})
 }

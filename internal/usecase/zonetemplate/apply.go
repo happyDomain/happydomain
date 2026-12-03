@@ -29,6 +29,7 @@ import (
 	"github.com/miekg/dns"
 
 	svc "git.happydns.org/happyDomain/internal/serviceanalyzer"
+	zoneUC "git.happydns.org/happyDomain/internal/usecase/zone"
 	"git.happydns.org/happyDomain/model"
 )
 
@@ -46,31 +47,123 @@ func (s *Service) ApplyZoneTemplate(user *happydns.User, domain *happydns.Domain
 	if err != nil {
 		return nil, err
 	}
-	// Services without TTL of their own followed the default TTL of the
-	// template, which the zone may not share: pin it.
-	if t.DefaultTTL != zone.DefaultTTL {
+	return s.apply(user, domain, zone, services, t.DefaultTTL, form.Mode)
+}
+
+// apply merges or overwrites services into zone; it takes ownership of them.
+// A service of the zone giving the same records as one applied stays, with
+// its id and metadata. A service applied in place of a single one of its
+// type on its name succeeds it (see succeed); the others come with ids of
+// their own.
+func (s *Service) apply(user *happydns.User, domain *happydns.Domain, zone *happydns.Zone, services map[happydns.Subdomain][]*happydns.Service, defaultTTL uint32, mode happydns.ZoneTemplateApplyMode) (*happydns.Zone, error) {
+	// Services without TTL of their own followed the default TTL of their
+	// source, which the zone may not share: pin it.
+	if defaultTTL != zone.DefaultTTL {
 		for _, svcs := range services {
 			for _, svc := range svcs {
 				if svc.Ttl == 0 {
-					svc.Ttl = t.DefaultTTL
+					svc.Ttl = defaultTTL
 				}
 			}
 		}
 	}
 
 	return s.zones.ActionOnEditableZone(user, domain, zone, func(z *happydns.Zone) error {
+		previous := z.Services
+		fingerprint := s.fingerprinter(domain.DomainName)
 		zoneOrigin, zoneServices := splitOrigin(z.Services)
 		addOrigin, addServices := splitOrigin(services)
-		if form.Mode == happydns.ZoneTemplateOverwrite {
-			z.Services = addServices
+		if mode == happydns.ZoneTemplateOverwrite {
+			z.Services = overwrite(zoneServices, addServices, fingerprint)
 		} else {
-			z.Services = s.merge(zoneServices, addServices, domain.DomainName)
+			z.Services = s.merge(zoneServices, addServices, domain.DomainName, fingerprint)
 		}
-		if o := s.keepOrigin(zoneOrigin, addOrigin, domain.DomainName); o != nil {
+		if o := keepOrigin(zoneOrigin, addOrigin, fingerprint); o != nil {
 			z.Services[o.subdomain] = append([]*happydns.Service{o.service}, z.Services[o.subdomain]...)
+		}
+		// Merged, the services gone are those replaced by a service applied.
+		gone, added := removed(previous, z.Services), removed(z.Services, previous)
+		for add, match := range zoneUC.MatchServices(gone, added, domain.DomainName) {
+			if match.Old != nil {
+				succeed(match.Old, add)
+			}
 		}
 		return nil
 	})
+}
+
+// removed lists the services of before not in after.
+func removed(before, after map[happydns.Subdomain][]*happydns.Service) map[happydns.Subdomain][]*happydns.Service {
+	ret := map[happydns.Subdomain][]*happydns.Service{}
+	for subdomain, svcs := range before {
+		for _, svc := range svcs {
+			if !slices.Contains(after[subdomain], svc) {
+				ret[subdomain] = append(ret[subdomain], svc)
+			}
+		}
+	}
+	return ret
+}
+
+// succeed gives add, applied in place of existing, the identity of
+// existing: its id, comment and aliases, so that what refers to it, such as
+// the configuration of its checkers, follows, and what its records do not
+// give. Not when it was propagated nor its owner: the records of add were
+// never published.
+func succeed(existing, add *happydns.Service) {
+	add.Id = existing.Id
+	add.UserComment = existing.UserComment
+	add.Aliases = slices.Clone(existing.Aliases)
+	if enricher, ok := add.Service.(happydns.MetadataEnricher); ok {
+		enricher.EnrichFromPrevious(existing.Service)
+	}
+}
+
+// fingerprinter computes, once each, the fingerprints of the records of
+// services under origin; nil for a service giving no valid records.
+func (s *Service) fingerprinter(origin string) func(happydns.Subdomain, *happydns.Service) []byte {
+	fingerprints := map[*happydns.Service][]byte{}
+	return func(subdomain happydns.Subdomain, svc *happydns.Service) []byte {
+		if h, ok := fingerprints[svc]; ok {
+			return h
+		}
+		h, err := s.validator.Validate(svc.Service, subdomain, happydns.Origin(origin))
+		if err != nil {
+			h = nil
+		}
+		fingerprints[svc] = h
+		return h
+	}
+}
+
+// sameAs is the index in svcs of a service of the type of add giving the
+// same records, or -1.
+func sameAs(svcs []*happydns.Service, subdomain happydns.Subdomain, add *happydns.Service, fingerprint func(happydns.Subdomain, *happydns.Service) []byte) int {
+	h := fingerprint(subdomain, add)
+	if h == nil {
+		return -1
+	}
+	return slices.IndexFunc(svcs, func(existing *happydns.Service) bool {
+		return existing.Type == add.Type && bytes.Equal(fingerprint(subdomain, existing), h)
+	})
+}
+
+// overwrite replaces the services of zone by those of the template. A
+// service of the zone giving the same records as one of the template stays
+// in its place.
+func overwrite(zone, template map[happydns.Subdomain][]*happydns.Service, fingerprint func(happydns.Subdomain, *happydns.Service) []byte) map[happydns.Subdomain][]*happydns.Service {
+	ret := map[happydns.Subdomain][]*happydns.Service{}
+	for subdomain, svcs := range template {
+		candidates := slices.Clone(zone[subdomain])
+		for _, add := range svcs {
+			if i := sameAs(candidates, subdomain, add, fingerprint); i >= 0 {
+				add = candidates[i]
+				candidates = slices.Delete(candidates, i, i+1)
+			}
+			ret[subdomain] = append(ret[subdomain], add)
+		}
+	}
+	return ret
 }
 
 // merge adds the services of the template to those of zone, without
@@ -81,7 +174,7 @@ func (s *Service) ApplyZoneTemplate(user *happydns.User, domain *happydns.Domain
 //   - of a type it cannot stand next to, or that cannot stand next to it;
 //   - all of its name, when it has to be alone there, as a CNAME;
 //   - the one alone there, unless it can stand next to it.
-func (s *Service) merge(zone, template map[happydns.Subdomain][]*happydns.Service, origin string) map[happydns.Subdomain][]*happydns.Service {
+func (s *Service) merge(zone, template map[happydns.Subdomain][]*happydns.Service, origin string, fingerprint func(happydns.Subdomain, *happydns.Service) []byte) map[happydns.Subdomain][]*happydns.Service {
 	ret := map[happydns.Subdomain][]*happydns.Service{}
 	for subdomain, svcs := range zone {
 		ret[subdomain] = slices.Clone(svcs)
@@ -90,9 +183,7 @@ func (s *Service) merge(zone, template map[happydns.Subdomain][]*happydns.Servic
 	for subdomain, svcs := range template {
 		current := ret[subdomain]
 		for _, add := range svcs {
-			if slices.ContainsFunc(current, func(existing *happydns.Service) bool {
-				return s.sameService(subdomain, existing, add, origin)
-			}) {
+			if sameAs(current, subdomain, add, fingerprint) >= 0 {
 				continue
 			}
 
@@ -125,22 +216,6 @@ func registeredRestrictions(svctype string) happydns.ServiceRestrictions {
 		return s.Infos.Restrictions
 	}
 	return happydns.ServiceRestrictions{}
-}
-
-// sameService tells whether a and b give the same records.
-func (s *Service) sameService(subdomain happydns.Subdomain, a, b *happydns.Service, origin string) bool {
-	if a.Type != b.Type {
-		return false
-	}
-	ha, err := s.validator.Validate(a.Service, subdomain, happydns.Origin(origin))
-	if err != nil {
-		return false
-	}
-	hb, err := s.validator.Validate(b.Service, subdomain, happydns.Origin(origin))
-	if err != nil {
-		return false
-	}
-	return bytes.Equal(ha, hb)
 }
 
 // isCNAME tells whether the service puts a CNAME on its subdomain, which

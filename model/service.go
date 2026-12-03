@@ -82,9 +82,10 @@ type ServiceValidator interface {
 }
 
 // MetadataEnricher is implemented by ServiceBody types that store fields
-// not derivable from DNS records alone. After re-analysis, EnrichFromPrevious
-// is called on the new service body with the previous instance of the same type.
-// It fills only the fields the new body lacks.
+// not derivable from DNS records alone. After re-analysis, or when a service
+// applied to a zone replaces one, EnrichFromPrevious is called on the new
+// service body with the previous instance of the same type. It fills only
+// the fields the new body lacks: one applied from a template brings its own.
 type MetadataEnricher interface {
 	EnrichFromPrevious(old ServiceBody)
 }
