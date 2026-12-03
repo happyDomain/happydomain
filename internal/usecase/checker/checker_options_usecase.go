@@ -212,7 +212,7 @@ func (u *CheckerOptionsUsecase) GetAutoFillOptions(
 		return nil, nil
 	}
 
-	ctx, err := u.buildAutoFillContext(target)
+	ctx, err := u.buildAutoFillContext(target, autoFillFields)
 	if err != nil {
 		return nil, err
 	}
@@ -725,18 +725,32 @@ func buildFieldMeta(def *happydns.CheckerDefinition) checkerFieldMeta {
 	return meta
 }
 
-// buildAutoFillContext loads domain/zone data from storage and builds a map
-// of auto-fill key to resolved value.
+// buildAutoFillContext builds a map of auto-fill key to resolved value for
+// the keys autoFillFields (field id to auto-fill key) asks for. It reads from
+// storage only what these keys need.
 func (u *CheckerOptionsUsecase) buildAutoFillContext(
 	target happydns.CheckTarget,
+	autoFillFields map[string]string,
 ) (map[string]any, error) {
 	ctx := make(map[string]any)
-	if u.autoFillStore == nil {
+
+	wants := make(map[string]bool, len(autoFillFields))
+	for _, key := range autoFillFields {
+		wants[key] = true
+	}
+	wantsZone := wants[happydns.AutoFillZone]
+
+	var serviceId *happydns.Identifier
+	if wants[happydns.AutoFillSubdomain] || wants[happydns.AutoFillServiceType] || wants[happydns.AutoFillService] {
+		serviceId = happydns.TargetIdentifier(target.ServiceId)
+	}
+
+	if !wants[happydns.AutoFillDomainName] && !wantsZone && serviceId == nil {
 		return ctx, nil
 	}
 
 	domainId := happydns.TargetIdentifier(target.DomainId)
-	if domainId == nil {
+	if u.autoFillStore == nil || domainId == nil {
 		return ctx, nil
 	}
 
@@ -745,52 +759,71 @@ func (u *CheckerOptionsUsecase) buildAutoFillContext(
 		return ctx, fmt.Errorf("loading domain for auto-fill: %w", err)
 	}
 
-	ctx[happydns.AutoFillDomainName] = domain.DomainName
-
-	// Load the WIP zone ([0]) for auto-fill context, so the user can
-	// configure checkers for services they are currently working on.
-	if len(domain.ZoneHistory) == 0 {
-		return ctx, nil
+	if wants[happydns.AutoFillDomainName] {
+		ctx[happydns.AutoFillDomainName] = domain.DomainName
 	}
 
-	zone, err := u.autoFillStore.GetZone(domain.ZoneHistory[0])
-	if err != nil {
-		return ctx, fmt.Errorf("loading zone for auto-fill: %w", err)
+	// The WIP zone ([0]) is the one the user is working on: it gives the
+	// zone, and it is the first place to look for the service.
+	var wip *happydns.ZoneMessage
+	if (wantsZone || serviceId != nil) && len(domain.ZoneHistory) > 0 {
+		wip, err = u.autoFillStore.GetZone(domain.ZoneHistory[0])
+		if err != nil {
+			return ctx, fmt.Errorf("loading zone for auto-fill: %w", err)
+		}
 	}
-	ctx[happydns.AutoFillZone] = zoneWithAbsoluteNames(zone, domain.DomainName)
 
-	// Resolve service if target has a ServiceId.
-	// Search WIP first, then latest published, then older history.
-	if serviceId := happydns.TargetIdentifier(target.ServiceId); serviceId != nil {
-		for i := 0; i < len(domain.ZoneHistory); i++ {
-			z := zone
-			if i > 0 {
-				z, err = u.autoFillStore.GetZone(domain.ZoneHistory[i])
-				if err != nil {
-					if errors.Is(err, happydns.ErrZoneNotFound) {
-						continue
-					}
-					return ctx, fmt.Errorf("loading zone for auto-fill: %w", err)
-				}
+	if wantsZone && wip != nil {
+		ctx[happydns.AutoFillZone] = zoneWithAbsoluteNames(wip, domain.DomainName)
+	}
+
+	if serviceId != nil {
+		subdomain, svc, err := u.findServiceInHistory(domain, wip, *serviceId)
+		if err != nil {
+			return ctx, err
+		}
+		if svc != nil {
+			abs, err := serviceWithAbsoluteNames(svc, domain.DomainName)
+			if err != nil {
+				return ctx, fmt.Errorf("decoding the %s of %q for auto-fill: %w", svc.Type, subdomain, err)
 			}
-			for subdomain, services := range z.Services {
-				for _, svc := range services {
-					if svc.Id.Equals(*serviceId) {
-						abs, err := serviceWithAbsoluteNames(svc, domain.DomainName)
-						if err != nil {
-							return ctx, fmt.Errorf("decoding the %s of %q for auto-fill: %w", svc.Type, subdomain, err)
-						}
-						ctx[happydns.AutoFillSubdomain] = string(subdomain)
-						ctx[happydns.AutoFillServiceType] = svc.Type
-						ctx[happydns.AutoFillService] = abs
-						return ctx, nil
-					}
-				}
-			}
+			svc = abs
+			ctx[happydns.AutoFillSubdomain] = string(subdomain)
+			ctx[happydns.AutoFillServiceType] = svc.Type
+			ctx[happydns.AutoFillService] = svc
 		}
 	}
 
 	return ctx, nil
+}
+
+// findServiceInHistory looks for the service in the zones of domain, newest
+// first: wip (the already loaded ZoneHistory[0]), then the latest published
+// zone, then older ones. It returns a nil service when no zone holds it.
+func (u *CheckerOptionsUsecase) findServiceInHistory(
+	domain *happydns.Domain,
+	wip *happydns.ZoneMessage,
+	serviceId happydns.Identifier,
+) (subdomain happydns.Subdomain, svc *happydns.ServiceMessage, err error) {
+	for i, zoneId := range domain.ZoneHistory {
+		zone := wip
+		if i > 0 {
+			zone, err = u.autoFillStore.GetZone(zoneId)
+			if errors.Is(err, happydns.ErrZoneNotFound) {
+				continue
+			} else if err != nil {
+				return "", nil, fmt.Errorf("loading zone for auto-fill: %w", err)
+			}
+		}
+		for subdomain, services := range zone.Services {
+			for _, svc := range services {
+				if svc.Id.Equals(serviceId) {
+					return subdomain, svc, nil
+				}
+			}
+		}
+	}
+	return "", nil, nil
 }
 
 // BuildMergedCheckerOptionsWithAutoFill produces the final option map fed to a
@@ -847,7 +880,7 @@ func (u *CheckerOptionsUsecase) BuildMergedCheckerOptionsWithAutoFill(
 			DomainId:  happydns.FormatIdentifier(domainId),
 			ServiceId: happydns.FormatIdentifier(serviceId),
 		}
-		ctx, err := u.buildAutoFillContext(target)
+		ctx, err := u.buildAutoFillContext(target, meta.autoFillIds)
 		if err != nil {
 			return nil, nil, err
 		}
