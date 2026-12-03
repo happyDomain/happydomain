@@ -148,7 +148,7 @@ describe("zone templates page", () => {
         await user.click(screen.getByRole("button", { name: /Import a zone file/ }));
         await user.type(await screen.findByLabelText("Name"), "Imported");
         await user.type(screen.getByLabelText("Origin"), "example.org");
-        await user.type(screen.getByLabelText("Import from text"), "www 3600 IN A 192.0.2.1");
+        await user.type(screen.getByLabelText("From text"), "www 3600 IN A 192.0.2.1");
         await user.click(screen.getByRole("button", { name: "Import" }));
 
         await waitFor(() => expect(navigation.goto).toHaveBeenCalledWith("/templates/4"));
@@ -182,7 +182,7 @@ describe("zone templates page", () => {
 
         await user.click(screen.getByRole("button", { name: /Import a zone file/ }));
         await user.type(await screen.findByLabelText("Name"), "Uploaded");
-        await user.click(screen.getByText("Import from file"));
+        await user.click(screen.getByText("From file"));
         const zone = new File(["mail 3600 IN A 192.0.2.2\n"], "example.org.zone");
         const input = baseElement.querySelector<HTMLInputElement>("input[type=file]")!;
         // jsdom cannot give files to an input, which the binding writes back.

@@ -23,7 +23,6 @@ package orchestrator
 
 import (
 	"fmt"
-	"io"
 	"log"
 	"time"
 
@@ -51,18 +50,6 @@ func NewZoneImporterUsecase(domainUpdater DomainUpdater, zoneCreator *zoneUC.Cre
 	}
 }
 
-// ImportFile imports a BIND-style zone file as the newest zone of the domain.
-// A broken file is refused as a whole, so a partial zone never replaces the
-// current one.
-func (uc *ZoneImporterUsecase) ImportFile(user *happydns.User, domain *happydns.Domain, zoneFile io.Reader) (*happydns.Zone, error) {
-	services, defaultTTL, err := svc.AnalyzeZoneFile(zoneFile, domain.DomainName, fmt.Sprintf("the domain %s", domain.DomainName))
-	if err != nil {
-		return nil, err
-	}
-
-	return uc.create(user, domain, services, defaultTTL, false)
-}
-
 // Import analyzes rrs into services, optionally carries over metadata from the
 // domain's most recent zone, persists the new zone, and prepends its ID to the
 // domain's history. partial marks the zone as possibly missing records.
@@ -73,12 +60,6 @@ func (uc *ZoneImporterUsecase) Import(user *happydns.User, domain *happydns.Doma
 		return nil, happydns.ValidationError{Msg: fmt.Sprintf("unable to perform the analysis of your zone: %s", err.Error())}
 	}
 
-	return uc.create(user, domain, services, defaultTTL, partial)
-}
-
-// create persists services as the newest zone of domain, keeping the
-// metadata of the previous one.
-func (uc *ZoneImporterUsecase) create(user *happydns.User, domain *happydns.Domain, services map[happydns.Subdomain][]*happydns.Service, defaultTTL uint32, partial bool) (*happydns.Zone, error) {
 	if len(domain.ZoneHistory) > 0 {
 		prevZone, err := uc.zoneGetter.Get(domain.ZoneHistory[0])
 		if err != nil {
@@ -107,26 +88,8 @@ func (uc *ZoneImporterUsecase) create(user *happydns.User, domain *happydns.Doma
 		Services: services,
 	}
 
-	// Create history zone
-	err := uc.zoneCreator.Create(myZone)
-	if err != nil {
-		return nil, happydns.InternalError{
-			Err:         fmt.Errorf("unable to CreateZone in importZone: %s\n", err),
-			UserMessage: "Sorry, we are unable to create your zone.",
-		}
-	}
-	domain.ZoneHistory = append(
-		[]happydns.Identifier{myZone.Id}, domain.ZoneHistory...)
-
-	// Save domain modifications
-	err = uc.domainUpdater.Update(domain.Id, user, func(dn *happydns.Domain) {
-		dn.ZoneHistory = domain.ZoneHistory
-	})
-	if err != nil {
-		return nil, happydns.InternalError{
-			Err:         fmt.Errorf("unable to UpdateDomain in importZone: %s\n", err),
-			UserMessage: "Sorry, we are unable to create your zone.",
-		}
+	if err := zoneUC.AddToHistory(uc.zoneCreator.Create, uc.domainUpdater, user, domain, myZone); err != nil {
+		return nil, err
 	}
 
 	return myZone, nil

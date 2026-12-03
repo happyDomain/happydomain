@@ -194,5 +194,5 @@ type ServiceRecord struct {
 }
 
 type ServiceUsecase interface {
-	ValidateService(ServiceBody, Subdomain, Origin) ([]byte, error)
+	ValidateService(ServiceBody, Subdomain, Origin) error
 }

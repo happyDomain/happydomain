@@ -21,6 +21,10 @@
 
 package happydns
 
+import (
+	"io"
+)
+
 // ImportMode tells how imported services join those of a zone.
 type ImportMode string
 
@@ -40,10 +44,24 @@ type ApplyZoneTemplateForm struct {
 	Mode       ImportMode `json:"mode" binding:"required" enums:"merge,overwrite"`
 }
 
-// ZoneImportUsecase imports services into the zones of the domains.
+// ApplyOtherZoneForm tells which other domain of the user to apply the zone
+// being edited of to a zone, and how.
+type ApplyOtherZoneForm struct {
+	DomainId Identifier `json:"domain_id" swaggertype:"string" binding:"required"`
+	Mode     ImportMode `json:"mode" binding:"required" enums:"merge,overwrite"`
+}
+
+// ZoneImportUsecase imports services into the zone being edited of a
+// domain, as a new revision of it, after committing that zone when it is a
+// draft. Each method is given its source already read, and returns the new
+// revision.
 type ZoneImportUsecase interface {
-	// ApplyZoneTemplate applies a template to the zone of domain, deriving
-	// an editable zone first when that one is already published. It
-	// returns the zone changed.
-	ApplyZoneTemplate(user *User, domain *Domain, zone *Zone, form ApplyZoneTemplateForm) (*Zone, error)
+	// ApplyZoneTemplate applies a template to the zone of domain.
+	ApplyZoneTemplate(user *User, domain *Domain, template *ZoneTemplate, mode ImportMode) (*Zone, error)
+	// ApplyZone applies source, a zone of another domain, as a template,
+	// without its origin, which belongs to that domain.
+	ApplyZone(user *User, domain *Domain, sourceDomain *Domain, source *Zone, mode ImportMode) (*Zone, error)
+	// ApplyZoneFile applies a zone file written for domain as a template.
+	// fileName, if any, is told in the commit message of the revision.
+	ApplyZoneFile(user *User, domain *Domain, zoneFile io.Reader, fileName string, mode ImportMode) (*Zone, error)
 }

@@ -36,15 +36,13 @@ import (
 type DomainController struct {
 	domainService      happydns.DomainUsecase
 	remoteZoneImporter happydns.RemoteZoneImporterUsecase
-	zoneImporter       happydns.ZoneImporterUsecase
 	checkStatusUC      *checkerUC.CheckStatusUsecase
 }
 
-func NewDomainController(domainService happydns.DomainUsecase, remoteZoneImporter happydns.RemoteZoneImporterUsecase, zoneImporter happydns.ZoneImporterUsecase, checkStatusUC *checkerUC.CheckStatusUsecase) *DomainController {
+func NewDomainController(domainService happydns.DomainUsecase, remoteZoneImporter happydns.RemoteZoneImporterUsecase, checkStatusUC *checkerUC.CheckStatusUsecase) *DomainController {
 	return &DomainController{
 		domainService:      domainService,
 		remoteZoneImporter: remoteZoneImporter,
-		zoneImporter:       zoneImporter,
 		checkStatusUC:      checkStatusUC,
 	}
 }
@@ -288,46 +286,4 @@ func (dc *DomainController) RetrieveZoneProgress(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, progress)
-}
-
-// ImportZone imports a zone from a BIND-style zone file.
-//
-//	@Summary	Import zone from file.
-//	@Schemes
-//	@Description	Import a zone from a BIND-style zone file upload.
-//	@Tags			zones
-//	@Accept			multipart/form-data
-//	@Produce		json
-//	@Security		securitydefinitions.basic
-//	@Param			domainId	path		string	true	"Domain identifier"
-//	@Param			zone		formData	file	true	"Zone file to import"
-//	@Success		200			{object}	happydns.Zone
-//	@Failure		400			{object}	happydns.ErrorResponse	"Invalid input or unable to read zone file"
-//	@Failure		401			{object}	happydns.ErrorResponse	"Authentication failure"
-//	@Failure		404			{object}	happydns.ErrorResponse	"Domain not found"
-//	@Failure		500			{object}	happydns.ErrorResponse
-//	@Router			/domains/{domainId}/zone [post]
-func (dc *DomainController) ImportZone(c *gin.Context) {
-	user := middleware.MyUser(c)
-	if user == nil {
-		middleware.ErrorResponse(c, http.StatusBadRequest, fmt.Errorf("User not defined."))
-		return
-	}
-	domain := c.MustGet("domain").(*happydns.Domain)
-
-	fd, _, err := c.Request.FormFile("zone")
-	if err != nil {
-		log.Printf("Error when retrieving zone file from %s: %s", c.ClientIP(), err.Error())
-		c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"errmsg": "Unable to read your zone file: something is wrong in your request"})
-		return
-	}
-	defer fd.Close()
-
-	zone, err := dc.zoneImporter.ImportFile(user, domain, fd)
-	if err != nil {
-		middleware.ErrorResponse(c, http.StatusInternalServerError, err)
-		return
-	}
-
-	c.JSON(http.StatusOK, zone)
 }

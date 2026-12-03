@@ -24,7 +24,7 @@ import {
     getTemplates,
     getTemplatesByTemplateId,
     patchTemplatesByTemplateIdRecords,
-    postDomainsByDomainIdZoneByZoneIdApplyTemplate,
+    postDomainsByDomainIdApplyTemplate,
     postTemplates,
     postTemplatesByTemplateIdBySubdomainServices,
     postTemplatesByTemplateIdRecords,
@@ -186,17 +186,16 @@ export async function updateZoneTemplateRecord(
 }
 
 /**
- * Apply a template to a zone of a domain. The zone given back is a new one
- * when the zone was already published.
+ * Apply a template to the zone of a domain, as a new revision of it: the
+ * zone being edited stays in the history, a draft being committed first.
  */
 export async function applyZoneTemplate(
     domain: Domain,
-    zoneId: string,
     form: ApplyZoneTemplateForm,
 ): Promise<Zone> {
     return unwrapSdkResponse(
-        await postDomainsByDomainIdZoneByZoneIdApplyTemplate({
-            path: { domainId: domain.id, zoneId },
+        await postDomainsByDomainIdApplyTemplate({
+            path: { domainId: domain.id },
             body: form,
         }),
     ) as Zone;

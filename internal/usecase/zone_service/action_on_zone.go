@@ -67,7 +67,7 @@ func (uc *ActionOnDomainUsecase) ActionOnEditableZone(
 	zone *happydns.Zone,
 	act func(zone *happydns.Zone) error,
 ) (*happydns.Zone, error) {
-	if zone.CommitDate == nil && zone.Published == nil {
+	if zone.IsDraft() {
 		if err := act(zone); err != nil {
 			return nil, err
 		}
@@ -90,24 +90,8 @@ func (uc *ActionOnDomainUsecase) ActionOnEditableZone(
 	}
 	newZone.LastModified = time.Now()
 
-	if err := uc.zoneCreator.Create(newZone); err != nil {
-		return nil, happydns.InternalError{
-			Err:         fmt.Errorf("unable to CreateZone in ActionOnEditableZone: %w", err),
-			UserMessage: "Sorry, we are unable to create your zone.",
-		}
-	}
-
-	// Added to the history stored, not to the one read with the request: a
-	// draft another request derived meanwhile must stay in it.
-	err := uc.domainUpdater.Update(domain.Id, user, func(dn *happydns.Domain) {
-		dn.ZoneHistory = append([]happydns.Identifier{newZone.Id}, dn.ZoneHistory...)
-		domain.ZoneHistory = dn.ZoneHistory
-	})
-	if err != nil {
-		return nil, happydns.InternalError{
-			Err:         fmt.Errorf("unable to UpdateDomain in ActionOnEditableZone: %w", err),
-			UserMessage: "Sorry, we are unable to create your zone.",
-		}
+	if err := zoneUC.AddToHistory(uc.zoneCreator.Create, uc.domainUpdater, user, domain, newZone); err != nil {
+		return nil, err
 	}
 
 	return newZone, nil

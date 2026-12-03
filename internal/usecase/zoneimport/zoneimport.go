@@ -19,56 +19,58 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-// Package zoneimport applies the templates to the zones of the domains,
-// merging their services with those of the zone or overwriting them.
+// Package zoneimport imports services into the zone of a domain, from a
+// template, the zone of another domain or a zone file, merging them with
+// those of the zone or overwriting them.
 package zoneimport
 
 import (
-	"time"
-
 	serviceUC "git.happydns.org/happyDomain/internal/usecase/service"
+	zoneUC "git.happydns.org/happyDomain/internal/usecase/zone"
 	"git.happydns.org/happyDomain/model"
 )
 
-// TemplateGetter finds a template the user can read.
-type TemplateGetter interface {
-	GetZoneTemplate(user *happydns.User, id happydns.Identifier) (*happydns.ZoneTemplate, error)
-}
-
-// EditableZoneActor runs an action on an editable zone of a domain, deriving
-// one first when the zone given is already published.
-type EditableZoneActor interface {
-	ActionOnEditableZone(user *happydns.User, domain *happydns.Domain, zone *happydns.Zone, act func(*happydns.Zone) error) (*happydns.Zone, error)
-}
-
-// ZoneUpdater saves a zone.
-type ZoneUpdater interface {
+// ZoneStorage stores zones.
+type ZoneStorage interface {
+	CreateZone(zone *happydns.Zone) error
 	UpdateZone(zone *happydns.Zone) error
 }
 
-// Service applies the templates to the zones of the domains.
+// ZoneGetter loads a zone.
+type ZoneGetter interface {
+	Get(zoneID happydns.Identifier) (*happydns.Zone, error)
+}
+
+// DomainLogAppender appends an entry to the logs of a domain.
+type DomainLogAppender interface {
+	AppendDomainLog(domain *happydns.Domain, entry *happydns.DomainLog) error
+}
+
+// Service imports services into the zones of the domains, as new revisions
+// of them, never changing the zone being edited: a draft is committed
+// first, so that what it held stays in the history.
 type Service struct {
-	validator serviceUC.Validator
-	templates TemplateGetter
-	zones     EditableZoneActor
-	zoneStore ZoneUpdater
+	validator  serviceUC.Validator
+	domains    zoneUC.DomainUpdater
+	zoneStore  ZoneStorage
+	zoneGetter ZoneGetter
+	logs       DomainLogAppender
 
 	// restrictionsOf is replaced by the tests, to try restrictions no
 	// service declares.
 	restrictionsOf func(svctype string) happydns.ServiceRestrictions
-	nowFn          func() time.Time
 }
 
 var _ happydns.ZoneImportUsecase = (*Service)(nil)
 
 // NewService builds the import service.
-func NewService(validator serviceUC.Validator, templates TemplateGetter, zones EditableZoneActor, zoneStore ZoneUpdater) *Service {
+func NewService(validator serviceUC.Validator, domains zoneUC.DomainUpdater, zoneStore ZoneStorage, zoneGetter ZoneGetter, logs DomainLogAppender) *Service {
 	return &Service{
 		validator:      validator,
-		templates:      templates,
-		zones:          zones,
+		domains:        domains,
 		zoneStore:      zoneStore,
+		zoneGetter:     zoneGetter,
+		logs:           logs,
 		restrictionsOf: registeredRestrictions,
-		nowFn:          time.Now,
 	}
 }

@@ -28,9 +28,9 @@ import (
 	"git.happydns.org/happyDomain/model"
 )
 
-// Validator checks that a service gives records, and fingerprints them.
+// Validator checks that a service gives records.
 type Validator interface {
-	Validate(svc happydns.ServiceBody, subdomain happydns.Subdomain, origin happydns.Origin) ([]byte, error)
+	Validate(svc happydns.ServiceBody, subdomain happydns.Subdomain, origin happydns.Origin) error
 }
 
 // originTypes are the services holding the SOA and the NS records of the
@@ -116,7 +116,7 @@ func Identify(validator Validator, subdomain happydns.Subdomain, service *happyd
 		return happydns.ValidationError{Msg: "Unable to parse the given service."}
 	}
 
-	if _, err := validator.Validate(service.Service, subdomain, happydns.Origin(origin)); err != nil {
+	if err := validator.Validate(service.Service, subdomain, happydns.Origin(origin)); err != nil {
 		return happydns.ValidationError{Msg: fmt.Sprintf("The service %s of %s is invalid: %s", service.Type, displaySubdomain(subdomain), err.Error())}
 	}
 

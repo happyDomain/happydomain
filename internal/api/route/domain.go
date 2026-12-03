@@ -36,7 +36,6 @@ func DeclareDomainRoutes(
 	domainUC happydns.DomainUsecase,
 	domainLogUC happydns.DomainLogUsecase,
 	remoteZoneImporter happydns.RemoteZoneImporterUsecase,
-	zoneImporter happydns.ZoneImporterUsecase,
 	zoneUC happydns.ZoneUsecase,
 	zoneCorrApplier happydns.ZoneCorrectionApplierUsecase,
 	zoneServiceUC happydns.ZoneServiceUsecase,
@@ -50,7 +49,6 @@ func DeclareDomainRoutes(
 	dc := controller.NewDomainController(
 		domainUC,
 		remoteZoneImporter,
-		zoneImporter,
 		checkStatusUC,
 	)
 
@@ -67,7 +65,6 @@ func DeclareDomainRoutes(
 	DeclareDomainInfoRoutes(apiDomainsRoutes.Group("/info"), domainInfoUC)
 	DeclareDomainLogRoutes(apiDomainsRoutes, domainLogUC)
 
-	apiDomainsRoutes.POST("/zone", dc.ImportZone)
 	apiDomainsRoutes.GET("/retrieve_zone", dc.RetrieveZoneProgress)
 	apiDomainsRoutes.POST("/retrieve_zone", dc.RetrieveZone)
 

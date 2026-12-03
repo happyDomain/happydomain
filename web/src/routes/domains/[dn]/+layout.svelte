@@ -39,7 +39,6 @@
     import ModalDomainDelete, { controls as ctrlDomainDelete } from "./ModalDomainDelete.svelte";
     import ModalDomainWhois from "./ModalDomainWhois.svelte";
     import ModalUploadZone from "./ModalUploadZone.svelte";
-    import ModalApplyTemplate from "./ModalApplyTemplate.svelte";
     import ModalSaveAsTemplate from "./ModalSaveAsTemplate.svelte";
     import NewSubdomainPath from "$lib/components/zones/NewSubdomainPath.svelte";
     import NewServicePath from "$lib/components/services/NewServicePath.svelte";
@@ -197,11 +196,9 @@
     <NewServicePath origin={data.domain} zone={$thisZone} historyId={$thisZone.id} />
 {/if}
 
-<ModalUploadZone domain={data.domain} on:retrieveZoneDone={(ev) => retrieveZoneDone(ev.detail)} />
+<ModalUploadZone domain={data.domain} onimported={retrieveZoneDone} />
 
 <ModalSaveAsTemplate domain={data.domain} {selectedHistory} />
-
-<ModalApplyTemplate domain={data.domain} {selectedHistory} onapplied={retrieveZoneDone} />
 
 <ModalDomainDelete on:detachDomain={detachDomain} />
 

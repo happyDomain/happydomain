@@ -29,12 +29,16 @@ import (
 	"git.happydns.org/happyDomain/model"
 )
 
-// DeclareZoneImportRoutes declares the route applying a template to a zone
-// of a domain.
-func DeclareZoneImportRoutes(apiAuthRoutes *gin.RouterGroup, zoneImportUC happydns.ZoneImportUsecase, domainUC happydns.DomainUsecase, zoneUC happydns.ZoneUsecase) {
-	ic := controller.NewZoneImportController(zoneImportUC, domainUC, zoneUC)
+// DeclareZoneImportRoutes declares the routes importing a template, a zone
+// file or the zone of another domain into the zone of a domain.
+func DeclareZoneImportRoutes(apiAuthRoutes *gin.RouterGroup, zoneImportUC happydns.ZoneImportUsecase, zoneTemplateUC happydns.ZoneTemplateUsecase, domainUC happydns.DomainUsecase, zoneUC happydns.ZoneUsecase) {
+	ic := controller.NewZoneImportController(zoneImportUC, zoneTemplateUC, domainUC, zoneUC)
 
-	apply := apiAuthRoutes.Group("/domains/:domain/zone/:zoneid")
-	apply.Use(middleware.DomainHandler(domainUC, false), middleware.ZoneHandler(zoneUC))
+	// An import makes a new revision of the zone of the domain, whichever
+	// zone is shown.
+	apply := apiAuthRoutes.Group("/domains/:domain")
+	apply.Use(middleware.DomainHandler(domainUC, false))
+	apply.POST("/zone", ic.ApplyZoneFile)
 	apply.POST("/apply_template", ic.ApplyZoneTemplate)
+	apply.POST("/apply_zone", ic.ApplyZone)
 }

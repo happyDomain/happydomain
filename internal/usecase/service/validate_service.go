@@ -22,9 +22,7 @@
 package service
 
 import (
-	"crypto/sha1"
 	"fmt"
-	"io"
 	"strings"
 
 	"github.com/miekg/dns"
@@ -34,7 +32,7 @@ import (
 )
 
 // ValidateServiceUsecase verifies that a ServiceBody can produce at least one
-// DNS record and computes a SHA-1 fingerprint of the resulting RDATA.
+// DNS record.
 type ValidateServiceUsecase struct{}
 
 // NewValidateServiceUsecase returns a new ValidateServiceUsecase.
@@ -43,33 +41,25 @@ func NewValidateServiceUsecase() *ValidateServiceUsecase {
 }
 
 // Validate runs the check of svc, when it is a happydns.ServiceValidator,
-// then looks at the records it stores.  It
-// returns an error when no records are generated, otherwise it returns a
-// SHA-1 hash of all record strings concatenated: a fingerprint to tell
-// services giving the same records, never an id, as a service keeps its id
-// when its records change.
-func (uc *ValidateServiceUsecase) Validate(svc happydns.ServiceBody, subdomain happydns.Subdomain, origin happydns.Origin) ([]byte, error) {
+// then looks at the records it stores.  It returns an error when no records
+// are generated, or when one of them lacks its data.
+func (uc *ValidateServiceUsecase) Validate(svc happydns.ServiceBody, subdomain happydns.Subdomain, origin happydns.Origin) error {
 	if validator, ok := svc.(happydns.ServiceValidator); ok {
 		if err := validator.Validate(string(subdomain), string(origin)); err != nil {
-			return nil, happydns.ValidationError{Msg: err.Error()}
+			return happydns.ValidationError{Msg: err.Error()}
 		}
 	}
 
 	rrs := happydns.ServiceRecords(svc)
 	if len(rrs) == 0 {
-		return nil, fmt.Errorf("no record can be generated from your service.")
+		return fmt.Errorf("no record can be generated from your service.")
 	}
 
 	for _, rr := range rrs {
 		if fields := helpers.EmptyRDataNames(rr); len(fields) > 0 {
-			return nil, happydns.ValidationError{Msg: fmt.Sprintf("the %s record has no %s.", dns.TypeToString[rr.Header().Rrtype], strings.Join(fields, ", "))}
+			return happydns.ValidationError{Msg: fmt.Sprintf("the %s record has no %s.", dns.TypeToString[rr.Header().Rrtype], strings.Join(fields, ", "))}
 		}
 	}
 
-	hash := sha1.New()
-	for _, rr := range rrs {
-		io.WriteString(hash, rr.String())
-	}
-
-	return hash.Sum(nil), nil
+	return nil
 }

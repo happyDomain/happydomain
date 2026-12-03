@@ -499,7 +499,6 @@
         "viewer-subtitle": "Ihre Dienste auf einen Blick",
         "retrieve": "Zone wird abgerufen",
         "retrieve-subtitle": "DNS-Einträge werden vom Anbieter abgerufen",
-        "upload": "Zone importieren",
         "import-text": "Aus Text importieren",
         "import-file": "Aus Datei importieren"
     }

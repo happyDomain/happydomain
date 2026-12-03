@@ -22,7 +22,6 @@
 package orchestrator_test
 
 import (
-	"errors"
 	"strings"
 	"testing"
 
@@ -81,77 +80,6 @@ func newFileImporter(domain *happydns.Domain) *orchestrator.ZoneImporterUsecase 
 		zoneUC.NewCreateZoneUsecase(storage),
 		zoneUC.NewGetZoneUsecase(storage),
 	)
-}
-
-func TestZoneImporter_ImportFile(t *testing.T) {
-	domain := &happydns.Domain{
-		Id:         happydns.Identifier([]byte("test-domain")),
-		DomainName: "example.com.",
-	}
-	uc := newFileImporter(domain)
-
-	zone, err := uc.ImportFile(&happydns.User{}, domain, strings.NewReader("$TTL 3600\nwww IN A 192.0.2.1\nmail IN A 192.0.2.2\n"))
-	if err != nil {
-		t.Fatalf("ImportFile: %v", err)
-	}
-	if zone.Partial {
-		t.Error("ImportFile returned a partial zone; a zone file is the whole zone")
-	}
-	if len(zone.Services["www"]) == 0 || len(zone.Services["mail"]) == 0 {
-		t.Errorf("ImportFile returned services under %v, want www and mail", zone.Services)
-	}
-	if len(domain.ZoneHistory) != 1 {
-		t.Errorf("ImportFile left a history of %d zones; want 1", len(domain.ZoneHistory))
-	}
-}
-
-// A syntax error used to stop the reading silently, the zone then holding
-// only the records before it.
-func TestZoneImporter_ImportFileRefusesBrokenFile(t *testing.T) {
-	for _, file := range []string{
-		"www 3600 IN A 192.0.2.1\nmail 3600 IN A not-an-ip\nftp 3600 IN A 192.0.2.3\n",
-		"$ORIGIN example.org.\nwww 3600 IN A 192.0.2.1\n",
-	} {
-		domain := &happydns.Domain{
-			Id:         happydns.Identifier([]byte("test-domain")),
-			DomainName: "example.com.",
-		}
-		uc := newFileImporter(domain)
-
-		_, err := uc.ImportFile(&happydns.User{}, domain, strings.NewReader(file))
-		var verr happydns.ValidationError
-		if !errors.As(err, &verr) {
-			t.Errorf("ImportFile(%q) = %v, want a validation error", file, err)
-		}
-		if len(domain.ZoneHistory) != 0 {
-			t.Errorf("ImportFile(%q) created a zone; want none", file)
-		}
-	}
-}
-
-// An empty file is a failed export, not a request to empty the zone: it
-// would replace the current zone with nothing.
-func TestZoneImporter_ImportFileRefusesEmptyFile(t *testing.T) {
-	for _, file := range []string{
-		"",
-		"; only a comment\n",
-		"$TTL 3600\n",
-	} {
-		domain := &happydns.Domain{
-			Id:         happydns.Identifier([]byte("test-domain")),
-			DomainName: "example.com.",
-		}
-		uc := newFileImporter(domain)
-
-		_, err := uc.ImportFile(&happydns.User{}, domain, strings.NewReader(file))
-		var verr happydns.ValidationError
-		if !errors.As(err, &verr) {
-			t.Errorf("ImportFile(%q) = %v, want a validation error", file, err)
-		}
-		if len(domain.ZoneHistory) != 0 {
-			t.Errorf("ImportFile(%q) created a zone; want none", file)
-		}
-	}
 }
 
 // Fetched again, the zone of the provider keeps the identity of the services

@@ -504,7 +504,6 @@
     "zones": {
         "viewer": "Zona vidilo",
         "viewer-subtitle": "Superrigardo de ĉiuj viaj servoj",
-        "upload": "Importi zonon",
         "import-text": "Importi el teksto",
         "import-file": "Importi el dosiero",
         "return-to": "Iri al la zono",

@@ -59,12 +59,11 @@ function setup(readonly: boolean) {
 }
 
 describe("DomainActionsMenu", () => {
-    it("offers to import a zone, to save it and to apply a template through a writable provider", async () => {
+    it("offers to import a zone and to save it through a writable provider", async () => {
         render(DomainActionsMenu, setup(false));
 
         await userEvent.setup().click(screen.getByRole("button", { name: /More actions/ }));
-        expect(await screen.findByText("Import a zone file")).not.toHaveClass("disabled");
-        expect(screen.getByText("Apply a template")).not.toHaveClass("disabled");
+        expect(await screen.findByText("Import into the zone…")).not.toHaveClass("disabled");
         expect(screen.getByText("Save as a template")).not.toHaveClass("disabled");
     });
 
@@ -72,9 +71,8 @@ describe("DomainActionsMenu", () => {
         render(DomainActionsMenu, setup(true));
 
         await userEvent.setup().click(screen.getByRole("button", { name: /More actions/ }));
-        expect(await screen.findByText("Import a zone file")).toHaveClass("disabled");
-        expect(screen.getByText("Apply a template")).toHaveClass("disabled");
-        expect(screen.getByText("Apply a template")).toHaveAttribute(
+        expect(await screen.findByText("Import into the zone…")).toHaveClass("disabled");
+        expect(screen.getByText("Import into the zone…")).toHaveAttribute(
             "title",
             expect.stringMatching(/read-only/),
         );

@@ -22,23 +22,32 @@
 package controller
 
 import (
+	"errors"
+	"io"
 	"log"
-	"mime/multipart"
 	"net/http"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 
 	"git.happydns.org/happyDomain/model"
 )
 
-// zoneFileFromForm opens the zone file sent in the field "zone" of the form.
-// On failure, it answers the request itself and returns false.
-func zoneFileFromForm(c *gin.Context) (multipart.File, bool) {
-	fd, _, err := c.Request.FormFile("zone")
+// zoneFileFromForm opens the zone file sent in the field "zone" of the form,
+// or else the zone text sent in its field "text". name is the one of the
+// file, empty for text. On failure, it answers the request itself and
+// returns false.
+func zoneFileFromForm(c *gin.Context) (zone io.ReadCloser, name string, ok bool) {
+	fd, header, err := c.Request.FormFile("zone")
+	if errors.Is(err, http.ErrMissingFile) && c.Request.MultipartForm != nil {
+		if text, ok := c.Request.MultipartForm.Value["text"]; ok && len(text) > 0 {
+			return io.NopCloser(strings.NewReader(text[0])), "", true
+		}
+	}
 	if err != nil {
 		log.Printf("Error when retrieving the zone file sent to %s from %s: %s", c.FullPath(), c.ClientIP(), err.Error())
 		c.AbortWithStatusJSON(http.StatusBadRequest, happydns.ErrorResponse{Message: "Unable to read your zone file: something is wrong in your request"})
-		return nil, false
+		return nil, "", false
 	}
-	return fd, true
+	return fd, header.Filename, true
 }

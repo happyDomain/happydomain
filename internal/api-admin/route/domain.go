@@ -33,7 +33,6 @@ func declareDomainRoutes(router *gin.RouterGroup, dep Dependencies) {
 		dep.Domain,
 		dep.AdminDomain,
 		dep.RemoteZoneImporter,
-		dep.ZoneImporter,
 	)
 
 	router.GET("/domains", dc.ListDomains)

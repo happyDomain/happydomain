@@ -23,7 +23,6 @@ package happydns
 
 import (
 	"fmt"
-	"maps"
 	"slices"
 	"time"
 )
@@ -71,7 +70,15 @@ type Zone struct {
 	Services map[Subdomain][]*Service `json:"services" binding:"required"`
 }
 
+// IsDraft tells whether the zone is still being edited: neither committed
+// nor published.
+func (z *Zone) IsDraft() bool {
+	return z.CommitDate == nil && z.Published == nil
+}
+
 // DerivateNew creates a new Zone from the current one, by copying all fields.
+// The lists of services are copied too, so that changing those of the new
+// zone leaves the current one as it is; the services are shared.
 func (z *Zone) DerivateNew() *Zone {
 	newZone := new(Zone)
 
@@ -80,9 +87,10 @@ func (z *Zone) DerivateNew() *Zone {
 	newZone.ZoneMeta.DefaultTTL = z.ZoneMeta.DefaultTTL
 	newZone.ZoneMeta.Partial = z.ZoneMeta.Partial
 	newZone.ZoneMeta.LastModified = time.Now()
-	newZone.Services = map[Subdomain][]*Service{}
-
-	maps.Copy(newZone.Services, z.Services)
+	newZone.Services = make(map[Subdomain][]*Service, len(z.Services))
+	for subdomain, svcs := range z.Services {
+		newZone.Services[subdomain] = slices.Clone(svcs)
+	}
 
 	return newZone
 }

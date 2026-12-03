@@ -539,7 +539,6 @@
     "zones": {
         "viewer": "区域查看器",
         "viewer-subtitle": "一览您的所有服务",
-        "upload": "导入区域",
         "import-text": "从文本导入",
         "import-file": "从文件导入",
         "return-to": "返回区域",

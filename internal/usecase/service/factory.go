@@ -21,12 +21,12 @@
 
 // Package service implements use cases that operate on individual DNS services
 // (the logical groupings of records within a zone subdomain).  It provides:
-//   - ListRecords – expands a Service into its constituent DNS records.
-//   - SearchRecordUsecase – locates the Service and subdomain that owns a given
+//   - ListRecords: expands a Service into its constituent DNS records.
+//   - SearchRecordUsecase: locates the Service and subdomain that owns a given
 //     record within a Zone.
-//   - ValidateServiceUsecase – verifies that a ServiceBody can generate at least
-//     one record and returns a SHA-1 hash of the resulting RDATA.
-//   - ParseService – deserialises a ServiceMessage into a typed Service value.
+//   - ValidateServiceUsecase: verifies that a ServiceBody can generate at least
+//     one record.
+//   - ParseService: deserialises a ServiceMessage into a typed Service value.
 //
 // The Service facade wires these together and is the main entry point consumed
 // by higher-level zone use cases.
@@ -51,9 +51,7 @@ func NewServiceUsecases() *Service {
 	}
 }
 
-// ValidateService verifies that body generates at least one DNS record and
-// returns a SHA-1 hash of the resulting records, to tell services giving the
-// same records.
-func (s *Service) ValidateService(body happydns.ServiceBody, subdomain happydns.Subdomain, origin happydns.Origin) ([]byte, error) {
+// ValidateService verifies that body generates at least one DNS record.
+func (s *Service) ValidateService(body happydns.ServiceBody, subdomain happydns.Subdomain, origin happydns.Origin) error {
 	return s.ValidateServiceUC.Validate(body, subdomain, origin)
 }

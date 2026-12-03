@@ -137,7 +137,7 @@ func (f *fixture) newZone(t *testing.T, origin, text string) (*happydns.Domain, 
 	if err := f.store.CreateZone(zone); err != nil {
 		t.Fatal(err)
 	}
-	return &happydns.Domain{Id: happydns.Identifier{0x10}, Owner: alice.Id, DomainName: origin, ZoneHistory: []happydns.Identifier{zone.Id}}, zone
+	return &happydns.Domain{Id: happydns.Identifier(origin), Owner: alice.Id, DomainName: origin, ZoneHistory: []happydns.Identifier{zone.Id}}, zone
 }
 
 // recordsOf lists the records of a zone, as text, sorted.

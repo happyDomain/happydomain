@@ -38,20 +38,17 @@ type DomainController struct {
 	domainService      happydns.DomainUsecase
 	adminService       happydns.AdminDomainUsecase
 	remoteZoneImporter happydns.RemoteZoneImporterUsecase
-	zoneImporter       happydns.ZoneImporterUsecase
 }
 
 func NewDomainController(
 	duService happydns.DomainUsecase,
 	adminService happydns.AdminDomainUsecase,
 	remoteZoneImporter happydns.RemoteZoneImporterUsecase,
-	zoneImporter happydns.ZoneImporterUsecase,
 ) *DomainController {
 	return &DomainController{
 		domainService:      duService,
 		adminService:       adminService,
 		remoteZoneImporter: remoteZoneImporter,
-		zoneImporter:       zoneImporter,
 	}
 }
 
@@ -73,7 +70,7 @@ func NewDomainController(
 func (dc *DomainController) ListDomains(c *gin.Context) {
 	user := middleware.MyUser(c)
 	if user != nil {
-		apidc := controller.NewDomainController(dc.domainService, dc.remoteZoneImporter, dc.zoneImporter, nil)
+		apidc := controller.NewDomainController(dc.domainService, dc.remoteZoneImporter, nil)
 		apidc.GetDomains(c)
 		return
 	}

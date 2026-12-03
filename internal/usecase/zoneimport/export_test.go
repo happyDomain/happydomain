@@ -22,18 +22,16 @@
 package zoneimport
 
 import (
-	"time"
-
 	"git.happydns.org/happyDomain/model"
 )
-
-// SetClock replaces the clock of the service, for tests.
-func (s *Service) SetClock(now func() time.Time) {
-	s.nowFn = now
-}
 
 // SetRestrictions replaces the restrictions of the types of service, for
 // tests.
 func (s *Service) SetRestrictions(of func(svctype string) happydns.ServiceRestrictions) {
 	s.restrictionsOf = of
+}
+
+// ImportIntoDomain exposes importIntoDomain to the tests.
+func (s *Service) ImportIntoDomain(user *happydns.User, domain *happydns.Domain, msg string, act func(*happydns.Zone) error) (*happydns.Zone, error) {
+	return s.importIntoDomain(user, domain, msg, act)
 }

@@ -55,7 +55,7 @@ func (uc *UpdateServiceUsecase) Update(
 		return happydns.ValidationError{Msg: "Unable to parse the given service."}
 	}
 
-	if _, err := uc.validateService.Validate(newservice.Service, subdomain, origin); err != nil {
+	if err := uc.validateService.Validate(newservice.Service, subdomain, origin); err != nil {
 		return err
 	}
 

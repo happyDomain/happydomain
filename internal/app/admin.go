@@ -100,7 +100,6 @@ func NewAdmin(app *App) *Admin {
 			User:                  app.usecases.user,
 			Zone:                  app.usecases.zone,
 			ZoneCorrectionApplier: app.usecases.orchestrator.ZoneCorrectionApplier,
-			ZoneImporter:          app.usecases.orchestrator.ZoneImporter,
 			ZoneService:           app.usecases.zoneService,
 			ZoneTemplate:          app.usecases.zoneTemplate,
 			CheckerOptionsUC:      app.usecases.checkerOptionsUC,

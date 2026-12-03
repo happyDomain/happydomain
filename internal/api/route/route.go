@@ -68,7 +68,6 @@ type Dependencies struct {
 	Zone                  happydns.ZoneUsecase
 	ZoneCorrectionApplier happydns.ZoneCorrectionApplierUsecase
 	ZoneImport            happydns.ZoneImportUsecase
-	ZoneImporter          happydns.ZoneImporterUsecase
 	ZoneService           happydns.ZoneServiceUsecase
 	ZoneTemplate          happydns.ZoneTemplateUsecase
 
@@ -213,7 +212,6 @@ func DeclareRoutes(cfg *happydns.Options, router *gin.RouterGroup, dep Dependenc
 		dep.Domain,
 		dep.DomainLog,
 		dep.RemoteZoneImporter,
-		dep.ZoneImporter,
 		dep.Zone,
 		dep.ZoneCorrectionApplier,
 		dep.ZoneService,
@@ -231,7 +229,7 @@ func DeclareRoutes(cfg *happydns.Options, router *gin.RouterGroup, dep Dependenc
 		DeclareZoneTemplateRoutes(apiAuthRoutes, dep.ZoneTemplate, dep.Domain, dep.Zone)
 	}
 	if dep.ZoneImport != nil {
-		DeclareZoneImportRoutes(apiAuthRoutes, dep.ZoneImport, dep.Domain, dep.Zone)
+		DeclareZoneImportRoutes(apiAuthRoutes, dep.ZoneImport, dep.ZoneTemplate, dep.Domain, dep.Zone)
 	}
 	DeclareProviderRoutes(apiAuthRoutes, dep.Provider)
 	DeclareProviderSettingsRoutes(apiAuthRoutes, dep.ProviderSettings, dep.Provider)

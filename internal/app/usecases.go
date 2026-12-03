@@ -125,9 +125,10 @@ func (app *App) initUsecases() {
 	)
 	app.usecases.zoneImport = zoneimport.NewService(
 		serviceService.ValidateServiceUC,
-		app.usecases.zoneTemplate,
-		app.usecases.zoneService,
+		domainService,
 		app.store,
+		zoneService.GetZoneUC,
+		domainLogService,
 	)
 
 	userService := userUC.NewUserUsecases(

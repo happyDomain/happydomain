@@ -49,11 +49,11 @@ type countingBody struct {
 func (b countingBody) GetNbResources() int { return 1 }
 func (b countingBody) GenComment() string  { return "" }
 
-// noFingerprint gives no service a fingerprint: none is the same as another.
-type noFingerprint struct{}
+// acceptAll finds every service valid.
+type acceptAll struct{}
 
-func (noFingerprint) Validate(happydns.ServiceBody, happydns.Subdomain, happydns.Origin) ([]byte, error) {
-	return nil, nil
+func (acceptAll) Validate(happydns.ServiceBody, happydns.Subdomain, happydns.Origin) error {
+	return nil
 }
 
 // merge reads the records of each service once, not once for each service
@@ -62,7 +62,7 @@ func TestMergeReadsTheRecordsOnce(t *testing.T) {
 	const n = 20
 	calls := 0
 	s := &Service{
-		validator:      noFingerprint{},
+		validator:      acceptAll{},
 		restrictionsOf: func(string) happydns.ServiceRestrictions { return happydns.ServiceRestrictions{} },
 	}
 
@@ -76,7 +76,7 @@ func TestMergeReadsTheRecordsOnce(t *testing.T) {
 	zone := map[happydns.Subdomain][]*happydns.Service{"www": services("existing")}
 	template := map[happydns.Subdomain][]*happydns.Service{"www": services("added")}
 
-	s.merge(zone, template, "example.com.", s.fingerprinter("example.com."))
+	s.importer("example.com.").merge(zone, template)
 	if calls > 2*n {
 		t.Errorf("merge of %d services into %d read the records %d times, want at most once each", n, n, calls)
 	}

@@ -23,10 +23,10 @@
 // within a zone.  A "service" in happyDomain is a logical grouping of related
 // DNS records under a subdomain.  The package provides:
 //
-//   - AddToZoneUsecase – validates and appends a new service to a zone.
-//   - DeleteFromZoneUsecase – removes a service from a zone by ID.
-//   - UpdateServiceUsecase – replaces a service in-place within a zone.
-//   - ActionOnDomainUsecase – ensures mutations always target an editable
+//   - AddToZoneUsecase: validates and appends a new service to a zone.
+//   - DeleteFromZoneUsecase: removes a service from a zone by ID.
+//   - UpdateServiceUsecase: replaces a service in-place within a zone.
+//   - ActionOnDomainUsecase: ensures mutations always target an editable
 //     (non-committed) zone snapshot, creating a derivative zone when needed,
 //     and saves the zone changed.
 //

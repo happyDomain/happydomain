@@ -149,6 +149,30 @@ func TestZoneDerivateNew(t *testing.T) {
 	if !newZone.Id.IsEmpty() {
 		t.Error("DerivateNew().Id should be empty")
 	}
+
+	// Changing the lists of the new zone leaves those of the original.
+	first := originalZone.Services[""][0]
+	newZone.Services[""][0] = nil
+	if originalZone.Services[""][0] != first {
+		t.Error("DerivateNew() shares its lists of services with the original")
+	}
+}
+
+func TestZoneIsDraft(t *testing.T) {
+	now := time.Now()
+	for _, tc := range []struct {
+		name string
+		meta happydns.ZoneMeta
+		want bool
+	}{
+		{"draft", happydns.ZoneMeta{}, true},
+		{"committed", happydns.ZoneMeta{CommitDate: &now}, false},
+		{"published", happydns.ZoneMeta{Published: &now}, false},
+	} {
+		if got := (&happydns.Zone{ZoneMeta: tc.meta}).IsDraft(); got != tc.want {
+			t.Errorf("%s: IsDraft() = %v; want %v", tc.name, got, tc.want)
+		}
+	}
 }
 
 func TestZoneFindService(t *testing.T) {

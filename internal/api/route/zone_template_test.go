@@ -64,17 +64,20 @@ func (d storedDomains) GetUserDomain(user *happydns.User, id happydns.Identifier
 	return domain, nil
 }
 
-// editableZones runs the actions on the zone given, and saves it.
-type editableZones struct {
-	store storage.Storage
+// Update saves a change to a domain of the storage.
+func (d storedDomains) Update(id happydns.Identifier, _ *happydns.User, update func(*happydns.Domain)) error {
+	domain, err := d.store.GetDomain(id)
+	if err != nil {
+		return err
+	}
+	update(domain)
+	return d.store.UpdateDomain(domain)
 }
 
-func (z editableZones) ActionOnEditableZone(_ *happydns.User, _ *happydns.Domain, zone *happydns.Zone, act func(*happydns.Zone) error) (*happydns.Zone, error) {
-	if err := act(zone); err != nil {
-		return nil, err
-	}
-	return zone, z.store.UpdateZone(zone)
-}
+// noLogs drops the entries logged.
+type noLogs struct{}
+
+func (noLogs) AppendDomainLog(*happydns.Domain, *happydns.DomainLog) error { return nil }
 
 type templateAPI struct {
 	t      *testing.T
@@ -100,7 +103,7 @@ func newTemplateAPI(t *testing.T, maxPerUser int) *templateAPI {
 		c.Set("LoggedUser", api.user)
 	})
 	DeclareZoneTemplateRoutes(auth, uc, storedDomains{store: store}, zones)
-	DeclareZoneImportRoutes(auth, zoneimport.NewService(services.ValidateServiceUC, uc, editableZones{store}, store), storedDomains{store: store}, zones)
+	DeclareZoneImportRoutes(auth, zoneimport.NewService(services.ValidateServiceUC, storedDomains{store: store}, store, zones.GetZoneUC, noLogs{}), uc, storedDomains{store: store}, zones)
 	return api
 }
 
@@ -248,7 +251,7 @@ func TestZoneTemplateRoutes(t *testing.T) {
 		t.Fatal(err)
 	}
 	var applied happydns.ZoneMessage
-	api.json(http.MethodPost, "/domains/"+domain.Id.String()+"/zone/"+zone.Id.String()+"/apply_template", happydns.ApplyZoneTemplateForm{TemplateId: tpl.Id, Mode: happydns.ImportMerge}, http.StatusOK, &applied)
+	api.json(http.MethodPost, "/domains/"+domain.Id.String()+"/apply_template", happydns.ApplyZoneTemplateForm{TemplateId: tpl.Id, Mode: happydns.ImportMerge}, http.StatusOK, &applied)
 	if len(applied.Services["www"]) != 1 || len(applied.Services["mail"]) != 1 {
 		t.Errorf("apply_template: services %v, want www and mail", applied.Services)
 	}
@@ -333,7 +336,7 @@ func TestZoneTemplateRoutesOfAnotherUser(t *testing.T) {
 
 	zone := api.zone("$TTL 3600\n")
 	domain := api.domain(api.user.Id, zone)
-	api.json(http.MethodPost, "/domains/"+domain.Id.String()+"/zone/"+zone.Id.String()+"/apply_template", happydns.ApplyZoneTemplateForm{TemplateId: theirs.Id, Mode: happydns.ImportMerge}, http.StatusNotFound, nil)
+	api.json(http.MethodPost, "/domains/"+domain.Id.String()+"/apply_template", happydns.ApplyZoneTemplateForm{TemplateId: theirs.Id, Mode: happydns.ImportMerge}, http.StatusNotFound, nil)
 
 	if got, err := api.store.GetZoneTemplate(theirs.Id); err != nil || got.Name != "Theirs" {
 		t.Errorf("their template = %v, %v; want it unchanged", got, err)
@@ -363,7 +366,7 @@ func TestZoneTemplateRoutesBadRequests(t *testing.T) {
 
 	zone := api.zone("$TTL 3600\n")
 	domain := api.domain(api.user.Id, zone)
-	api.json(http.MethodPost, "/domains/"+domain.Id.String()+"/zone/"+zone.Id.String()+"/apply_template", happydns.ApplyZoneTemplateForm{TemplateId: tpl.Id, Mode: "replace"}, http.StatusBadRequest, nil)
+	api.json(http.MethodPost, "/domains/"+domain.Id.String()+"/apply_template", happydns.ApplyZoneTemplateForm{TemplateId: tpl.Id, Mode: "replace"}, http.StatusBadRequest, nil)
 
 	var body bytes.Buffer
 	mw := multipart.NewWriter(&body)
@@ -407,7 +410,7 @@ func TestZoneTemplateRoutesApplyAGlobalTemplate(t *testing.T) {
 	zone := api.zone("$TTL 3600\n")
 	domain := api.domain(api.user.Id, zone)
 	var applied happydns.ZoneMessage
-	api.json(http.MethodPost, "/domains/"+domain.Id.String()+"/zone/"+zone.Id.String()+"/apply_template", happydns.ApplyZoneTemplateForm{TemplateId: global.Id, Mode: happydns.ImportOverwrite}, http.StatusOK, &applied)
+	api.json(http.MethodPost, "/domains/"+domain.Id.String()+"/apply_template", happydns.ApplyZoneTemplateForm{TemplateId: global.Id, Mode: happydns.ImportOverwrite}, http.StatusOK, &applied)
 	if len(applied.Services["www"]) != 1 || len(applied.Services["mail"]) != 1 {
 		t.Errorf("apply_template of a global template: services %v, want www and mail", applied.Services)
 	}
@@ -454,5 +457,94 @@ func TestZoneTemplateRoutesNeedAUser(t *testing.T) {
 	}
 	if globals, err := api.store.ListGlobalZoneTemplates(); err != nil || len(globals) != 0 {
 		t.Errorf("global templates = %v, %v; want none made without user", globals, err)
+	}
+}
+
+// postZoneFile sends a zone file to the route importing it into a domain.
+func (api *templateAPI) postZoneFile(domain *happydns.Domain, fileName, zone, mode string) *httptest.ResponseRecorder {
+	var body bytes.Buffer
+	mw := multipart.NewWriter(&body)
+	if mode != "" {
+		_ = mw.WriteField("mode", mode)
+	}
+	if fileName == "" {
+		_ = mw.WriteField("text", zone)
+	} else {
+		fw, _ := mw.CreateFormFile("zone", fileName)
+		_, _ = fw.Write([]byte(zone))
+	}
+	_ = mw.Close()
+	return api.call(http.MethodPost, "/domains/"+domain.Id.String()+"/zone", mw.FormDataContentType(), body.Bytes())
+}
+
+// A zone file is imported into a domain as a new revision of its zone,
+// told by the name of the file, the draft being edited kept in the history.
+func TestRouteImportZoneFile(t *testing.T) {
+	api := newTemplateAPI(t, 0)
+	draft := api.zone("www 3600 IN A 192.0.2.1\n")
+	domain := &happydns.Domain{Owner: api.user.Id, DomainName: "target.org.", ZoneHistory: []happydns.Identifier{draft.Id}}
+	if err := api.store.CreateDomain(domain); err != nil {
+		t.Fatal(err)
+	}
+
+	w := api.postZoneFile(domain, "target.zone", "shop 3600 IN A 203.0.113.5\n", "merge")
+	if w.Code != http.StatusOK {
+		t.Fatalf("POST zone: status %d (%s), want 200", w.Code, w.Body.String())
+	}
+	var merged happydns.ZoneMessage
+	if err := json.Unmarshal(w.Body.Bytes(), &merged); err != nil {
+		t.Fatal(err)
+	}
+	if len(merged.Services["www"]) != 1 || len(merged.Services["shop"]) != 1 {
+		t.Errorf("merged: services %v, want www and shop", merged.Services)
+	}
+	if merged.CommitMsg == nil || *merged.CommitMsg != `Merged the file "target.zone"` {
+		t.Errorf("merged: commit message %v, want the file told", merged.CommitMsg)
+	}
+	if merged.Published != nil {
+		t.Error("merged: the revision is marked published")
+	}
+
+	// Without a way told, the file replaces the zone, as it did before a
+	// way could be told.
+	w = api.postZoneFile(domain, "more.zone", "blog 3600 IN A 192.0.2.8\n", "")
+	if w.Code != http.StatusOK {
+		t.Fatalf("POST zone without mode: status %d (%s), want 200", w.Code, w.Body.String())
+	}
+	var byDefault happydns.ZoneMessage
+	if err := json.Unmarshal(w.Body.Bytes(), &byDefault); err != nil {
+		t.Fatal(err)
+	}
+	if len(byDefault.Services["www"]) != 0 || len(byDefault.Services["shop"]) != 0 || len(byDefault.Services["blog"]) != 1 {
+		t.Errorf("without mode: services %v, want blog alone", byDefault.Services)
+	}
+
+	// Overwriting, the file replaces the zone; sent as text, it has no
+	// name.
+	w = api.postZoneFile(domain, "", "mail 3600 IN A 192.0.2.9\n", "overwrite")
+	if w.Code != http.StatusOK {
+		t.Fatalf("POST zone overwriting: status %d (%s), want 200", w.Code, w.Body.String())
+	}
+	var replaced happydns.ZoneMessage
+	if err := json.Unmarshal(w.Body.Bytes(), &replaced); err != nil {
+		t.Fatal(err)
+	}
+	if len(replaced.Services["www"]) != 0 || len(replaced.Services["mail"]) != 1 {
+		t.Errorf("replaced: services %v, want mail alone", replaced.Services)
+	}
+	if replaced.CommitMsg == nil || *replaced.CommitMsg != "Imported a zone file" {
+		t.Errorf("replaced: commit message %v, want a zone file told", replaced.CommitMsg)
+	}
+
+	stored, err := api.store.GetDomain(domain.Id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(stored.ZoneHistory) != 4 || !stored.ZoneHistory[3].Equals(draft.Id) {
+		t.Errorf("history = %v, want the three revisions, then the draft", stored.ZoneHistory)
+	}
+	kept, err := api.store.GetZone(draft.Id)
+	if err != nil || kept.CommitDate == nil || len(kept.Services["www"]) != 1 || len(kept.Services["shop"]) != 0 {
+		t.Errorf("draft = %v, %v; want it committed and unchanged", kept, err)
 	}
 }

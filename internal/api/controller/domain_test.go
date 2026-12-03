@@ -84,7 +84,7 @@ func newDomainTestContext(user *happydns.User) (*httptest.ResponseRecorder, *gin
 // --- GetDomains tests ---
 
 func TestGetDomains_Unauthenticated(t *testing.T) {
-	dc := NewDomainController(&stubDomainUsecase{}, nil, nil, nil)
+	dc := NewDomainController(&stubDomainUsecase{}, nil, nil)
 
 	w, c := newDomainTestContext(nil)
 	dc.GetDomains(c)
@@ -96,7 +96,7 @@ func TestGetDomains_Unauthenticated(t *testing.T) {
 
 func TestGetDomains_ListError(t *testing.T) {
 	stub := &stubDomainUsecase{err: fmt.Errorf("db failure")}
-	dc := NewDomainController(stub, nil, nil, nil)
+	dc := NewDomainController(stub, nil, nil)
 
 	uid, _ := happydns.NewRandomIdentifier()
 	user := &happydns.User{Id: uid}
@@ -110,7 +110,7 @@ func TestGetDomains_ListError(t *testing.T) {
 
 func TestGetDomains_EmptyList(t *testing.T) {
 	stub := &stubDomainUsecase{domains: []*happydns.Domain{}}
-	dc := NewDomainController(stub, nil, nil, nil)
+	dc := NewDomainController(stub, nil, nil)
 
 	uid, _ := happydns.NewRandomIdentifier()
 	user := &happydns.User{Id: uid}
@@ -139,7 +139,7 @@ func TestGetDomains_NilCheckStatusUC(t *testing.T) {
 			{Id: did2, DomainName: "example.org."},
 		},
 	}
-	dc := NewDomainController(stub, nil, nil, nil)
+	dc := NewDomainController(stub, nil, nil)
 
 	uid, _ := happydns.NewRandomIdentifier()
 	user := &happydns.User{Id: uid}
@@ -206,7 +206,7 @@ func TestGetDomains_WithCheckStatuses(t *testing.T) {
 		}
 	}
 
-	dc := NewDomainController(stub, nil, nil, statusUC)
+	dc := NewDomainController(stub, nil, statusUC)
 
 	user := &happydns.User{Id: uid}
 	w, c := newDomainTestContext(user)
@@ -259,7 +259,7 @@ func TestGetDomains_ResponseIncludesDomainFields(t *testing.T) {
 			{Id: did, DomainName: "test.example.com.", Owner: uid, ProviderId: pid, Group: "mygroup"},
 		},
 	}
-	dc := NewDomainController(stub, nil, nil, nil)
+	dc := NewDomainController(stub, nil, nil)
 
 	user := &happydns.User{Id: uid}
 	w, c := newDomainTestContext(user)
@@ -312,7 +312,7 @@ func (s *stubRemoteZoneImporter) Progress(*happydns.Domain) (happydns.ImportProg
 }
 
 func TestRetrieveZoneProgress_NoneInFlight(t *testing.T) {
-	dc := NewDomainController(&stubDomainUsecase{}, &stubRemoteZoneImporter{}, nil, nil)
+	dc := NewDomainController(&stubDomainUsecase{}, &stubRemoteZoneImporter{}, nil)
 
 	w, c := newDomainTestContext(&happydns.User{})
 	c.Set("domain", &happydns.Domain{})
@@ -328,7 +328,7 @@ func TestRetrieveZoneProgress_InFlight(t *testing.T) {
 		progress: happydns.ImportProgressSnapshot{Step: happydns.ImportStepExploring, Percent: 42, StepEnd: 60},
 		ok:       true,
 	}
-	dc := NewDomainController(&stubDomainUsecase{}, importer, nil, nil)
+	dc := NewDomainController(&stubDomainUsecase{}, importer, nil)
 
 	w, c := newDomainTestContext(&happydns.User{})
 	c.Set("domain", &happydns.Domain{})

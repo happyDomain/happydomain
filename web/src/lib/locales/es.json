@@ -499,7 +499,6 @@
         "viewer-subtitle": "Sus servicios de un vistazo",
         "retrieve": "Recuperando zona",
         "retrieve-subtitle": "Obteniendo registros DNS de su proveedor",
-        "upload": "Importar una zona",
         "import-text": "Importar desde texto",
         "import-file": "Importar desde archivo"
     }

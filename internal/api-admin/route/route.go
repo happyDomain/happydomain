@@ -49,7 +49,6 @@ type Dependencies struct {
 	User                  happydns.UserUsecase
 	Zone                  happydns.ZoneUsecase
 	ZoneCorrectionApplier happydns.ZoneCorrectionApplierUsecase
-	ZoneImporter          happydns.ZoneImporterUsecase
 	ZoneService           happydns.ZoneServiceUsecase
 	ZoneTemplate          happydns.ZoneTemplateUsecase
 	CheckerOptionsUC      *checkerUC.CheckerOptionsUsecase

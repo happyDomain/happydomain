@@ -110,7 +110,7 @@ func (s *Service) UpdateZoneTemplateService(user *happydns.User, id happydns.Ide
 	if err := checkService(service); err != nil {
 		return nil, err
 	}
-	if _, err := s.validator.Validate(service.Service, subdomain, happydns.Origin(happydns.ZoneTemplateOrigin)); err != nil {
+	if err := s.validator.Validate(service.Service, subdomain, happydns.Origin(happydns.ZoneTemplateOrigin)); err != nil {
 		return nil, happydns.ValidationError{Msg: fmt.Sprintf("The service is invalid: %s", err.Error())}
 	}
 	// Keeps its identifier, as a service updated in a zone does.

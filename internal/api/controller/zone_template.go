@@ -171,7 +171,11 @@ func (tc *ZoneTemplateController) CreateZoneTemplate(c *gin.Context) {
 	} else {
 		var domain *happydns.Domain
 		var zone *happydns.Zone
-		domain, zone, err = tc.zoneOf(user, *form.DomainId, form.ZoneId)
+		if user == nil || tc.domainService == nil {
+			middleware.ErrorResponse(c, http.StatusBadRequest, happydns.ValidationError{Msg: "A global template cannot be made from a zone."})
+			return
+		}
+		domain, zone, err = zoneOf(tc.domainService, tc.zoneService, user, *form.DomainId, form.ZoneId)
 		if err == nil {
 			t, err = tc.zoneTemplateService.CreateZoneTemplateFromZone(user, form.ZoneTemplateInput, domain, zone)
 		}
@@ -186,12 +190,12 @@ func (tc *ZoneTemplateController) CreateZoneTemplate(c *gin.Context) {
 
 // zoneOf finds a zone of a domain of the user: the one being edited when
 // zoneId is nil.
-func (tc *ZoneTemplateController) zoneOf(user *happydns.User, domainId happydns.Identifier, zoneId *happydns.Identifier) (*happydns.Domain, *happydns.Zone, error) {
-	if user == nil || tc.domainService == nil {
-		return nil, nil, happydns.ValidationError{Msg: "A global template cannot be made from a zone."}
+func zoneOf(domainService happydns.DomainUsecase, zoneService happydns.ZoneUsecase, user *happydns.User, domainId happydns.Identifier, zoneId *happydns.Identifier) (*happydns.Domain, *happydns.Zone, error) {
+	if user == nil || domainService == nil {
+		return nil, nil, happydns.ValidationError{Msg: "Only a zone of one of your domains can be read."}
 	}
 
-	domain, err := tc.domainService.GetUserDomain(user, domainId)
+	domain, err := domainService.GetUserDomain(user, domainId)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -204,7 +208,7 @@ func (tc *ZoneTemplateController) zoneOf(user *happydns.User, domainId happydns.
 		id = &domain.ZoneHistory[0]
 	}
 
-	zone, err := tc.zoneService.LoadZoneFromId(domain, *id)
+	zone, err := zoneService.LoadZoneFromId(domain, *id)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -223,7 +227,8 @@ func (tc *ZoneTemplateController) zoneOf(user *happydns.User, domainId happydns.
 //	@Param			name		formData	string	true	"Name of the template"
 //	@Param			description	formData	string	false	"Description of the template"
 //	@Param			origin		formData	string	false	"Domain the zone file is written for; example.com. when empty"
-//	@Param			zone		formData	file	true	"Zone file to import"
+//	@Param			zone		formData	file	false	"Zone file to import"
+//	@Param			text		formData	string	false	"Zone text to import, in place of a file"
 //	@Success		201			{object}	happydns.ZoneTemplate
 //	@Failure		400			{object}	happydns.ErrorResponse	"Invalid input or unable to read the zone file"
 //	@Failure		401			{object}	happydns.ErrorResponse	"Authentication failure"
@@ -235,7 +240,7 @@ func (tc *ZoneTemplateController) ImportZoneTemplate(c *gin.Context) {
 		return
 	}
 
-	fd, ok := zoneFileFromForm(c)
+	fd, _, ok := zoneFileFromForm(c)
 	if !ok {
 		return
 	}

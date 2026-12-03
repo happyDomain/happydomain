@@ -29,7 +29,7 @@ const sdk = vi.hoisted(() => ({
     postTemplatesByTemplateIdRecords: vi.fn(),
     postTemplatesByTemplateIdRecordsDelete: vi.fn(),
     patchTemplatesByTemplateIdRecords: vi.fn(),
-    postDomainsByDomainIdZoneByZoneIdApplyTemplate: vi.fn(),
+    postDomainsByDomainIdApplyTemplate: vi.fn(),
 }));
 vi.mock("$lib/api-base/sdk.gen", async (importOriginal) => ({
     ...(await importOriginal<typeof import("$lib/api-base/sdk.gen")>()),
@@ -171,20 +171,20 @@ describe("zone template records", () => {
 });
 
 describe("applyZoneTemplate", () => {
-    it("applies the template to the zone of the domain, and gives the zone changed", async () => {
+    it("applies the template to the zone of the domain, and gives the new revision", async () => {
         const zone = makeZone({ id: "z2" });
-        sdk.postDomainsByDomainIdZoneByZoneIdApplyTemplate.mockResolvedValue({
+        sdk.postDomainsByDomainIdApplyTemplate.mockResolvedValue({
             data: zone,
             response: { status: 200 },
         });
 
-        const got = await applyZoneTemplate(makeDomain({ id: "d1" }), "z1", {
+        const got = await applyZoneTemplate(makeDomain({ id: "d1" }), {
             template_id: "t1",
             mode: "merge",
         });
         expect(got).toEqual(zone);
-        expect(sdk.postDomainsByDomainIdZoneByZoneIdApplyTemplate).toHaveBeenCalledWith({
-            path: { domainId: "d1", zoneId: "z1" },
+        expect(sdk.postDomainsByDomainIdApplyTemplate).toHaveBeenCalledWith({
+            path: { domainId: "d1" },
             body: { template_id: "t1", mode: "merge" },
         });
     });

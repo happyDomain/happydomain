@@ -35,7 +35,7 @@ import (
 func TestValidate_RefusesEmptyRDataName(t *testing.T) {
 	alias := &svcs.Alias{Record: &dns.CNAME{Hdr: dns.RR_Header{Rrtype: dns.TypeCNAME, Class: dns.ClassINET}}}
 
-	_, err := service.NewValidateServiceUsecase().Validate(alias, "www", "example.com.")
+	err := service.NewValidateServiceUsecase().Validate(alias, "www", "example.com.")
 	if err == nil {
 		t.Fatal("a CNAME without target must be refused")
 	}
@@ -49,7 +49,7 @@ func TestValidate_RefusesEmptyRDataName(t *testing.T) {
 func TestValidate_AcceptsFilledRDataName(t *testing.T) {
 	alias := &svcs.Alias{Record: &dns.CNAME{Hdr: dns.RR_Header{Rrtype: dns.TypeCNAME, Class: dns.ClassINET}, Target: "web"}}
 
-	if _, err := service.NewValidateServiceUsecase().Validate(alias, "www", "example.com."); err != nil {
+	if err := service.NewValidateServiceUsecase().Validate(alias, "www", "example.com."); err != nil {
 		t.Errorf("a CNAME with a target must be accepted, got %s", err)
 	}
 }
@@ -71,7 +71,7 @@ func (b *checkedBody) Validate(domain, origin string) error {
 func TestValidate_CallsTheServiceValidator(t *testing.T) {
 	body := &checkedBody{}
 
-	_, err := service.NewValidateServiceUsecase().Validate(body, "www", "example.com.")
+	err := service.NewValidateServiceUsecase().Validate(body, "www", "example.com.")
 
 	var verr happydns.ValidationError
 	if !errors.As(err, &verr) {

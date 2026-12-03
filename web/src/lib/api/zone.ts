@@ -25,6 +25,7 @@ import {
     getDomainsByDomainIdRetrieveZone,
     postDomainsByDomainIdRetrieveZone,
     postDomainsByDomainIdZoneByZoneIdApplyChanges,
+    postDomainsByDomainIdApplyZone,
     postDomainsByDomainIdZoneByZoneIdPrepareChanges,
     postDomainsByDomainIdZone,
     postDomainsByDomainIdZoneByZoneIdDiffByOldZoneId,
@@ -36,7 +37,12 @@ import {
     postDomainsByDomainIdZoneByZoneIdRecordsDelete,
     patchDomainsByDomainIdZoneByZoneIdRecords,
 } from "$lib/api-base/sdk.gen";
-import type { HappydnsImportProgressSnapshot, HappydnsService } from "$lib/api-base/types.gen";
+import type {
+    HappydnsApplyOtherZoneForm,
+    HappydnsImportMode,
+    HappydnsImportProgressSnapshot,
+    HappydnsService,
+} from "$lib/api-base/types.gen";
 import { printRR } from "$lib/dns";
 import type { dnsRR } from "$lib/dns_rr";
 import type { Correction, FullCorrection, SettingsChange } from "$lib/model/correction";
@@ -123,13 +129,39 @@ export async function prepareZone(
     ) as PreparedZone;
 }
 
-export async function importZone(domain: Domain, file: File | Blob): Promise<ZoneMeta> {
+/**
+ * Import a zone file, or a zone text, into the zone of a domain, as a new
+ * revision of it: the zone being edited stays in the history, a draft being
+ * committed first. The name of a File is told in the history; a text is told
+ * as a zone file.
+ */
+export async function importZoneFile(
+    domain: Domain,
+    zone: File | string,
+    mode: HappydnsImportMode,
+): Promise<Zone> {
     return unwrapSdkResponse(
         await postDomainsByDomainIdZone({
             path: { domainId: domain.id },
-            body: { zone: file },
+            body: typeof zone === "string" ? { text: zone, mode } : { zone, mode },
         }),
-    ) as ZoneMeta;
+    ) as Zone;
+}
+
+/**
+ * Apply the zone of another domain, but its SOA and NS records, to the zone
+ * of a domain, as a new revision of it, as importZoneFile does.
+ */
+export async function applyOtherZone(
+    domain: Domain,
+    form: HappydnsApplyOtherZoneForm,
+): Promise<Zone> {
+    return unwrapSdkResponse(
+        await postDomainsByDomainIdApplyZone({
+            path: { domainId: domain.id },
+            body: form,
+        }),
+    ) as Zone;
 }
 
 export async function diffZone(

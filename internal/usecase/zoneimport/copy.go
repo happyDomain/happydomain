@@ -31,13 +31,16 @@ import (
 
 // completeOrigin gives add, an origin applied to a zone, the parts of
 // existing, the origin of the zone, it lacks: a lone NS keeps the SOA of the
-// zone, a lone SOA its NS. The parts taken are copied, existing may be shared
-// with the published zone.
+// zone, a lone SOA its NS. The serial of the SOA applied, which tells nothing
+// about the zone, is always the one of the zone. The parts taken are copied,
+// existing may be shared with the published zone.
 func completeOrigin(existing, add *happydns.Service) {
 	soa, ns := originParts(add.Service)
 	zoneSOA, zoneNS := originParts(existing.Service)
 	if soa == nil && zoneSOA != nil {
 		soa = dns.Copy(zoneSOA).(*dns.SOA)
+	} else if soa != nil && zoneSOA != nil {
+		soa.Serial = zoneSOA.Serial
 	}
 	if len(ns) == 0 {
 		for _, rr := range zoneNS {
@@ -87,10 +90,10 @@ func splitOrigin(services map[happydns.Subdomain][]*happydns.Service) (*origin, 
 }
 
 // keepOrigin is the origin of a zone once services are applied to it: the
-// one applied, completed by the one of the zone, or else the one of the
-// zone. The one of the zone stays when the one applied gives the same
-// records.
-func keepOrigin(zone, add *origin, fingerprint func(happydns.Subdomain, *happydns.Service) []byte) *origin {
+// one applied, completed by the one of the zone (see completeOrigin), or
+// else the one of the zone. The one of the zone stays when the one applied
+// gives the same records.
+func (im *importer) keepOrigin(zone, add *origin) *origin {
 	switch {
 	case add == nil:
 		return zone
@@ -98,7 +101,7 @@ func keepOrigin(zone, add *origin, fingerprint func(happydns.Subdomain, *happydn
 		return add
 	}
 	completeOrigin(zone.service, add.service)
-	if sameAs([]*happydns.Service{zone.service}, zone.subdomain, add.service, fingerprint) >= 0 {
+	if im.sameAs([]*happydns.Service{zone.service}, zone.subdomain, add.service) >= 0 {
 		return zone
 	}
 	return add

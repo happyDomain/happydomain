@@ -184,7 +184,6 @@ func (app *App) setupRouter() {
 			User:                  app.usecases.user,
 			Zone:                  app.usecases.zone,
 			ZoneCorrectionApplier: app.usecases.orchestrator.ZoneCorrectionApplier,
-			ZoneImporter:          app.usecases.orchestrator.ZoneImporter,
 			ZoneService:           app.usecases.zoneService,
 
 			CheckerEngine:       app.usecases.checkerEngine,

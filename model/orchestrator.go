@@ -23,7 +23,6 @@ package happydns
 
 import (
 	"context"
-	"io"
 )
 
 type RemoteZoneImporterUsecase interface {
@@ -43,8 +42,4 @@ type ZoneImporterUsecase interface {
 	// Import creates the newest zone of the domain from rrs. partial
 	// tells rrs may not be the whole zone.
 	Import(user *User, domain *Domain, rrs []Record, partial bool) (*Zone, error)
-
-	// ImportFile creates the newest zone of the domain from a BIND-style
-	// zone file, refusing one that does not read whole.
-	ImportFile(user *User, domain *Domain, zoneFile io.Reader) (*Zone, error)
 }
