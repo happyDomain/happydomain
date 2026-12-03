@@ -20,6 +20,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 import { getProviderSettings } from "$lib/api/provider_settings";
+import { localError } from "$lib/api/errors";
 import type { CustomForm } from "$lib/model/custom_form.svelte";
 import { isProvider, type Provider } from "$lib/model/provider";
 import type { ProviderSettingsState } from "$lib/model/provider_settings";
@@ -33,6 +34,8 @@ export class ProviderForm {
     value: ProviderSettingsState = $state({ state: 0 });
     nextInProgress: boolean = $state(false);
     previousInProgress: boolean = $state(false);
+    // Why the last step asked for could not be reached, shown in the form.
+    error: Error | null = $state(null);
     // The keystore chosen for the credentials, empty for none.
     keystore: string = $state("");
     on_previous: null | (() => void);
@@ -75,9 +78,11 @@ export class ProviderForm {
     async changeState(toState: number): Promise<CustomForm | undefined> {
         if (toState == -1) {
             this.state = toState;
+            this.form = undefined;
             if (this.on_previous) this.on_previous();
             return undefined;
         } else {
+            this.error = null;
             try {
                 const res = await getProviderSettings(
                     this.ptype,
@@ -95,12 +100,16 @@ export class ProviderForm {
             } catch (e) {
                 if (isProvider(e)) {
                     sessionStorage.removeItem("newprovider-" + this.providerId);
+                    // No step is left to show, nor to submit a second time.
+                    this.form = undefined;
                     this.on_done(e);
                     return undefined;
                 } else {
                     this.nextInProgress = false;
                     this.previousInProgress = false;
-                    throw e;
+                    // The form stays on the step it was, telling why.
+                    this.error = localError(e);
+                    return undefined;
                 }
             }
         }
@@ -116,7 +125,7 @@ export class ProviderForm {
         if (this.form && this.form.nextButtonLink) {
             window.location.href = this.form.nextButtonLink;
         } else {
-            this.form = await this.changeState(
+            await this.changeState(
                 this.form && this.form.nextButtonState ? this.form.nextButtonState : 0,
             );
         }
@@ -129,7 +138,7 @@ export class ProviderForm {
         if (this.form && this.form.previousButtonLink) {
             window.location.href = this.form.previousButtonLink;
         } else {
-            this.form = await this.changeState(
+            await this.changeState(
                 this.form && this.form.previousButtonState ? this.form.previousButtonState : 0,
             );
         }

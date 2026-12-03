@@ -1090,7 +1090,8 @@
         "empty": "Vous n'avez enregistré aucun hébergeur DNS. Essayez {{action}} !\n",
         "empty-action": "d'en ajouter un",
         "linked-domains": "Domaines liés",
-        "no-name": "Sans nom"
+        "no-name": "Sans nom",
+        "step-error": "Impossible de charger cette étape du formulaire"
     },
     "domaingroups": {
         "all": "Tous les groupes",

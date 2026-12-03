@@ -29,6 +29,7 @@
     import PageTitle from "$lib/components/PageTitle.svelte";
     import ImgProvider from "$lib/components/providers/ImgProvider.svelte";
     import PForm from "$lib/components/forms/Provider.svelte";
+    import ProviderStepError from "$lib/components/providers/ProviderStepError.svelte";
     import SettingsStateButtons from "$lib/components/providers/SettingsStateButtons.svelte";
     import TileLoader from "$lib/components/TileLoader.svelte";
     import { ProviderForm } from "$lib/model/provider_form.svelte";
@@ -87,7 +88,11 @@
         {$t("wait.retrieving-setting")}
     </div>
 {:else}
-    {#if form.form == null}
+    {#if form.form == null && form.error}
+        <div class={className}>
+            <ProviderStepError error={form.error} onretry={() => form.changeState(formstate)} />
+        </div>
+    {:else if form.form == null}
         <div class={["d-flex flex-fill justify-content-center align-items-center gap-2", className]}>
             <TileLoader />
             {$t("wait.retrieving-setting")}

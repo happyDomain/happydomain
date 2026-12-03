@@ -27,6 +27,7 @@
     import { createEventDispatcher } from "svelte";
 
     import CustomForm from "$lib/components/forms/CustomForm.svelte";
+    import ProviderStepError from "$lib/components/providers/ProviderStepError.svelte";
     import ResourceInput from "$lib/components/inputs/basic.svelte";
     import {
         KeystoreChoice,
@@ -48,11 +49,11 @@
 
     function newForm(ptype: string) {
         form = new ProviderForm(ptype, (provider) => dispatch("done", provider));
-        if (ptype) {
-            form.changeState(0).then((res) => {
-                form.form = res;
-            });
-        }
+        if (ptype) loadFirstStep();
+    }
+
+    function loadFirstStep() {
+        form.changeState(0);
     }
 
     run(() => {
@@ -68,6 +69,10 @@
         if (form) form.keystore = keystore.value;
     });
 </script>
+
+{#if form?.error}
+    <ProviderStepError error={form.error} onretry={form.form ? undefined : loadFirstStep} />
+{/if}
 
 <form id={formId} onsubmit={preventDefault(() => form.nextState().then(() => (form = form)))}>
     {#if form && form.form}
