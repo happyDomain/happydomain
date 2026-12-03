@@ -31,14 +31,10 @@ import (
 	"git.happydns.org/happyDomain/model"
 )
 
-// SetPropagationTimes stamps each service in newServices with a PropagatedAt
-// time based on whether the service changed compared to the provider state.
-// It reuses the same matching technique as ReassociateMetadata (subdomain +
-// type + ServiceRDataHash).
-//
-// For changed/updated services: PropagatedAt = publishTime + old service TTL.
-// For new services (additions): PropagatedAt = publishTime + SOA minimum TTL
-// (negative cache duration), falling back to defaultTTL.
+// SetPropagationTimes stamps each changed or added service of newServices
+// with the time resolvers stop serving the old records. Resolvers cache a
+// name and type whole, so it waits for the longest TTL of the old services
+// of that name and type, or the SOA negative cache TTL when there was none.
 func SetPropagationTimes(
 	newServices map[happydns.Subdomain][]*happydns.Service,
 	providerRecords []happydns.Record,
@@ -62,69 +58,37 @@ func SetPropagationTimes(
 	if err != nil {
 		return
 	}
-
-	for dn, newSvcs := range newServices {
-		oldSvcs := oldServices[dn]
-
-		// Group old services by type.
-		oldByType := map[string][]*happydns.Service{}
-		for _, s := range oldSvcs {
-			oldByType[s.Type] = append(oldByType[s.Type], s)
+	ttlOf := func(s *happydns.Service) uint32 {
+		if s.Ttl != 0 {
+			return s.Ttl
 		}
+		return oldDefaultTTL
+	}
 
-		for _, newSvc := range newSvcs {
-			candidates := oldByType[newSvc.Type]
+	// The longest TTL of the old services by subdomain and type.
+	cachedTTL := map[happydns.Subdomain]map[string]uint32{}
+	for dn, svcs := range oldServices {
+		cachedTTL[dn] = map[string]uint32{}
+		for _, s := range svcs {
+			svcType := svc.CanonicalServiceType(s.Type)
+			cachedTTL[dn][svcType] = max(cachedTTL[dn][svcType], ttlOf(s))
+		}
+	}
 
-			if len(candidates) == 0 {
-				// New service (addition): use SOA negative cache TTL.
-				propagatedAt := publishTime.Add(time.Duration(negativeCacheTTL) * time.Second)
-				newSvc.PropagatedAt = &propagatedAt
+	matches := zoneUC.MatchServices(oldServices, newServices, origin)
+	for dn, svcs := range newServices {
+		for _, newSvc := range svcs {
+			if matches[newSvc].Same {
+				// Unchanged: don't touch PropagatedAt.
 				continue
 			}
-
-			newHash := zoneUC.ServiceRDataHash(newSvc, origin)
-
-			if len(candidates) == 1 {
-				oldSvc := candidates[0]
-				oldHash := zoneUC.ServiceRDataHash(oldSvc, origin)
-				if newHash != oldHash {
-					// Service changed: use old service TTL.
-					oldTTL := oldDefaultTTL
-					if oldSvc.Ttl != 0 {
-						oldTTL = oldSvc.Ttl
-					}
-					propagatedAt := publishTime.Add(time.Duration(oldTTL) * time.Second)
-					newSvc.PropagatedAt = &propagatedAt
-				}
-				continue
+			ttl, cached := cachedTTL[dn][svc.CanonicalServiceType(newSvc.Type)]
+			if !cached {
+				// Added: use SOA negative cache TTL.
+				ttl = negativeCacheTTL
 			}
-
-			// Multiple candidates: try to find exact RDATA match.
-			matched := false
-			for _, oldSvc := range candidates {
-				if zoneUC.ServiceRDataHash(oldSvc, origin) == newHash {
-					// Exact match: service unchanged, don't touch PropagatedAt.
-					matched = true
-					break
-				}
-			}
-			if !matched {
-				// No exact match: service was modified. Use the max TTL
-				// across all candidates of the same type as a conservative
-				// upper bound.
-				var maxOldTTL uint32
-				for _, oldSvc := range candidates {
-					ttl := oldDefaultTTL
-					if oldSvc.Ttl != 0 {
-						ttl = oldSvc.Ttl
-					}
-					if ttl > maxOldTTL {
-						maxOldTTL = ttl
-					}
-				}
-				propagatedAt := publishTime.Add(time.Duration(maxOldTTL) * time.Second)
-				newSvc.PropagatedAt = &propagatedAt
-			}
+			propagatedAt := publishTime.Add(time.Duration(ttl) * time.Second)
+			newSvc.PropagatedAt = &propagatedAt
 		}
 	}
 }

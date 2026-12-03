@@ -368,15 +368,15 @@ func TestReassociateMetadata_KeepsTheUsernameOfEachKey(t *testing.T) {
 	}
 }
 
-// A legacy body whose record is nil gives no hash, and
-// its metadata still goes to the single service of its type.
-func TestServiceRDataHash_LegacyBodyGivesNoHash(t *testing.T) {
+// A legacy body whose record is nil gives no records,
+// and its metadata still goes to the single service of its type.
+func TestServiceRData_LegacyBodyGivesNoRecords(t *testing.T) {
 	legacy := &happydns.Service{
 		ServiceMeta: happydns.ServiceMeta{Id: makeIdentifier(1), Type: "svcs.testSimpleService", UserComment: "legacy"},
 		Service:     &testSimpleService{},
 	}
-	if h := ServiceRDataHash(legacy, "example.com."); h != "" {
-		t.Errorf("hash of a legacy body: %q, want none", h)
+	if parts, ok := serviceRData(legacy, "example.com."); ok {
+		t.Errorf("records of a legacy body: %q, want none", parts)
 	}
 
 	analyzed := &happydns.Service{

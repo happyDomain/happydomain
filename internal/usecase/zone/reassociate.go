@@ -23,8 +23,6 @@ package zone
 
 import (
 	"cmp"
-	"crypto/sha256"
-	"fmt"
 	"slices"
 	"strings"
 
@@ -32,19 +30,6 @@ import (
 	intsvc "git.happydns.org/happyDomain/internal/serviceanalyzer"
 	"git.happydns.org/happyDomain/model"
 )
-
-// ServiceRDataHash computes a SHA-256 hex digest of the owner names and RDATA
-// of all records produced by the service. A body that cannot give its
-// records (e.g. a legacy body without its record) has no hash.
-func ServiceRDataHash(svc *happydns.Service, origin string) string {
-	parts, ok := serviceRData(svc, origin)
-	if !ok {
-		return ""
-	}
-
-	h := sha256.Sum256([]byte(strings.Join(parts, "\n")))
-	return fmt.Sprintf("%x", h)
-}
 
 // serviceRData gives the owner name and RDATA of each record of svc, sorted,
 // false when its body cannot give them (e.g. a legacy body without its
@@ -114,6 +99,8 @@ type ServiceMatch struct {
 	// Old is the old service the new one continues, nil for a service
 	// added, or one of which the old service is unknown.
 	Old *happydns.Service
+	// Same tells that Old gives the same RDATA.
+	Same bool
 }
 
 // MatchServices tells, for each new service, the old one it continues. On
@@ -174,7 +161,7 @@ func matchServices(ret map[*happydns.Service]ServiceMatch, oldSvcs, newSvcs []*h
 		if i < 0 {
 			return false
 		}
-		ret[n.svc] = ServiceMatch{Old: olds[i].svc}
+		ret[n.svc] = ServiceMatch{Old: olds[i].svc, Same: true}
 		olds = slices.Delete(olds, i, i+1)
 		return true
 	})
