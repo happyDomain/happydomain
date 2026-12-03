@@ -39,12 +39,21 @@ func ParseZone(msg *happydns.ZoneMessage) (*happydns.Zone, error) {
 
 	for subdn, svcs := range msg.Services {
 		for _, svc := range svcs {
+			if svc == nil {
+				return nil, fmt.Errorf("under %q, a service is null", subdn)
+			}
+
 			s, err := serviceUC.ParseService(svc)
 			if err != nil {
 				return nil, fmt.Errorf("under %q, unable to parse service %v: %w", subdn, svc, err)
 			}
 
-			z.Services[subdn] = append(z.Services[subdn], s)
+			// Lookups search "@" at the root, so store it there.
+			key := subdn
+			if key == "@" {
+				key = ""
+			}
+			z.Services[key] = append(z.Services[key], s)
 		}
 
 	}

@@ -341,7 +341,7 @@ func (dc *DomainController) UpdateZones(c *gin.Context) {
 
 	err := c.ShouldBindJSON(&domain.ZoneHistory)
 	if err != nil {
-		middleware.ErrorResponse(c, http.StatusNotFound, fmt.Errorf("something is wrong in received data: %w", err))
+		middleware.ErrorResponse(c, http.StatusBadRequest, fmt.Errorf("something is wrong in received data: %w", err))
 		return
 	}
 

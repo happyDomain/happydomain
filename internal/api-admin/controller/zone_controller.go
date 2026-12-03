@@ -29,8 +29,34 @@ import (
 
 	"git.happydns.org/happyDomain/internal/api/controller"
 	"git.happydns.org/happyDomain/internal/api/middleware"
+	zoneUC "git.happydns.org/happyDomain/internal/usecase/zone"
 	happydns "git.happydns.org/happyDomain/model"
 )
+
+// bindZone reads the zone of the request body and parses its services, values
+// checked as when the zone is loaded, so that it never saves a zone it could
+// not load back. It answers 400 and returns nil when the body is not a valid
+// zone or holds no services.
+func bindZone(c *gin.Context) *happydns.Zone {
+	var msg happydns.ZoneMessage
+	if err := c.ShouldBindJSON(&msg); err != nil {
+		middleware.ErrorResponse(c, http.StatusBadRequest, fmt.Errorf("something is wrong in received data: %w", err))
+		return nil
+	}
+
+	if msg.Services == nil {
+		middleware.ErrorResponse(c, http.StatusBadRequest, fmt.Errorf("something is wrong in received data: services are required"))
+		return nil
+	}
+
+	zone, err := zoneUC.ParseZone(&msg)
+	if err != nil {
+		middleware.ErrorResponse(c, http.StatusBadRequest, fmt.Errorf("something is wrong in received data: %w", err))
+		return nil
+	}
+
+	return zone
+}
 
 type ZoneController struct {
 	domainService         happydns.DomainUsecase
@@ -68,10 +94,8 @@ func NewZoneController(
 //	@Router			/users/{uid}/domains/{domain}/zones [post]
 //	@Router			/users/{uid}/providers/{pid}/domains/{domain}/zones [post]
 func (zc *ZoneController) AddZone(c *gin.Context) {
-	uz := &happydns.Zone{}
-	err := c.ShouldBindJSON(&uz)
-	if err != nil {
-		middleware.ErrorResponse(c, http.StatusBadRequest, fmt.Errorf("something is wrong in received data: %w", err))
+	uz := bindZone(c)
+	if uz == nil {
 		return
 	}
 	uz.Id = nil
@@ -171,10 +195,8 @@ func (zc *ZoneController) ListZones(c *gin.Context) {
 func (zc *ZoneController) UpdateZone(c *gin.Context) {
 	zone := c.MustGet("zone").(*happydns.Zone)
 
-	uz := &happydns.Zone{}
-	err := c.ShouldBindJSON(&uz)
-	if err != nil {
-		middleware.ErrorResponse(c, http.StatusNotFound, fmt.Errorf("something is wrong in received data: %w", err))
+	uz := bindZone(c)
+	if uz == nil {
 		return
 	}
 	uz.Id = zone.Id
