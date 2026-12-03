@@ -22,6 +22,8 @@
 package helpers
 
 import (
+	"errors"
+	"fmt"
 	"log"
 	"reflect"
 	"slices"
@@ -149,6 +151,9 @@ func ParseRecord(input, origin string) (happydns.Record, error) {
 	if err := zp.Err(); err != nil {
 		return nil, err
 	}
+	if rr == nil {
+		return nil, ErrNoRecord
+	}
 
 	if rr.Header().Rrtype == dns.TypeTXT {
 		return happydns.NewTXT(rr.(*dns.TXT)), nil
@@ -160,6 +165,50 @@ func ParseRecord(input, origin string) (happydns.Record, error) {
 		return happydns.NewHTTPS(rr.(*dns.HTTPS)), nil
 	}
 
+	return rr, nil
+}
+
+// ErrNoRecord is returned when the text to parse holds no record, only
+// blanks or comments. The user gave it: a ValidationError, answered 400.
+var ErrNoRecord error = happydns.ValidationError{Msg: "no record given"}
+
+// ErrRecordOutsideOrigin is returned for a record whose owner name is not
+// origin nor one of its subdomains.
+var ErrRecordOutsideOrigin error = happydns.ValidationError{Msg: "record is not under the origin"}
+
+// ParseRelativeRecord parses a record relative to origin, with relative names
+// as the services store them. A record outside origin is refused: made
+// relative, it would name another domain.
+func ParseRelativeRecord(input, origin string) (happydns.Record, error) {
+	origin = dns.CanonicalName(origin)
+
+	rr, err := ParseRecord(input, origin)
+	if err != nil {
+		return nil, err
+	}
+
+	// Compared by labels, not as strings: badexample.com. ends with
+	// example.com. but is not under it.
+	name := rr.Header().Name
+	if !dns.IsSubDomain(origin, dns.CanonicalName(name)) {
+		return nil, ErrRecordOutsideOrigin
+	}
+
+	// Keep the case it was written in: the services compare names as strings.
+	rr.Header().Name = strings.TrimSuffix(name[:len(name)-len(origin)], ".")
+
+	return RDataRelative(rr, origin), nil
+}
+
+// ReadRecord is ParseRelativeRecord with errors fit to show the user; within
+// names the zone in them, such as "the domain example.com.".
+func ReadRecord(input, origin, within string) (happydns.Record, error) {
+	rr, err := ParseRelativeRecord(input, origin)
+	if errors.Is(err, ErrRecordOutsideOrigin) {
+		return nil, happydns.ValidationError{Msg: fmt.Sprintf("Record %q is not part of %s", input, within)}
+	} else if err != nil {
+		return nil, happydns.ValidationError{Msg: fmt.Sprintf("Unable to parse the record %q: %s", input, err.Error())}
+	}
 	return rr, nil
 }
 

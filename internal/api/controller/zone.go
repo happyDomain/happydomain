@@ -25,7 +25,6 @@ import (
 	"fmt"
 	"log"
 	"net/http"
-	"strings"
 
 	"github.com/gin-gonic/gin"
 
@@ -335,17 +334,9 @@ func (zc *ZoneController) AddRecords(c *gin.Context) {
 	var rr happydns.Record
 	var rrs []happydns.Record
 	for _, record := range records {
-		rr, err = helpers.ParseRecord(record, domain.DomainName)
+		rr, err = parseZoneRecord(record, domain.DomainName)
 		if err != nil {
-			middleware.ErrorResponse(c, http.StatusInternalServerError, err)
-			return
-		}
-
-		// Make record relative
-		rr = helpers.RRRelative(rr, domain.DomainName)
-
-		if strings.HasSuffix(rr.Header().Name, ".") {
-			c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"errmsg": fmt.Sprintf("Record %q is not part of the current domain: %s", rr.Header().String(), domain.DomainName)})
+			middleware.ErrorResponse(c, http.StatusBadRequest, err)
 			return
 		}
 
@@ -359,6 +350,13 @@ func (zc *ZoneController) AddRecords(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, zone)
+}
+
+// parseZoneRecord reads a record, given as text, relative to the domain
+// origin. A record of another domain is refused: made relative, it would
+// name a subdomain of origin.
+func parseZoneRecord(record, origin string) (happydns.Record, error) {
+	return helpers.ReadRecord(record, origin, "the domain "+origin)
 }
 
 // DeleteRecords deletes a given record in the zone.
@@ -392,14 +390,11 @@ func (zc *ZoneController) DeleteRecords(c *gin.Context) {
 	var rr happydns.Record
 	var rrs []happydns.Record
 	for _, record := range records {
-		rr, err = helpers.ParseRecord(record, domain.DomainName)
+		rr, err = parseZoneRecord(record, domain.DomainName)
 		if err != nil {
-			middleware.ErrorResponse(c, http.StatusInternalServerError, err)
+			middleware.ErrorResponse(c, http.StatusBadRequest, err)
 			return
 		}
-
-		// Make record relative
-		rr = helpers.RRRelative(rr, domain.DomainName)
 
 		rrs = append(rrs, rr)
 	}
@@ -441,21 +436,17 @@ func (zc *ZoneController) UpdateRecord(c *gin.Context) {
 		return
 	}
 
-	oldRecord, err := helpers.ParseRecord(form.OldRR, domain.DomainName)
+	oldRecord, err := parseZoneRecord(form.OldRR, domain.DomainName)
 	if err != nil {
-		middleware.ErrorResponse(c, http.StatusBadRequest, fmt.Errorf("Unable to parse the record to update: %w", err))
+		middleware.ErrorResponse(c, http.StatusBadRequest, err)
 		return
 	}
 
-	newRecord, err := helpers.ParseRecord(form.NewRR, domain.DomainName)
+	newRecord, err := parseZoneRecord(form.NewRR, domain.DomainName)
 	if err != nil {
-		middleware.ErrorResponse(c, http.StatusBadRequest, fmt.Errorf("Unable to parse the new record: %w", err))
+		middleware.ErrorResponse(c, http.StatusBadRequest, err)
 		return
 	}
-
-	// Make record relative
-	oldRecord = helpers.RRRelative(oldRecord, domain.DomainName)
-	newRecord = helpers.RRRelative(newRecord, domain.DomainName)
 
 	zone, err = zc.zoneServiceService.UpdateZoneRecord(middleware.MyUser(c), domain, zone, oldRecord, newRecord)
 	if err != nil {

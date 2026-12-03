@@ -598,6 +598,16 @@ func TestEditRecords(t *testing.T) {
 	if _, err := f.uc.AddZoneTemplateRecords(alice, tpl.Id, []string{"blog.elsewhere.org. 3600 IN A 192.0.2.7"}); err == nil {
 		t.Error("AddZoneTemplateRecords out of the origin succeeded")
 	}
+	// Ends with the origin as a string, but is not under it.
+	if _, err := f.uc.AddZoneTemplateRecords(alice, tpl.Id, []string{"bad" + happydns.ZoneTemplateOrigin + " 3600 IN A 192.0.2.7"}); !errors.As(err, new(happydns.ValidationError)) {
+		t.Errorf("AddZoneTemplateRecords of a domain sharing a suffix with the origin = %v, want a ValidationError", err)
+	}
+	if _, err := f.uc.UpdateZoneTemplateRecord(alice, tpl.Id, happydns.UpdateRecordForm{OldRR: "www 3600 IN A 192.0.2.1", NewRR: "www.elsewhere.org. 3600 IN A 192.0.2.1"}); !errors.As(err, new(happydns.ValidationError)) {
+		t.Errorf("UpdateZoneTemplateRecord out of the origin = %v, want a ValidationError", err)
+	}
+	if _, err := f.uc.AddZoneTemplateRecords(alice, tpl.Id, []string{""}); !errors.As(err, new(happydns.ValidationError)) {
+		t.Errorf("AddZoneTemplateRecords of an empty record = %v, want a ValidationError", err)
+	}
 }
 
 // A template made without origin can be given one, and stays editable.

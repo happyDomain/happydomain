@@ -140,16 +140,7 @@ func (s *Service) DeleteZoneTemplateService(user *happydns.User, id happydns.Ide
 // parseRecord reads a record, given as text, relative to the origin of the
 // templates.
 func parseRecord(record string) (happydns.Record, error) {
-	rr, err := helpers.ParseRecord(record, happydns.ZoneTemplateOrigin)
-	if err != nil {
-		return nil, happydns.ValidationError{Msg: fmt.Sprintf("Unable to parse the record %q: %s", record, err.Error())}
-	}
-
-	rr = helpers.RRRelative(rr, happydns.ZoneTemplateOrigin)
-	if strings.HasSuffix(rr.Header().Name, ".") {
-		return nil, happydns.ValidationError{Msg: fmt.Sprintf("Record %q is not part of the template, written for %s", rr.Header().String(), happydns.ZoneTemplateOrigin)}
-	}
-	return rr, nil
+	return helpers.ReadRecord(record, happydns.ZoneTemplateOrigin, "the template, written for "+happydns.ZoneTemplateOrigin)
 }
 
 // editRecords runs edit on the template seen as a zone, then saves it.
