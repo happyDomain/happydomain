@@ -19,22 +19,28 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+import { base, resolve } from "$app/paths";
 import { redirect, type Load } from "@sveltejs/kit";
 import { get } from "svelte/store";
 
+import { safeNext } from "$lib/next";
 import { appConfig } from "$lib/stores/config";
 import { userSession } from "$lib/stores/usersession";
 
 export const ssr = true;
 export const prerender = true;
 
-export const load: Load = async ({ parent }) => {
+export const load: Load = async ({ parent, url }) => {
     const data = await parent();
 
     if (get(appConfig).disable_embedded_login && get(appConfig).oidc_configured) {
-        redirect(302, "/auth/oidc");
+        // Carried through the OIDC round trip, as the login button does.
+        const next = safeNext(url);
+        redirect(302, `${base}/auth/oidc` + (next ? "?next=" + encodeURIComponent(next) : ""));
     } else if (get(userSession).email) {
-        redirect(302, "/");
+        // Already logged in, typically after a session hiccup sent the user
+        // here: carry on to where they were heading.
+        redirect(302, safeNext(url) ?? resolve("/"));
     }
 
     return data;

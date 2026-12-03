@@ -19,6 +19,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+import { resolve } from "$app/paths";
 import { redirect, type Load } from "@sveltejs/kit";
 import { get } from "svelte/store";
 
@@ -107,7 +108,7 @@ export const load: Load = async ({ route, url, fetch }) => {
                 message: get(t)("errors.session.content"),
                 timeout: 10000,
             });
-            throw redirect(302, '/login?next=' + encodeURIComponent(url.pathname));
+            throw redirect(302, resolve("/login") + "?next=" + encodeURIComponent(url.pathname + url.search));
         }
     }
 

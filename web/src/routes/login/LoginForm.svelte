@@ -33,6 +33,7 @@
     import { authUser, cleanUserSession } from "$lib/api/user";
     import { CaptchaRequiredError, RateLimitedError } from "$lib/hey-api";
     import type { LoginForm } from "$lib/model/user";
+    import { safeNext } from "$lib/next";
     import { appConfig } from "$lib/stores/config";
     import { providers } from "$lib/stores/providers";
     import { toasts } from "$lib/stores/toasts";
@@ -86,18 +87,12 @@
                     passwordState = true;
                     refreshUserSession();
 
-                    const nextParam = page.url.searchParams.get("next");
-                    if (nextParam) {
-                        const decoded = decodeURIComponent(nextParam);
-                        // Only allow same-origin relative paths to prevent open redirect
-                        if (decoded.startsWith("/") && !decoded.startsWith("//")) {
-                            // A full path handed over by whoever sent the user
-                            // to log in, base path included.
-                            // eslint-disable-next-line svelte/no-navigation-without-resolve
-                            goto(decoded);
-                        } else {
-                            goto(resolve("/"));
-                        }
+                    const next = safeNext(page.url);
+                    if (next) {
+                        // A full path handed over by whoever sent the user
+                        // to log in, base path included.
+                        // eslint-disable-next-line svelte/no-navigation-without-resolve
+                        goto(next);
                     } else {
                         goto(resolve("/"));
                     }
