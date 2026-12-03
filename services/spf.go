@@ -22,6 +22,7 @@
 package svcs
 
 import (
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -51,6 +52,10 @@ func (s *SPF) GenComment() string {
 }
 
 func (s *SPF) GetRecords(domain string, ttl uint32, origin string) ([]happydns.Record, error) {
+	if s.Record == nil {
+		return nil, errors.New("no TXT record defined")
+	}
+
 	return []happydns.Record{s.Record}, nil
 }
 

@@ -22,6 +22,7 @@
 package abstract
 
 import (
+	"errors"
 	"strings"
 
 	"github.com/miekg/dns"
@@ -48,6 +49,10 @@ func (s *GithubOrgVerif) GenComment() string {
 }
 
 func (s *GithubOrgVerif) GetRecords(domain string, ttl uint32, origin string) ([]happydns.Record, error) {
+	if s.Record == nil {
+		return nil, errors.New("no TXT record defined")
+	}
+
 	return []happydns.Record{s.Record}, nil
 }
 

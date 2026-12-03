@@ -22,6 +22,7 @@
 package svcs
 
 import (
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
@@ -46,6 +47,10 @@ func (s *BIMI) GenComment() string {
 }
 
 func (s *BIMI) GetRecords(domain string, ttl uint32, origin string) ([]happydns.Record, error) {
+	if s.Record == nil {
+		return nil, errors.New("no TXT record defined")
+	}
+
 	return []happydns.Record{s.Record}, nil
 }
 

@@ -22,6 +22,7 @@
 package abstract
 
 import (
+	"errors"
 	"strings"
 
 	"github.com/miekg/dns"
@@ -44,6 +45,10 @@ func (s *ACMEChallenge) GenComment() string {
 }
 
 func (s *ACMEChallenge) GetRecords(domain string, ttl uint32, origin string) ([]happydns.Record, error) {
+	if s.Record == nil {
+		return nil, errors.New("no TXT record defined")
+	}
+
 	return []happydns.Record{s.Record}, nil
 }
 

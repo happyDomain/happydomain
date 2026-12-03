@@ -23,6 +23,7 @@ package svcs
 
 import (
 	"encoding/base64"
+	"errors"
 	"fmt"
 	"log"
 	"strconv"
@@ -168,6 +169,10 @@ func (s *DKIMRecord) GenComment() string {
 }
 
 func (s *DKIMRecord) GetRecords(domain string, ttl uint32, origin string) ([]happydns.Record, error) {
+	if s.Record == nil {
+		return nil, errors.New("no TXT record defined")
+	}
+
 	return []happydns.Record{s.Record}, nil
 }
 
@@ -184,6 +189,10 @@ func (s *DKIMRedirection) GenComment() string {
 }
 
 func (s *DKIMRedirection) GetRecords(domain string, ttl uint32, origin string) ([]happydns.Record, error) {
+	if s.Record == nil {
+		return nil, errors.New("no CNAME record defined")
+	}
+
 	cname := *s.Record
 	cname.Target = helpers.DomainFQDN(cname.Target, origin)
 	return []happydns.Record{&cname}, nil

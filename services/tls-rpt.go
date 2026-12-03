@@ -22,6 +22,7 @@
 package svcs
 
 import (
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
@@ -49,6 +50,10 @@ func (s *TLS_RPT) GenComment() string {
 }
 
 func (s *TLS_RPT) GetRecords(domain string, ttl uint32, origin string) ([]happydns.Record, error) {
+	if s.Record == nil {
+		return nil, errors.New("no TXT record defined")
+	}
+
 	return []happydns.Record{s.Record}, nil
 }
 

@@ -22,6 +22,8 @@
 package svcs
 
 import (
+	"errors"
+
 	"github.com/miekg/dns"
 
 	"git.happydns.org/happyDomain/internal/helpers"
@@ -45,6 +47,10 @@ func (s *PTR) GenComment() string {
 }
 
 func (s *PTR) GetRecords(domain string, ttl uint32, origin string) (rrs []happydns.Record, e error) {
+	if s.Record == nil {
+		return nil, errors.New("no PTR record defined")
+	}
+
 	return []happydns.Record{s.Record}, nil
 }
 
