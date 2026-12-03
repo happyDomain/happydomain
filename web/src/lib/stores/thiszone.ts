@@ -22,6 +22,7 @@
 import { derived, get, writable, type Writable } from "svelte/store";
 import { domainCompare } from "$lib/dns";
 import { retrieveZone as APIRetrieveZone, getZone as APIGetZone } from "$lib/api/zone";
+import { localError } from "$lib/api/errors";
 import type { Domain } from "$lib/model/domain";
 import type { Zone } from "$lib/model/zone";
 import { refreshDomains } from "$lib/stores/domains";
@@ -92,23 +93,49 @@ export function withIntermediates(sorted: Array<string>): Array<string> {
     return domains;
 }
 
-// showZone loads a zone in thisZone, unless it is already there. It is left
-// pending: the pages wait for thisZone to hold it.
-export function showZone(domain: Domain, zoneId: string, loadFetch?: typeof fetch): void {
-    if (get(thisZone)?.id !== zoneId) {
-        getZone(domain, zoneId, loadFetch);
-    }
+// Why the zone last asked for could not be loaded, for the page to show in
+// place of it.
+export const thisZoneError: Writable<{ zoneId: string; error: Error } | null> = writable(null);
+
+// Counts the zones asked for: the answer for any but the last one is dropped,
+// for the stores to only ever tell about the zone the page shows.
+let lastZoneRequest = 0;
+
+// showZone loads a zone in thisZone, unless it is already there. The pages
+// wait for thisZone to hold it, or thisZoneError to tell why it does not.
+export async function showZone(
+    domain: Domain,
+    zoneId: string,
+    loadFetch?: typeof fetch,
+): Promise<void> {
+    if (get(thisZone)?.id === zoneId) return;
+
+    await getZone(domain, zoneId, loadFetch);
 }
 
-// getZone retrieve a given zone
-export async function getZone(domain: Domain, zoneId: string, loadFetch?: typeof fetch) {
+// getZone loads a given zone in thisZone, or in thisZoneError why it could
+// not. It returns the zone, or nothing when it failed or a later call took
+// over.
+export async function getZone(
+    domain: Domain,
+    zoneId: string,
+    loadFetch?: typeof fetch,
+): Promise<Zone | undefined> {
+    const request = ++lastZoneRequest;
     thisZone.set(null);
+    thisZoneError.set(null);
 
-    const zone = await APIGetZone(domain, zoneId, loadFetch);
+    try {
+        const zone = await APIGetZone(domain, zoneId, loadFetch);
+        if (request !== lastZoneRequest) return undefined;
 
-    thisZone.set(zone);
-
-    return zone;
+        thisZone.set(zone);
+        return zone;
+    } catch (err) {
+        const error = localError(err);
+        if (request === lastZoneRequest) thisZoneError.set({ zoneId, error });
+        return undefined;
+    }
 }
 
 export async function retrieveZone(domain: Domain) {

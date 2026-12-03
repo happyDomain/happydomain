@@ -20,7 +20,8 @@
 
 import { describe, expect, it } from "vitest";
 
-import { unwrapEmptyResponse, unwrapSdkResponse } from "./errors";
+import { KeystoreLockedError, NotAuthorizedError } from "$lib/hey-api";
+import { localError, unwrapEmptyResponse, unwrapSdkResponse } from "./errors";
 
 describe("unwrapSdkResponse", () => {
     it("returns the data on success", () => {
@@ -93,5 +94,26 @@ describe("unwrapEmptyResponse", () => {
         expect(() => unwrapEmptyResponse({})).toThrow(
             "SDK response contains neither data nor error",
         );
+    });
+});
+
+describe("localError", () => {
+    it("keeps an Error as it is", () => {
+        const err = new TypeError("NetworkError when attempting to fetch resource.");
+        expect(localError(err)).toBe(err);
+    });
+
+    it("turns anything else into an Error", () => {
+        expect(localError("boom")).toEqual(new Error("boom"));
+    });
+
+    it("keeps a keystore left locked for the page to show", () => {
+        const err = new KeystoreLockedError("This keystore is locked.", { ref: "ks" } as any);
+        expect(localError(err)).toBe(err);
+    });
+
+    it("throws a lost session again, for the whole app", () => {
+        const err = new NotAuthorizedError("gone");
+        expect(() => localError(err)).toThrow(err);
     });
 });

@@ -55,6 +55,7 @@
         "delete": "Delete",
         "domain": "Domain or subdomain",
         "edit": "Edit",
+        "retry": "Try again",
         "field": "Field",
         "filter": "Filter",
         "go": "Go!",
@@ -1105,7 +1106,8 @@
             "derived": "An editable copy of the zone was created for your changes.",
             "published": "All changes published",
             "published-detail": "{{count:eq; 1:{{count}} change sent; default:{{count}} changes sent}} to your provider."
-        }
+        },
+        "load-error": "Unable to load the zone"
     },
     "checkers": {
         "sidebar-no-checker": "No checker applies here.",

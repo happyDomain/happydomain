@@ -35,13 +35,17 @@
     import CheckResultsDashboard from "$lib/components/checkers/CheckResultsDashboard.svelte";
     import ProviderLink from "$lib/components/providers/ProviderLink.svelte";
     import DashboardSection from "$lib/components/DashboardSection.svelte";
-    import { sortedDomains } from "$lib/stores/thiszone";
+    import TileLoader from "$lib/components/TileLoader.svelte";
+    import { sortedDomains, thisZoneError } from "$lib/stores/thiszone";
     import SubdomainGlance from "./SubdomainGlance.svelte";
+    import ZoneLoadError from "./ZoneLoadError.svelte";
 
     let domain: Domain = $derived(page.data.domain);
     let sections = $derived(
         $domainChecks?.domainId === domain.id ? $domainChecks.sections : undefined,
     );
+    // The checks are loaded from the zone: they never come when it fails.
+    let zoneFailed = $derived($thisZoneError?.zoneId === domain.zone_history[0]);
     const linksFor = (target?: CheckTarget) =>
         target
             ? serviceCheckerLinks(
@@ -65,6 +69,7 @@
 
 <CheckResultsDashboard
     {sections}
+    unavailable={zoneFailed}
     {linksFor}
     domainName={domain.domain}
     title={$t("checkers.list.title") + domain.domain}
@@ -111,5 +116,12 @@
         >
             <SubdomainGlance origin={domain} />
         </DashboardSection>
+    {:else}
+        <ZoneLoadError {domain} zoneId={domain.zone_history[0]}>
+            <div class="d-flex justify-content-center align-items-center gap-2 py-4">
+                <TileLoader />
+                {$t("wait.loading")}
+            </div>
+        </ZoneLoadError>
     {/if}
 </CheckResultsDashboard>

@@ -45,6 +45,8 @@
         title: string;
         // Pending while the checks load, or while the zone does.
         sections?: Promise<CheckSection[]>;
+        /** The checks will not come, as the zone failed to load: the caller tells why. */
+        unavailable?: boolean;
         /**
          * Where the checkers of the domain, or of one of its services, live.
          * Handed in because only the route knows: this component is shared.
@@ -64,6 +66,7 @@
         domainName,
         title,
         sections: sectionsPromise,
+        unavailable = false,
         linksFor,
         summary,
         children,
@@ -165,7 +168,9 @@
         </Card>
     {/snippet}
 
-    {#if loaded.error}
+    {#if unavailable}
+        <!-- No checks to wait for. -->
+    {:else if loaded.error}
         <Alert color="danger">
             <Icon name="exclamation-triangle-fill" />
             {$t("checkers.list.error-loading", { error: loaded.error.message })}

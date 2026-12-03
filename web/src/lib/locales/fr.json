@@ -58,6 +58,7 @@
         "delete": "Supprimer",
         "domain": "Domaine ou sous-domaine",
         "edit": "Modifier",
+        "retry": "Réessayer",
         "field": "Champ",
         "filter": "Filtrer",
         "go": "C'est parti !",
@@ -1158,7 +1159,8 @@
             "derived": "Une copie modifiable de la zone a été créée pour vos modifications.",
             "published": "Toutes les modifications ont été publiées",
             "published-detail": "{{count:lt; 2:{{count}} modification transmise; default:{{count}} modifications transmises}} à votre hébergeur."
-        }
+        },
+        "load-error": "Impossible de charger la zone"
     },
     "checkers": {
         "sidebar-no-checker": "Aucun contrôle ne s'applique ici.",

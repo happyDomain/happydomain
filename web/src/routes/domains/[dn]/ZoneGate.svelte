@@ -30,6 +30,7 @@
     import type { Domain } from "$lib/model/domain";
     import { thisZone } from "$lib/stores/thiszone";
     import { t } from "$lib/translations";
+    import ZoneLoadError from "./ZoneLoadError.svelte";
 
     interface Props {
         domain: Domain;
@@ -46,17 +47,19 @@
 
     <RecordModal origin={domain} zone={$thisZone} />
 {:else}
-    <div class="flex-fill d-flex flex-column">
-        <h2 class="d-flex align-items-center">
-            <Spinner type="grow" />
-            <span class="ms-2 mt-1 font-monospace">
-                {domain.domain}
-            </span>
-        </h2>
+    <ZoneLoadError {domain} {zoneId}>
+        <div class="flex-fill d-flex flex-column">
+            <h2 class="d-flex align-items-center">
+                <Spinner type="grow" />
+                <span class="ms-2 mt-1 font-monospace">
+                    {domain.domain}
+                </span>
+            </h2>
 
-        <div class="mt-4 text-center flex-fill">
-            <TileLoader class="mb-2" />
-            <p>{$t("wait.loading")}</p>
+            <div class="mt-4 text-center flex-fill">
+                <TileLoader class="mb-2" />
+                <p>{$t("wait.loading")}</p>
+            </div>
         </div>
-    </div>
+    </ZoneLoadError>
 {/if}

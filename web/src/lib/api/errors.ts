@@ -21,6 +21,17 @@
 
 // Re-export error classes from hey-api.ts
 export { NotAuthorizedError, ProviderNoDomainListingSupport } from "$lib/hey-api";
+import { NotAuthorizedError } from "$lib/hey-api";
+
+/**
+ * Turns what a request threw into the error a page shows in place of what it
+ * could not load. A lost session is not the page's to show: it is thrown
+ * again, for the whole app to send the user to the login page.
+ */
+export function localError(e: unknown): Error {
+    if (e instanceof NotAuthorizedError) throw e;
+    return e instanceof Error ? e : new Error(String(e));
+}
 
 /**
  * SDK Response type (simplified)
