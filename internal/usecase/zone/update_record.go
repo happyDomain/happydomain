@@ -22,8 +22,6 @@
 package zone
 
 import (
-	"fmt"
-
 	"git.happydns.org/happyDomain/internal/helpers"
 	"git.happydns.org/happyDomain/internal/usecase/service"
 	"git.happydns.org/happyDomain/model"
@@ -55,7 +53,7 @@ func NewUpdateRecordUsecase(addRecordUC *AddRecordUsecase, deleteRecordUC *Delet
 func (uc *UpdateRecordUsecase) Update(zone *happydns.Zone, origin string, oldRecord, newRecord happydns.Record) error {
 	dn, svc := uc.serviceSearchRecordUC.Search(zone, origin, oldRecord)
 	if svc == nil {
-		return fmt.Errorf("unable to update record: record not found")
+		return happydns.NotFoundError{Msg: "Unable to update the record: it is not in the zone."}
 	}
 
 	oldAbs := helpers.RRAbsolute(helpers.CopyRecord(oldRecord), origin)

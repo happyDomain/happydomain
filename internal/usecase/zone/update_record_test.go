@@ -22,6 +22,7 @@
 package zone_test
 
 import (
+	"errors"
 	"strings"
 	"testing"
 
@@ -215,8 +216,21 @@ func Test_UpdateRecordNotFound(t *testing.T) {
 		mustRelativeRR(t, "www 3600 IN A 192.0.2.2"),
 		mustRelativeRR(t, "www 3600 IN A 192.0.2.3"),
 	)
-	if err == nil {
-		t.Fatalf("expected an error for a record not in the zone")
+	if !errors.As(err, new(happydns.NotFoundError)) {
+		t.Fatalf("got %v, want a NotFoundError for a record not in the zone", err)
+	}
+}
+
+// A record not in the zone is not found, whether no service holds such a
+// record or the service of its kind holds others.
+func Test_DeleteRecordNotFound(t *testing.T) {
+	zone := analyzedZone(t, "www 3600 IN A 192.0.2.1")
+
+	del := zoneUC.NewDeleteRecordUsecase(serviceUC.NewSearchRecordUsecase())
+	for _, record := range []string{"www 3600 IN A 192.0.2.2", "blog 3600 IN A 192.0.2.1"} {
+		if err := del.Delete(zone, updateOrigin, mustRelativeRR(t, record)); !errors.As(err, new(happydns.NotFoundError)) {
+			t.Errorf("Delete(%q) = %v, want a NotFoundError", record, err)
+		}
 	}
 }
 

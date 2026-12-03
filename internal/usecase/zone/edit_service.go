@@ -22,7 +22,6 @@
 package zone
 
 import (
-	"fmt"
 	"slices"
 
 	intsvc "git.happydns.org/happyDomain/internal/serviceanalyzer"
@@ -52,7 +51,7 @@ func findRecord(rrs []happydns.Record, record happydns.Record) (int, error) {
 		return service.SameRecord(rr, record)
 	})
 	if i < 0 {
-		return -1, fmt.Errorf("unable to find record")
+		return -1, happydns.NotFoundError{Msg: "Unable to find the record in the zone."}
 	}
 	return i, nil
 }

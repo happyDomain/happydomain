@@ -22,7 +22,6 @@
 package zone
 
 import (
-	"fmt"
 	"slices"
 
 	"git.happydns.org/happyDomain/internal/helpers"
@@ -54,7 +53,7 @@ func NewDeleteRecordUsecase(serviceSearchRecordUC *service.SearchRecordUsecase) 
 func (uc *DeleteRecordUsecase) Delete(zone *happydns.Zone, origin string, record happydns.Record) error {
 	dn, svc := uc.serviceSearchRecordUC.Search(zone, origin, record)
 	if svc == nil {
-		return fmt.Errorf("unable to delete record: record not found")
+		return happydns.NotFoundError{Msg: "Unable to delete the record: it is not in the zone."}
 	}
 
 	record = helpers.RRAbsolute(helpers.CopyRecord(record), origin)
