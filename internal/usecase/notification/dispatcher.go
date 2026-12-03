@@ -216,8 +216,9 @@ func (d *Dispatcher) buildPayload(user *happydns.User, exec *happydns.Execution,
 	if did := happydns.TargetIdentifier(exec.Target.DomainId); did != nil {
 		if domain, err := d.domainStore.GetDomain(*did); err == nil {
 			domainName = domain.DomainName
-			if sid := happydns.TargetIdentifier(exec.Target.ServiceId); sid != nil && d.zoneStore != nil && len(domain.ZoneHistory) > 0 {
-				if zone, err := d.zoneStore.GetZone(domain.ZoneHistory[0]); err == nil {
+			currentId, hasZone := domain.CurrentZoneId()
+			if sid := happydns.TargetIdentifier(exec.Target.ServiceId); sid != nil && d.zoneStore != nil && hasZone {
+				if zone, err := d.zoneStore.GetZone(currentId); err == nil {
 					for _, svcs := range zone.Services {
 						for _, svc := range svcs {
 							if svc.Id.Equals(*sid) {

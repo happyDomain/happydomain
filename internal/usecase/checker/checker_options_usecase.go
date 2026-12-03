@@ -766,8 +766,8 @@ func (u *CheckerOptionsUsecase) buildAutoFillContext(
 	// The WIP zone ([0]) is the one the user is working on: it gives the
 	// zone, and it is the first place to look for the service.
 	var wip *happydns.ZoneMessage
-	if (wantsZone || serviceId != nil) && len(domain.ZoneHistory) > 0 {
-		wip, err = u.autoFillStore.GetZone(domain.ZoneHistory[0])
+	if currentId, ok := domain.CurrentZoneId(); ok && (wantsZone || serviceId != nil) {
+		wip, err = u.autoFillStore.GetZone(currentId)
 		if err != nil {
 			return ctx, fmt.Errorf("loading zone for auto-fill: %w", err)
 		}

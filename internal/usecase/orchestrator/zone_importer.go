@@ -60,10 +60,10 @@ func (uc *ZoneImporterUsecase) Import(user *happydns.User, domain *happydns.Doma
 		return nil, happydns.ValidationError{Msg: fmt.Sprintf("unable to perform the analysis of your zone: %s", err.Error())}
 	}
 
-	if len(domain.ZoneHistory) > 0 {
-		prevZone, err := uc.zoneGetter.Get(domain.ZoneHistory[0])
+	if prevId, ok := domain.CurrentZoneId(); ok {
+		prevZone, err := uc.zoneGetter.Get(prevId)
 		if err != nil {
-			log.Printf("ReassociateMetadata: unable to load previous zone %s: %s (metadata will not be transferred)", domain.ZoneHistory[0].String(), err)
+			log.Printf("ReassociateMetadata: unable to load previous zone %s: %s (metadata will not be transferred)", prevId.String(), err)
 		} else {
 			zoneUC.ReassociateMetadata(prevZone.Services, services, domain.DomainName, defaultTTL)
 		}

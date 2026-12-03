@@ -47,12 +47,12 @@ func (s *Service) importIntoDomain(user *happydns.User, domain *happydns.Domain,
 		ZoneMeta: happydns.ZoneMeta{IdAuthor: user.Id},
 		Services: map[happydns.Subdomain][]*happydns.Service{},
 	}
-	if len(domain.ZoneHistory) > 0 {
+	if currentId, ok := domain.CurrentZoneId(); ok {
 		var err error
-		base, err = s.zoneGetter.Get(domain.ZoneHistory[0])
+		base, err = s.zoneGetter.Get(currentId)
 		if err != nil {
 			return nil, happydns.InternalError{
-				Err:         fmt.Errorf("unable to load the zone %s to import into: %w", domain.ZoneHistory[0].String(), err),
+				Err:         fmt.Errorf("unable to load the zone %s to import into: %w", currentId.String(), err),
 				UserMessage: "Sorry, we are unable to read your zone.",
 			}
 		}

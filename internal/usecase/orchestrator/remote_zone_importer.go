@@ -170,13 +170,14 @@ func (uc *RemoteZoneImporterUsecase) importNow(ctx context.Context, user *happyd
 // knownSubdomains returns the subdomains of the newest zone of domain, for
 // the providers discovering the zone rather than listing it.
 func (uc *RemoteZoneImporterUsecase) knownSubdomains(domain *happydns.Domain) []string {
-	if len(domain.ZoneHistory) == 0 || uc.zoneGetter == nil {
+	currentId, ok := domain.CurrentZoneId()
+	if !ok || uc.zoneGetter == nil {
 		return nil
 	}
 
-	zone, err := uc.zoneGetter.Get(domain.ZoneHistory[0])
+	zone, err := uc.zoneGetter.Get(currentId)
 	if err != nil {
-		log.Printf("unable to load the zone %s of %s to tell its known subdomains: %s", domain.ZoneHistory[0].String(), domain.DomainName, err)
+		log.Printf("unable to load the zone %s of %s to tell its known subdomains: %s", currentId.String(), domain.DomainName, err)
 		return nil
 	}
 
