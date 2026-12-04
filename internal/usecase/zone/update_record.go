@@ -102,7 +102,7 @@ func (uc *UpdateRecordUsecase) Update(zone *happydns.Zone, origin string, oldRec
 
 	replaceService(zone, dn, svc, newsvcs[dn], origin)
 
-	if svc.Type == "svcs.Orphan" {
+	if isOrphan(svc) {
 		return uc.deleteRecordUC.ReanalyzeOrphan(zone, origin, dn)
 	}
 

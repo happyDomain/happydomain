@@ -23,7 +23,6 @@ package zone
 
 import (
 	"fmt"
-	"reflect"
 
 	"git.happydns.org/happyDomain/internal/helpers"
 	intsvc "git.happydns.org/happyDomain/internal/serviceanalyzer"
@@ -47,6 +46,15 @@ func NewDeleteRecordUsecase(serviceListRecordsUC *service.ListRecordsUsecase, se
 		serviceListRecordsUC:  serviceListRecordsUC,
 		serviceSearchRecordUC: serviceSearchRecordUC,
 	}
+}
+
+// withServiceTTL gives record, when it has no TTL, the TTL of svc: 0 when svc
+// follows the default TTL of the zone.
+func withServiceTTL(record happydns.Record, svc *happydns.Service) happydns.Record {
+	if record.Header().Ttl == 0 {
+		record.Header().Ttl = svc.Ttl
+	}
+	return record
 }
 
 func (uc *DeleteRecordUsecase) delete(zone *happydns.Zone, origin string, record happydns.Record, svc *happydns.Service, dn happydns.Subdomain) error {
@@ -107,7 +115,7 @@ func (uc *DeleteRecordUsecase) Delete(zone *happydns.Zone, origin string, record
 		return err
 	}
 
-	if svc.Type == "svcs.Orphan" {
+	if isOrphan(svc) {
 		err = uc.ReanalyzeOrphan(zone, origin, dn)
 		if err != nil {
 			return err
@@ -117,51 +125,69 @@ func (uc *DeleteRecordUsecase) Delete(zone *happydns.Zone, origin string, record
 	return nil
 }
 
-// ReanalyzeOrphan collects all remaining Orphan records under dn and
-// re-analyses them. Any records that can now be attributed to a proper service
-// are removed from their Orphan containers and registered as new services.
+// isOrphan tells whether svc is an Orphan, holding a record no service
+// recognised.
+func isOrphan(svc *happydns.Service) bool {
+	_, ok := svc.Service.(*svcs.Orphan)
+	return ok
+}
+
+// ReanalyzeOrphan re-analyses the records of all the Orphans of dn, and puts
+// the services found in place of these Orphans, each on its own subdomain. An
+// Orphan the analysis leaves an orphan is kept as it was.
 func (uc *DeleteRecordUsecase) ReanalyzeOrphan(zone *happydns.Zone, origin string, dn happydns.Subdomain) error {
+	var orphans, others []*happydns.Service
 	var records []happydns.Record
 
-	// Found all orphan records
 	for _, svc := range zone.Services[dn] {
-		if svc.Type == "svcs.Orphan" {
-			svc_rrs, err := uc.serviceListRecordsUC.List(svc, origin, 0)
-			if err != nil {
-				return err
-			}
-
-			records = append(records, svc_rrs...)
+		if !isOrphan(svc) {
+			others = append(others, svc)
+			continue
 		}
+
+		svc_rrs, err := uc.serviceListRecordsUC.List(svc, origin, 0)
+		if err != nil {
+			return err
+		}
+
+		orphans = append(orphans, svc)
+		records = append(records, svc_rrs...)
 	}
 
 	if len(records) == 0 {
 		return nil
 	}
 
-	// Redo analysis
 	newsvcs, _, err := intsvc.AnalyzeZone(origin, records)
 	if err != nil {
 		return err
 	}
 
-	for dn, nsvcs := range newsvcs {
-		for _, svc := range nsvcs {
-			if reflect.Indirect(reflect.ValueOf(svc)).Type().String() != reflect.ValueOf(svcs.Orphan{}).Type().String() {
-				svc_rrs, err := uc.serviceListRecordsUC.List(svc, origin, 0)
-				if err != nil {
-					return err
+	// The analysis covers every record of the orphans: its services replace
+	// them all.
+	zone.Services[dn] = others
+	for newdn, nsvcs := range newsvcs {
+		for _, nsvc := range nsvcs {
+			if isOrphan(nsvc) {
+				if orphan := sameOrphan(orphans, nsvc); orphan != nil {
+					nsvc = orphan
 				}
-
-				for _, record := range svc_rrs {
-					err = uc.delete(zone, origin, record, svc, dn)
-					if err != nil {
-						return err
-					}
-				}
-
-				zone.Services[dn] = append(zone.Services[dn], svc)
 			}
+
+			zone.Services[newdn] = append(zone.Services[newdn], nsvc)
+		}
+	}
+
+	return nil
+}
+
+// sameOrphan gives, among orphans, the one holding the record of orphan, nil
+// when none does.
+func sameOrphan(orphans []*happydns.Service, orphan *happydns.Service) *happydns.Service {
+	record := orphan.Service.(*svcs.Orphan).Record
+	for _, svc := range orphans {
+		if service.SameRecord(svc.Service.(*svcs.Orphan).Record, record) {
+			return svc
 		}
 	}
 
