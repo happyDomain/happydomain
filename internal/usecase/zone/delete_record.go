@@ -61,7 +61,7 @@ func (uc *DeleteRecordUsecase) delete(zone *happydns.Zone, origin string, record
 	// Drop given record
 	rr_found := false
 	for i, svc_rr := range svc_rrs {
-		if svc_rr.String() == record.String() {
+		if service.SameRecord(svc_rr, record) {
 			svc_rrs = append(svc_rrs[:i], svc_rrs[i+1:]...)
 			rr_found = true
 			break

@@ -75,7 +75,7 @@ func (uc *UpdateRecordUsecase) Update(zone *happydns.Zone, origin string, oldRec
 
 	rr_found := false
 	for i, svc_rr := range svc_rrs {
-		if svc_rr.String() == oldAbs.String() {
+		if service.SameRecord(svc_rr, oldAbs) {
 			svc_rrs[i] = newAbs
 			rr_found = true
 			break

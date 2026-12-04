@@ -56,15 +56,21 @@ func (uc *SearchRecordUsecase) ExistsInService(svc *happydns.Service, origin str
 	}
 
 	for _, rr := range records {
-		if record.Header().Name == rr.Header().Name &&
-			record.Header().Rrtype == rr.Header().Rrtype &&
-			record.Header().Class == rr.Header().Class &&
-			strings.TrimPrefix(record.String(), record.Header().String()) == strings.TrimPrefix(rr.String(), rr.Header().String()) {
+		if SameRecord(record, rr) {
 			return true, nil
 		}
 	}
 
 	return false, nil
+}
+
+// SameRecord reports whether a and b are the same record: same name, type,
+// class, and RDATA, whatever their TTL.
+func SameRecord(a, b happydns.Record) bool {
+	return a.Header().Name == b.Header().Name &&
+		a.Header().Rrtype == b.Header().Rrtype &&
+		a.Header().Class == b.Header().Class &&
+		strings.TrimPrefix(a.String(), a.Header().String()) == strings.TrimPrefix(b.String(), b.Header().String())
 }
 
 // Search scans every subdomain in zone and returns the first subdomain and
