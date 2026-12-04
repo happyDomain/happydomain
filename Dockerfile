@@ -89,7 +89,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     go build -tags netgo,swagger,web,nomsgpack -trimpath -ldflags "-s -w -X main.Version=${VERSION}" ./cmd/happyDomain/
 
 
-FROM alpine:3.24
+FROM alpine:3.25
 
 ARG VERSION=dev
 
