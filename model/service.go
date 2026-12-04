@@ -22,6 +22,7 @@
 package happydns
 
 import (
+	"cmp"
 	"encoding/json"
 	"time"
 )
@@ -84,6 +85,12 @@ type ServiceValidator interface {
 // It fills only the fields the new body lacks.
 type MetadataEnricher interface {
 	EnrichFromPrevious(old ServiceBody)
+}
+
+// PublishedTTL gives the TTL a record of s stored with ttl is published at:
+// its own, else the TTL of s, else defaultTTL, the default TTL of the zone.
+func (s *Service) PublishedTTL(ttl, defaultTTL uint32) uint32 {
+	return cmp.Or(ttl, s.Ttl, defaultTTL)
 }
 
 // SPFContributor is implemented by services that contribute SPF directives.

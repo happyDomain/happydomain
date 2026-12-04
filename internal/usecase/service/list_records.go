@@ -42,11 +42,7 @@ func NewListRecordsUsecase() *ListRecordsUsecase {
 // defaultTTL.  When svc.Ttl is non-zero it overrides defaultTTL for all
 // records of this service.
 func (uc *ListRecordsUsecase) List(svc *happydns.Service, origin string, defaultTTL uint32) ([]happydns.Record, error) {
-	if svc.Ttl != 0 {
-		defaultTTL = svc.Ttl
-	}
-
-	records, err := svc.Service.GetRecords(svc.Domain, defaultTTL, origin)
+	records, err := svc.Service.GetRecords(svc.Domain, svc.PublishedTTL(0, defaultTTL), origin)
 	if err != nil {
 		return nil, fmt.Errorf("during %s generation: %w", reflect.TypeOf(svc.Service).Elem().Name(), err)
 	}
@@ -54,9 +50,7 @@ func (uc *ListRecordsUsecase) List(svc *happydns.Service, origin string, default
 	for i, record := range records {
 		records[i] = helpers.RecordAbsolute(helpers.CopyRecord(record), origin, svc.Domain)
 
-		if records[i].Header().Ttl == 0 {
-			records[i].Header().Ttl = defaultTTL
-		}
+		records[i].Header().Ttl = svc.PublishedTTL(records[i].Header().Ttl, defaultTTL)
 	}
 
 	return records, nil
