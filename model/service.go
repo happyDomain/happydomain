@@ -93,6 +93,22 @@ func (s *Service) PublishedTTL(ttl, defaultTTL uint32) uint32 {
 	return cmp.Or(ttl, s.Ttl, defaultTTL)
 }
 
+// SetTTL makes s follow ttl, 0 being defaultTTL, the default TTL of the
+// zone, while each record stays published at the TTL it was: a record at
+// the new TTL follows it, any other keeps its own. With defaultTTL 0
+// (unknown, an edit), a record following s keeps following it.
+func (s *Service) SetTTL(ttl, defaultTTL uint32) {
+	follow := cmp.Or(ttl, defaultTTL)
+	EachRecord(s.Service, func(rr Record) {
+		published := s.PublishedTTL(rr.Header().Ttl, defaultTTL)
+		if published == follow {
+			published = 0
+		}
+		rr.Header().Ttl = published
+	})
+	s.Ttl = ttl
+}
+
 // SPFContributor is implemented by services that contribute SPF directives.
 // When multiple services implement this interface for the same domain, their
 // directives are merged into a single SPF TXT record (RFC 7208 requires

@@ -49,15 +49,6 @@ func NewDeleteRecordUsecase(serviceListRecordsUC *service.ListRecordsUsecase, se
 	}
 }
 
-// withServiceTTL gives record, when it has no TTL, the TTL of svc: 0 when svc
-// follows the default TTL of the zone.
-func withServiceTTL(record happydns.Record, svc *happydns.Service) happydns.Record {
-	if record.Header().Ttl == 0 {
-		record.Header().Ttl = svc.Ttl
-	}
-	return record
-}
-
 // Delete locates the service that owns record in zone, removes the record from
 // it, and re-analyses the remaining records to rebuild the service. If the
 // owning service is an Orphan, remaining orphan records are re-analysed to
@@ -119,7 +110,7 @@ func reanalyzeOrphans(lister *service.ListRecordsUsecase, zone *happydns.Zone, o
 		return nil
 	}
 
-	newsvcs, _, err := intsvc.AnalyzeZone(origin, records)
+	newsvcs, err := intsvc.AnalyzeRecords(origin, records)
 	if err != nil {
 		return err
 	}

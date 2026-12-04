@@ -64,34 +64,28 @@ func transferMetadata(oldSvc, newSvc *happydns.Service, origin string, defaultTT
 	newSvc.Aliases = oldSvc.Aliases
 	newSvc.PropagatedAt = oldSvc.PropagatedAt
 
-	if oldSvc.Ttl != 0 {
-		serviceTtl := oldSvc.Ttl
-		newSvc.Ttl = serviceTtl
-
-		// Adjust record TTLs in the new service body.
-		// GetRecords returns pointers to the records stored in the service body,
-		// so mutating them here mutates the stored records.
-		records, err := newSvc.Service.GetRecords(newSvc.Domain, serviceTtl, origin)
-		if err == nil {
-			for _, rr := range records {
-				hdrTtl := rr.Header().Ttl
-				if hdrTtl == 0 {
-					// Records with TTL 0 mean "use zone default". After transferring
-					// a custom service TTL, 0 would mean "use service TTL" instead.
-					// Set explicitly to defaultTTL to preserve original meaning.
-					rr.Header().Ttl = defaultTTL
-				} else if hdrTtl == serviceTtl {
-					// Records matching the service TTL should inherit from it
-					// rather than storing a redundant absolute value.
-					rr.Header().Ttl = 0
-				}
-			}
-		}
+	if oldSvc.Ttl != 0 && oldSvc.Ttl != newSvc.Ttl {
+		keepServiceTTL(oldSvc.Ttl, newSvc, origin, defaultTTL)
 	}
 
 	if enricher, ok := newSvc.Service.(happydns.MetadataEnricher); ok {
 		enricher.EnrichFromPrevious(oldSvc.Service)
 	}
+}
+
+// keepServiceTTL gives newSvc ttl, the TTL the user gave to the service it
+// continues, while some of its records are still published at it: otherwise
+// the TTL its records gave stands. The TTL each record is published at does
+// not change.
+func keepServiceTTL(ttl uint32, newSvc *happydns.Service, origin string, defaultTTL uint32) {
+	records, err := newSvc.Service.GetRecords(newSvc.Domain, newSvc.Ttl, origin)
+	if err != nil || !slices.ContainsFunc(records, func(rr happydns.Record) bool {
+		return newSvc.PublishedTTL(rr.Header().Ttl, defaultTTL) == ttl
+	}) {
+		return
+	}
+
+	newSvc.SetTTL(ttl, defaultTTL)
 }
 
 // ServiceMatch tells what a new service continues among the old services.

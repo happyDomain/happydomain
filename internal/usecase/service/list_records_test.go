@@ -16,7 +16,6 @@ func TestListOneRecord(t *testing.T) {
 	uc := service.NewListRecordsUsecase()
 
 	origin := "happydns.org."
-	var defaultTTL uint32 = 1234
 
 	txtStr := "v=spf1 include:_spf.example.com. ~all"
 	rr, err := dns.NewRR("test." + origin + " 3600 IN TXT \"" + txtStr + "\"")
@@ -26,7 +25,7 @@ func TestListOneRecord(t *testing.T) {
 
 	txt := happydns.NewTXT(rr.(*dns.TXT))
 
-	s, _, err := intsvc.AnalyzeZone(origin, []happydns.Record{txt})
+	s, defaultTTL, err := intsvc.AnalyzeZone(origin, []happydns.Record{txt})
 	if err != nil {
 		t.Fatalf("AnalyzeZone failed: %v", err)
 	}

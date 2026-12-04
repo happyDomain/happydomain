@@ -72,6 +72,24 @@ func Test_DeleteOrphanRecord(t *testing.T) {
 	}
 }
 
+// A record is deleted when sent with the TTL it is published at, although it
+// is stored without one as it follows the default TTL of the zone.
+func Test_DeleteRecordPublishedTTL(t *testing.T) {
+	zone := analyzedZone(t,
+		"www 3600 IN A 192.0.2.1",
+		"www 3600 IN AAAA 2001:db8::1",
+	)
+
+	err := newDeleteRecordUsecase().Delete(zone, updateOrigin, mustRelativeRR(t, "www 3600 IN AAAA 2001:db8::1"))
+	if err != nil {
+		t.Fatalf("Delete: %v", err)
+	}
+
+	if got := zoneRecords(t, zone); strings.Contains(got, "AAAA") {
+		t.Errorf("AAAA still there:\n%s", got)
+	}
+}
+
 // legacyOrphan adds to dn an Orphan holding record, as a zone stored before
 // the analyzer recognised it would, and returns it.
 func legacyOrphan(t *testing.T, zone *happydns.Zone, dn happydns.Subdomain, record string) *happydns.Service {

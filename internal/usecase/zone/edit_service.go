@@ -47,8 +47,7 @@ func reanalyze(lister *service.ListRecordsUsecase, svc *happydns.Service, origin
 		return nil, nil
 	}
 
-	newsvcs, _, err := intsvc.AnalyzeZone(origin, rrs)
-	return newsvcs, err
+	return intsvc.AnalyzeRecords(origin, rrs)
 }
 
 // findRecord gives the index of record among rrs, both absolute, whatever

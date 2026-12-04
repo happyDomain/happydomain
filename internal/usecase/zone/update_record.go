@@ -64,7 +64,7 @@ func (uc *UpdateRecordUsecase) Update(zone *happydns.Zone, origin string, oldRec
 	}
 
 	oldAbs := helpers.RRAbsolute(helpers.CopyRecord(oldRecord), origin)
-	newAbs := helpers.CopyRecord(newRecord)
+	newAbs := withServiceTTL(helpers.CopyRecord(newRecord), svc)
 	newAbs.Header().Name = helpers.DomainFQDN(newAbs.Header().Name, origin)
 
 	newsvcs, err := reanalyze(uc.serviceListRecordsUC, svc, origin, func(rrs []happydns.Record) ([]happydns.Record, error) {
@@ -85,9 +85,18 @@ func (uc *UpdateRecordUsecase) Update(zone *happydns.Zone, origin string, oldRec
 			if err := uc.deleteRecordUC.Delete(zone, origin, oldRecord); err != nil {
 				return err
 			}
-			return uc.addRecordUC.Add(zone, origin, newRecord)
+			return uc.addRecordUC.Add(zone, origin, newAbs)
 		}
 	}
 
 	return replaceEdited(uc.serviceListRecordsUC, zone, origin, dn, svc, newsvcs[dn])
+}
+
+// withServiceTTL gives record, when it has no TTL, the TTL of svc: 0 when svc
+// follows the default TTL of the zone.
+func withServiceTTL(record happydns.Record, svc *happydns.Service) happydns.Record {
+	if record.Header().Ttl == 0 {
+		record.Header().Ttl = svc.Ttl
+	}
+	return record
 }

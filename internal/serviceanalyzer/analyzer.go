@@ -109,41 +109,41 @@ type serviceAccumulator struct {
 	origin     string
 	defaultTTL uint32
 	services   map[happydns.Subdomain][]*happydns.Service
+	// ttls are the TTLs of the records each service claimed.
+	ttls map[*happydns.Service]*ttlCounter
 }
 
-// addService registers a service for the given domain. If the same service
-// instance is already registered, it is a no-op.
-func (sa *serviceAccumulator) addService(rr happydns.Record, domain string, svc happydns.ServiceBody) error {
+// addService registers a service for the given domain and returns it. If the
+// same service instance is already registered there, it returns that one. The
+// service follows the default TTL: AnalyzeZone gives it its own TTL
+// afterwards, if it has one, while an edit keeps on each record the TTL it was
+// given.
+func (sa *serviceAccumulator) addService(domain string, svc happydns.ServiceBody) (*happydns.Service, error) {
 	// Remove origin to get a relative domain here
 	sdomain := happydns.Subdomain(strings.TrimSuffix(helpers.DomainRelative(domain, sa.origin), ".")).Normalize()
 
 	for _, service := range sa.services[sdomain] {
 		if service.Service == svc {
-			return nil
+			return service, nil
 		}
 	}
 
 	id, err := happydns.NewRandomIdentifier()
 	if err != nil {
-		return err
+		return nil, err
 	}
 
-	var ttl uint32 = 0
-	if rr.Header().Ttl != sa.defaultTTL {
-		ttl = rr.Header().Ttl
-	}
-
-	sa.services[sdomain] = append(sa.services[sdomain], &happydns.Service{
+	service := &happydns.Service{
 		Service: svc,
 		ServiceMeta: happydns.ServiceMeta{
 			Id:     id,
 			Type:   reflect.Indirect(reflect.ValueOf(svc)).Type().String(),
 			Domain: string(sdomain),
-			Ttl:    ttl,
 		},
-	})
+	}
+	sa.services[sdomain] = append(sa.services[sdomain], service)
 
-	return nil
+	return service, nil
 }
 
 // AnalyzerRecordFilter specifies criteria for matching DNS records.
@@ -185,7 +185,8 @@ func (a *Analyzer) GetOrigin() string {
 	return a.origin
 }
 
-// GetDefaultTTL returns the default TTL for the zone being analyzed.
+// GetDefaultTTL returns the default TTL for the zone being analyzed, 0 when
+// only some of its records are (AnalyzeRecords).
 func (a *Analyzer) GetDefaultTTL() uint32 {
 	return a.defaultTTL
 }
@@ -203,15 +204,8 @@ func (a *Analyzer) ClaimSPFDirective(domain string, directive string, svc happyd
 	a.claimedSPFDirectives[domain][directive] = true
 
 	// Ensure the service is registered (addService deduplicates)
-	for i, record := range a.zone {
-		if !a.claimed[i] && record.Header().Name == domain {
-			return a.addService(record, domain, svc)
-		}
-	}
-
-	// If no record matched, use a synthetic one for the hash
-	rr := helpers.NewRecord(domain, "TXT", a.defaultTTL, a.origin)
-	return a.addService(rr, domain, svc)
+	_, err := a.addService(domain, svc)
+	return err
 }
 
 // GetClaimedSPFDirectives returns the set of SPF directives claimed by other
@@ -236,44 +230,131 @@ func (a *Analyzer) UseRR(rr happydns.Record, domain string, svc happydns.Service
 		return nil
 	}
 
-	return a.addService(rr, domain, svc)
+	service, err := a.addService(domain, svc)
+	if err != nil {
+		return err
+	}
+	a.claimTTL(service, rr)
+	return nil
+}
+
+// claimTTL notes the TTL of a record svc claimed.
+func (a *Analyzer) claimTTL(svc *happydns.Service, rr happydns.Record) {
+	if a.ttls == nil {
+		a.ttls = map[*happydns.Service]*ttlCounter{}
+	}
+	if a.ttls[svc] == nil {
+		a.ttls[svc] = &ttlCounter{}
+	}
+	a.ttls[svc].add(rr.Header().Ttl)
 }
 
 // getMostUsedTTL returns the TTL value that appears most frequently across
-// all records in the zone.
+// the records of the zone, the first of them on a tie. The DNSSEC records,
+// which no service holds, are not counted.
 func getMostUsedTTL(zone []happydns.Record) uint32 {
-	ttls := map[uint32]int{}
+	var ttls ttlCounter
 	for _, rr := range zone {
-		ttls[rr.Header().Ttl] += 1
-	}
-
-	var max uint32 = 0
-	for k, v := range ttls {
-		if w, ok := ttls[max]; !ok || v > w {
-			max = k
+		if !helpers.IsDNSSECType(rr.Header().Rrtype) {
+			ttls.add(rr.Header().Ttl)
 		}
 	}
-
-	return max
+	return ttls.mostUsed()
 }
 
 // OrphanCreator is a function that creates an Orphan service wrapping a DNS record.
 // It is set by the services package during init() to avoid a circular import.
 var OrphanCreator func(record happydns.Record) happydns.ServiceBody
 
-// AnalyzeZone converts raw DNS records into higher-level services by running
-// each registered ServiceAnalyzer in priority order. Records not claimed by
-// any analyzer are wrapped as Orphan services.
+// AnalyzeZone converts the records of a whole zone into services (see
+// AnalyzeRecords), and lets them follow the default TTL it finds, the one
+// most of the records have:
+//   - a service with a record at the default TTL follows it;
+//   - any other takes the TTL most of its records have (the first of them,
+//     on a tie);
+//
+// and the records of a service at the TTL it follows keep none of their own.
 func AnalyzeZone(origin string, records []happydns.Record) (svcs map[happydns.Subdomain][]*happydns.Service, defaultTTL uint32, err error) {
+	a, err := analyze(origin, records, getMostUsedTTL(records))
+	if err != nil {
+		return nil, 0, err
+	}
+
+	for _, services := range a.services {
+		for _, svc := range services {
+			a.followTTL(svc)
+		}
+	}
+
+	return a.services, a.defaultTTL, nil
+}
+
+// followTTL lets svc follow the default TTL of the zone, or else the TTL
+// most of its records have.
+func (a *Analyzer) followTTL(svc *happydns.Service) {
+	ttls := a.ttls[svc]
+	if ttls == nil {
+		return
+	}
+
+	if ttls.counts[a.defaultTTL] > 0 {
+		svc.SetTTL(0, a.defaultTTL)
+	} else {
+		svc.SetTTL(ttls.mostUsed(), a.defaultTTL)
+	}
+}
+
+// ttlCounter counts the TTLs it is given.
+type ttlCounter struct {
+	counts map[uint32]int
+	// order holds each TTL once, in the order they were first given.
+	order []uint32
+}
+
+// add counts one more ttl.
+func (c *ttlCounter) add(ttl uint32) {
+	if c.counts == nil {
+		c.counts = map[uint32]int{}
+	}
+	if c.counts[ttl] == 0 {
+		c.order = append(c.order, ttl)
+	}
+	c.counts[ttl]++
+}
+
+// mostUsed is the TTL most counted, the first given of them on a tie.
+func (c *ttlCounter) mostUsed() (ret uint32) {
+	best := 0
+	for _, ttl := range c.order {
+		if c.counts[ttl] > best {
+			ret, best = ttl, c.counts[ttl]
+		}
+	}
+	return
+}
+
+// AnalyzeRecords converts raw DNS records into higher-level services by
+// running each registered ServiceAnalyzer in priority order. Records not
+// claimed by any analyzer are wrapped as Orphan services. The records keep
+// the TTL they were given, as an edit does.
+func AnalyzeRecords(origin string, records []happydns.Record) (map[happydns.Subdomain][]*happydns.Service, error) {
+	a, err := analyze(origin, records, 0)
+	if err != nil {
+		return nil, err
+	}
+	return a.services, nil
+}
+
+// analyze runs the analyzers on a copy of records, defaultTTL being the
+// default TTL of the zone, 0 when unknown (an edit).
+func analyze(origin string, records []happydns.Record, defaultTTL uint32) (a *Analyzer, err error) {
 	// Create a copy of the records as we'll change them in the process
 	zone := make([]happydns.Record, len(records))
 	for i, record := range records {
 		zone[i] = helpers.CopyRecord(record)
 	}
 
-	defaultTTL = getMostUsedTTL(records)
-
-	a := Analyzer{
+	a = &Analyzer{
 		recordPool: recordPool{
 			zone:    zone,
 			claimed: make([]bool, len(zone)),
@@ -305,7 +386,7 @@ func AnalyzeZone(origin string, records []happydns.Record) (svcs map[happydns.Su
 			continue
 		}
 
-		err = service.Analyzer(&a)
+		err = service.Analyzer(a)
 		// The copies handed are only claimed during the run.
 		a.handed = nil
 		if err != nil {
@@ -329,11 +410,14 @@ func AnalyzeZone(origin string, records []happydns.Record) (svcs map[happydns.Su
 
 			domain := record.Header().Name
 
-			a.addService(record, domain, OrphanCreator(helpers.RRRelativeSubdomain(record, a.GetOrigin(), domain)))
+			orphan := OrphanCreator(helpers.RRRelativeSubdomain(record, a.GetOrigin(), domain))
+			service, err := a.addService(domain, orphan)
+			if err != nil {
+				return nil, err
+			}
+			a.claimTTL(service, record)
 		}
 	}
-
-	svcs = a.services
 
 	return
 }

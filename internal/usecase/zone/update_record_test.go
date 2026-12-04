@@ -25,6 +25,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/miekg/dns"
+
 	"git.happydns.org/happyDomain/internal/helpers"
 	intsvc "git.happydns.org/happyDomain/internal/serviceanalyzer"
 	serviceUC "git.happydns.org/happyDomain/internal/usecase/service"
@@ -165,8 +167,8 @@ func Test_UpdateRecordKeepsServiceInPlace(t *testing.T) {
 	mx.UserComment = "mail"
 
 	err := newUpdateRecordUsecase().Update(zone, updateOrigin,
-		mustRelativeRR(t, "@ 3600 IN MX 10 mx.example.com."),
-		mustRelativeRR(t, "@ 3600 IN MX 20 mx.example.com."),
+		mustRelativeRR(t, "@ IN MX 10 mx.example.com."),
+		mustRelativeRR(t, "@ IN MX 20 mx.example.com."),
 	)
 	if err != nil {
 		t.Fatalf("Update: %v", err)
@@ -196,8 +198,8 @@ func Test_UpdateRecordOtherSubdomain(t *testing.T) {
 	)
 
 	err := newUpdateRecordUsecase().Update(zone, updateOrigin,
-		mustRelativeRR(t, "www 3600 IN AAAA 2001:db8::1"),
-		mustRelativeRR(t, "web 3600 IN AAAA 2001:db8::1"),
+		mustRelativeRR(t, "www IN AAAA 2001:db8::1"),
+		mustRelativeRR(t, "web IN AAAA 2001:db8::1"),
 	)
 	if err != nil {
 		t.Fatalf("Update: %v", err)
@@ -295,7 +297,7 @@ func Test_DeleteRecordSOAKeepsServiceId(t *testing.T) {
 	id := zone.Services[""][0].Id
 
 	list := serviceUC.NewListRecordsUsecase()
-	err := zoneUC.NewDeleteRecordUsecase(list, serviceUC.NewSearchRecordUsecase(list)).Delete(zone, updateOrigin, mustRelativeRR(t, "@ 86400 IN SOA ns.example.com. hostmaster.example.com. 1 172800 3600 2419200 86400"))
+	err := zoneUC.NewDeleteRecordUsecase(list, serviceUC.NewSearchRecordUsecase(list)).Delete(zone, updateOrigin, mustRelativeRR(t, "@ IN SOA ns.example.com. hostmaster.example.com. 1 172800 3600 2419200 86400"))
 	if err != nil {
 		t.Fatalf("Delete: %v", err)
 	}
@@ -305,5 +307,177 @@ func Test_DeleteRecordSOAKeepsServiceId(t *testing.T) {
 	}
 	if s := zone.Services[""][0]; s.Type != "abstract.NSOnlyOrigin" || !s.Id.Equals(id) {
 		t.Errorf("got %s %x, want abstract.NSOnlyOrigin %x", s.Type, s.Id, id)
+	}
+}
+
+// A record added with the default TTL of the zone keeps it as its own: it
+// stays at that TTL when the default one changes.
+func Test_AddRecordKeepsTheDefaultTTL(t *testing.T) {
+	zone := analyzedZone(t, "www 3600 IN A 192.0.2.1")
+
+	err := zoneUC.NewAddRecordUsecase(serviceUC.NewListRecordsUsecase()).Add(zone, updateOrigin, mustRelativeRR(t, "mail 3600 IN A 192.0.2.2"))
+	if err != nil {
+		t.Fatalf("Add: %v", err)
+	}
+
+	if len(zone.Services["mail"]) != 1 {
+		t.Fatalf("expected 1 service on mail, got %d", len(zone.Services["mail"]))
+	}
+	rrs, err := serviceUC.NewListRecordsUsecase().List(zone.Services["mail"][0], updateOrigin, 600)
+	if err != nil {
+		t.Fatalf("List: %v", err)
+	}
+	if len(rrs) != 1 || rrs[0].Header().Ttl != 3600 {
+		t.Errorf("records of mail = %v, want one at 3600", rrs)
+	}
+}
+
+// A record added with a TTL of its own to a service following the default TTL
+// keeps that TTL to itself: the other records still follow the default one.
+func Test_AddRecordOwnTTLKeepsSiblings(t *testing.T) {
+	zone := analyzedZone(t,
+		"@ 3600 IN MX 10 a.example.com.",
+		"@ 3600 IN MX 20 b.example.com.",
+	)
+
+	err := zoneUC.NewAddRecordUsecase(serviceUC.NewListRecordsUsecase()).Add(zone, updateOrigin, mustRelativeRR(t, "@ 60 IN MX 30 c.example.com."))
+	if err != nil {
+		t.Fatalf("Add: %v", err)
+	}
+
+	mxs := servicesOfType(zone.Services[""], "svcs.MXs")
+	if len(mxs) != 1 {
+		t.Fatalf("expected 1 MX service, got %d", len(mxs))
+	}
+	if mxs[0].Ttl != 0 {
+		t.Errorf("MX service has TTL %d, want 0 (the default one)", mxs[0].Ttl)
+	}
+	rrs, err := serviceUC.NewListRecordsUsecase().List(mxs[0], updateOrigin, 600)
+	if err != nil {
+		t.Fatalf("List: %v", err)
+	}
+	want := map[string]uint32{"a.example.com.": 600, "b.example.com.": 600, "c.example.com.": 60}
+	for _, rr := range rrs {
+		mx := rr.(*dns.MX)
+		if mx.Hdr.Ttl != want[mx.Mx] {
+			t.Errorf("MX %s at %d, want %d", mx.Mx, mx.Hdr.Ttl, want[mx.Mx])
+		}
+	}
+	if len(rrs) != 3 {
+		t.Errorf("expected 3 MX records, got %d", len(rrs))
+	}
+}
+
+// ownTTLZone gives a zone whose default TTL is 3600, with a service on fast
+// at a TTL of its own: its records are stored at 0 and follow the service.
+func ownTTLZone(t *testing.T) (*happydns.Zone, *happydns.Service) {
+	t.Helper()
+
+	zone := analyzedZone(t,
+		"@ 3600 IN MX 10 mx.example.com.",
+		"www 3600 IN A 192.0.2.1",
+		"www 3600 IN AAAA 2001:db8::1",
+		"fast 300 IN A 192.0.2.3",
+		"fast 300 IN AAAA 2001:db8::4",
+	)
+	if len(zone.Services["fast"]) != 1 {
+		t.Fatalf("expected 1 service on fast, got %d", len(zone.Services["fast"]))
+	}
+	svc := zone.Services["fast"][0]
+	if svc.Ttl != 300 {
+		t.Fatalf("service on fast has TTL %d, want 300", svc.Ttl)
+	}
+	return zone, svc
+}
+
+// A record of a service with its own TTL is deleted as the UI sends it:
+// without a TTL, since it is stored at 0.
+func Test_DeleteRecordServiceOwnTTL(t *testing.T) {
+	zone, _ := ownTTLZone(t)
+
+	list := serviceUC.NewListRecordsUsecase()
+	err := zoneUC.NewDeleteRecordUsecase(list, serviceUC.NewSearchRecordUsecase(list)).Delete(zone, updateOrigin, mustRelativeRR(t, "fast IN A 192.0.2.3"))
+	if err != nil {
+		t.Fatalf("Delete: %v", err)
+	}
+
+	if len(zone.Services["fast"]) != 1 {
+		t.Fatalf("expected 1 service on fast, got %d", len(zone.Services["fast"]))
+	}
+	got := recordsOfService(t, zone.Services["fast"][0])
+	if got != "fast.example.com.\t300\tIN\tAAAA\t2001:db8::4" {
+		t.Errorf("records of fast:\n%s\nwant only 2001:db8::4 at 300", got)
+	}
+}
+
+// A record of a service with its own TTL is updated as the UI sends it, and
+// keeps the TTL of its service.
+func Test_UpdateRecordServiceOwnTTL(t *testing.T) {
+	zone, _ := ownTTLZone(t)
+
+	err := newUpdateRecordUsecase().Update(zone, updateOrigin,
+		mustRelativeRR(t, "fast IN A 192.0.2.3"),
+		mustRelativeRR(t, "fast IN A 192.0.2.5"),
+	)
+	if err != nil {
+		t.Fatalf("Update: %v", err)
+	}
+
+	if len(zone.Services["fast"]) != 1 {
+		t.Fatalf("expected 1 service on fast, got %d", len(zone.Services["fast"]))
+	}
+	got := recordsOfService(t, zone.Services["fast"][0])
+	for _, want := range []string{
+		"fast.example.com.\t300\tIN\tA\t192.0.2.5",
+		"fast.example.com.\t300\tIN\tAAAA\t2001:db8::4",
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("records of fast:\n%s\nwant %q", got, want)
+		}
+	}
+	if strings.Contains(got, "192.0.2.3") {
+		t.Errorf("old record still there:\n%s", got)
+	}
+}
+
+// A record is updated when sent with the TTL it is published at, although it
+// is stored without one as it follows the default TTL of the zone.
+func Test_UpdateRecordPublishedTTL(t *testing.T) {
+	zone := analyzedZone(t,
+		"www 3600 IN A 192.0.2.1",
+		"www 3600 IN AAAA 2001:db8::1",
+	)
+
+	err := newUpdateRecordUsecase().Update(zone, updateOrigin,
+		mustRelativeRR(t, "www 3600 IN A 192.0.2.1"),
+		mustRelativeRR(t, "www 3600 IN A 192.0.2.2"),
+	)
+	if err != nil {
+		t.Fatalf("Update: %v", err)
+	}
+
+	if got := recordsOfService(t, zone.Services["www"][0]); !strings.Contains(got, "192.0.2.2") || strings.Contains(got, "192.0.2.1") {
+		t.Errorf("records of www:\n%s\nwant 192.0.2.2 in place of 192.0.2.1", got)
+	}
+}
+
+// A record of a service with its own TTL, moved to another subdomain, keeps
+// the TTL it was published at.
+func Test_UpdateRecordOtherSubdomainKeepsTTL(t *testing.T) {
+	zone, _ := ownTTLZone(t)
+
+	err := newUpdateRecordUsecase().Update(zone, updateOrigin,
+		mustRelativeRR(t, "fast IN A 192.0.2.3"),
+		mustRelativeRR(t, "api IN A 192.0.2.3"),
+	)
+	if err != nil {
+		t.Fatalf("Update: %v", err)
+	}
+
+	if len(zone.Services["api"]) != 1 {
+		t.Fatalf("expected 1 service on api, got %d", len(zone.Services["api"]))
+	}
+	if got := recordsOfService(t, zone.Services["api"][0]); got != "api.example.com.\t300\tIN\tA\t192.0.2.3" {
+		t.Errorf("records of api:\n%s\nwant 192.0.2.3 at 300", got)
 	}
 }

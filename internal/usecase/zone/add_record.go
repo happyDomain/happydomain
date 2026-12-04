@@ -54,7 +54,7 @@ func (uc *AddRecordUsecase) Add(zone *happydns.Zone, origin string, record happy
 	record.Header().Name = helpers.DomainFQDN(record.Header().Name, origin)
 
 	// Research the service in which the record should be found
-	newsvc, _, err := intsvc.AnalyzeZone(origin, []happydns.Record{record})
+	newsvc, err := intsvc.AnalyzeRecords(origin, []happydns.Record{record})
 	if err != nil {
 		return err
 	}

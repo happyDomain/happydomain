@@ -234,48 +234,6 @@ func TestReassociateMetadata_NoMatch(t *testing.T) {
 	}
 }
 
-func TestReassociateMetadata_TtlTransfer(t *testing.T) {
-	defaultTTL := uint32(300)
-	serviceTTL := uint32(600)
-
-	record := &dns.A{
-		Hdr: dns.RR_Header{Ttl: 0}, // means "use zone default"
-		A:   []byte{10, 0, 0, 1},
-	}
-
-	oldSvc := &happydns.Service{
-		ServiceMeta: happydns.ServiceMeta{
-			Id:   makeIdentifier(1),
-			Type: "svcs.testSimpleService",
-			Ttl:  serviceTTL,
-		},
-		Service: &testSimpleService{Record: &dns.A{A: []byte{10, 0, 0, 1}}},
-	}
-
-	newSvc := &happydns.Service{
-		ServiceMeta: happydns.ServiceMeta{
-			Id:   makeIdentifier(50),
-			Type: "svcs.testSimpleService",
-		},
-		Service: &testSimpleService{Record: record},
-	}
-
-	dn := happydns.Subdomain("www")
-	oldServices := map[happydns.Subdomain][]*happydns.Service{dn: {oldSvc}}
-	newServices := map[happydns.Subdomain][]*happydns.Service{dn: {newSvc}}
-
-	ReassociateMetadata(oldServices, newServices, "example.com.", defaultTTL)
-
-	if newSvc.Ttl != serviceTTL {
-		t.Errorf("expected Ttl %d, got %d", serviceTTL, newSvc.Ttl)
-	}
-
-	// The record had TTL 0 (zone default), after transfer it should be set to defaultTTL
-	if record.Hdr.Ttl != defaultTTL {
-		t.Errorf("expected record TTL to be set to defaultTTL %d, got %d", defaultTTL, record.Hdr.Ttl)
-	}
-}
-
 // An old service gives its id to the new service giving its records,
 // whatever their order, and to no other.
 func TestReassociateMetadata_SameRecordsFirst(t *testing.T) {

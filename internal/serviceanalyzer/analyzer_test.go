@@ -98,3 +98,35 @@ func TestAnalyzeZoneKeepsUnclaimedRecordsIntact(t *testing.T) {
 		t.Errorf("the record handed was changed: %q", rr.Header().Name)
 	}
 }
+
+// A service claiming only an SPF directive has no record of its own: it
+// follows the default TTL, whatever the TTL of the records on its name.
+func TestAnalyzeZoneSPFDirectiveOnlyFollowsTheDefaultTTL(t *testing.T) {
+	contributor := &testService{kind: "contributor"}
+	withServices(t, func(a *Analyzer) error {
+		return a.ClaimSPFDirective("example.com.", "include:_spf.example.net", contributor)
+	})
+
+	var rrs []happydns.Record
+	for _, s := range []string{
+		"example.com. 300 IN TXT \"v=spf1 include:_spf.example.net -all\"",
+		"www.example.com. 3600 IN A 192.0.2.1",
+		"mail.example.com. 3600 IN A 192.0.2.2",
+	} {
+		rr, err := dns.NewRR(s)
+		if err != nil {
+			t.Fatalf("dns.NewRR: %v", err)
+		}
+		rrs = append(rrs, rr)
+	}
+
+	svcs, _, err := AnalyzeZone("example.com.", rrs)
+	if err != nil {
+		t.Fatalf("AnalyzeZone: %v", err)
+	}
+	for _, svc := range svcs[""] {
+		if svc.Service == contributor && svc.Ttl != 0 {
+			t.Errorf("TTL of the contributor = %d, want 0", svc.Ttl)
+		}
+	}
+}
