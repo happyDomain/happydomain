@@ -226,8 +226,11 @@ func (s *BIMI) Validate(domain, origin string) error {
 	if len(s.Logo) == 0 && len(s.Certificate) > 0 {
 		return errors.New("BIMI certificate: a certificate is only served along with a logo")
 	}
-	if !txtConfigured(s.Record) || len(s.Logo) == 0 {
+	if len(s.Logo) == 0 {
 		return nil
+	}
+	if !txtConfigured(s.Record) {
+		return errors.New("BIMI record: no TXT record points at the logo")
 	}
 	return s.checkRecord(helpers.DomainFQDN(domain, origin))
 }

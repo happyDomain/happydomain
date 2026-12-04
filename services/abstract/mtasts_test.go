@@ -22,6 +22,7 @@
 package abstract_test
 
 import (
+	"encoding/json"
 	"testing"
 
 	"github.com/miekg/dns"
@@ -31,6 +32,21 @@ import (
 	"git.happydns.org/happyDomain/services"
 	"git.happydns.org/happyDomain/services/abstract"
 )
+
+// decoded gives s as the API decodes it when the editor sends it back.
+func decoded[T any](t *testing.T, s *T) *T {
+	t.Helper()
+	raw, err := json.Marshal(s)
+	if err != nil {
+		t.Fatalf("Marshal: %v", err)
+	}
+	ret := new(T)
+	if err := json.Unmarshal(raw, ret); err != nil {
+		t.Fatalf("Unmarshal %s: %v", raw, err)
+	}
+	happydns.DropStubRecords(ret)
+	return ret
+}
 
 func mkTXT(name, value string) *happydns.TXT {
 	return &happydns.TXT{
@@ -70,11 +86,11 @@ func TestMTASTS_GetRecords(t *testing.T) {
 // A service whose editor never enabled hosting must not publish the stubs the
 // service-spec auto-initializer leaves behind.
 func TestMTASTS_GetRecords_Stubs(t *testing.T) {
-	s := &abstract.MTASTS{
+	s := decoded(t, &abstract.MTASTS{
 		Mode:        "testing",
 		Record:      &happydns.TXT{},
 		PolicyCNAME: &dns.CNAME{},
-	}
+	})
 
 	if n := s.GetNbResources(); n != 0 {
 		t.Errorf("GetNbResources() = %d; want 0", n)

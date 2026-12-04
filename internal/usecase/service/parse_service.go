@@ -32,10 +32,26 @@ import (
 // ParseService deserialises a ServiceMessage into a typed Service value.
 // It looks up the concrete ServiceBody type by msg.Type, then JSON-decodes
 // msg.Service into it, and validates the field values.
-func ParseService(msg *happydns.ServiceMessage) (svc *happydns.Service, err error) {
+func ParseService(msg *happydns.ServiceMessage) (*happydns.Service, error) {
+	return parseService(msg, false)
+}
+
+// ParseSubmittedService is ParseService for a service a client sends: the
+// optional records its editor allocated and left unfilled are dropped before
+// the field values are validated, so that the body stores only the records it
+// publishes.
+func ParseSubmittedService(msg *happydns.ServiceMessage) (*happydns.Service, error) {
+	return parseService(msg, true)
+}
+
+func parseService(msg *happydns.ServiceMessage, dropStubs bool) (svc *happydns.Service, err error) {
 	svc, err = DecodeService(msg)
 	if err != nil {
 		return
+	}
+
+	if dropStubs {
+		happydns.DropStubRecords(svc.Service)
 	}
 
 	err = forms.ValidateStructValues(svc.Service)

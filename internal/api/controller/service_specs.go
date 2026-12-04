@@ -170,6 +170,8 @@ func (ssc *ServiceSpecsController) GenerateRecords(c *gin.Context) {
 		c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"errmsg": fmt.Sprintf("Something is wrong in received data: %s", err.Error())})
 		return
 	}
+	// As for a submitted service, the records the editor left unfilled go.
+	happydns.DropStubRecords(svc)
 
 	records, err := serviceUC.ListRecords(&happydns.Service{
 		ServiceMeta: happydns.ServiceMeta{

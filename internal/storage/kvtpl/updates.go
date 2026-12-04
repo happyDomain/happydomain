@@ -44,6 +44,7 @@ var migrations []KVMigrationFunc = []KVMigrationFunc{
 	migrateFrom12,
 	migrateFrom13,
 	migrateFrom14,
+	migrateFrom15,
 }
 
 type Version struct {

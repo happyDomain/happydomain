@@ -22,40 +22,107 @@
 package svcs_test
 
 import (
+	"encoding/json"
+	"reflect"
+	"slices"
 	"testing"
 
+	intsvc "git.happydns.org/happyDomain/internal/serviceanalyzer"
+	"git.happydns.org/happyDomain/internal/usecase"
+	"git.happydns.org/happyDomain/internal/usecase/service"
 	"git.happydns.org/happyDomain/model"
 )
 
-// EachRecord reaches every record GetRecords gives, so that a TTL changed by
-// Service.SetTTL is the one each service publishes.
-func TestEachRecordReachesTheRecordsGiven(t *testing.T) {
-	const origin = "example.com."
+// eachRecord collects the records EachRecord gives.
+func eachRecord(body happydns.ServiceBody) (ret []happydns.Record) {
+	happydns.EachRecord(body, func(rr happydns.Record) { ret = append(ret, rr) })
+	return
+}
 
-	ttls := func(svc *happydns.Service) (ret []uint32) {
-		rrs, err := svc.Service.GetRecords(svc.Domain, svc.Ttl, origin)
-		if err != nil {
-			t.Fatalf("GetRecords of %s: %v", svc.Type, err)
-		}
-		for _, rr := range rrs {
-			ret = append(ret, rr.Header().Ttl)
-		}
-		return
+// checkStoredIsPublished fails when GetRecords does not give exactly the
+// records body stores, whatever their order.
+func checkStoredIsPublished(t *testing.T, what string, body happydns.ServiceBody) {
+	t.Helper()
+
+	published, err := body.GetRecords("", 0, "")
+	if err != nil {
+		// A body missing its record gives an error, and stores nothing.
+		published = nil
 	}
+	stored := eachRecord(body)
+	if len(published) != len(stored) || slices.ContainsFunc(published, func(rr happydns.Record) bool { return !slices.Contains(stored, rr) }) {
+		t.Errorf("%s: GetRecords gives %v, the body stores %v", what, published, stored)
+	}
+}
 
-	for _, svc := range analyzeAllServices(t, origin) {
-		before := ttls(svc)
-		happydns.EachRecord(svc.Service, func(rr happydns.Record) { rr.Header().Ttl += 42 })
-		after := ttls(svc)
+// Analyzed services store exactly the records they publish.
+func TestAnalyzedServicesStoreWhatTheyPublish(t *testing.T) {
+	for _, svc := range analyzeAllServices(t, "example.com.") {
+		checkStoredIsPublished(t, svc.Type+" on "+svc.Domain, svc.Service)
+	}
+}
 
-		if len(after) != len(before) {
-			t.Errorf("%s on %q: %d records after, %d before", svc.Type, svc.Domain, len(after), len(before))
+// optionalStubs gives the stubs body stores in its fields tagged omitempty,
+// the optional records.
+func optionalStubs(body happydns.ServiceBody) (ret []happydns.Record) {
+	v := reflect.ValueOf(body).Elem()
+	for i := 0; i < v.NumField(); i++ {
+		if !happydns.IsOmitEmpty(v.Type().Field(i)) {
 			continue
 		}
-		for i := range before {
-			if after[i] != before[i]+42 {
-				t.Errorf("%s on %q: TTL of record %d = %d, want %d", svc.Type, svc.Domain, i, after[i], before[i]+42)
+		happydns.EachRecord(v.Field(i).Interface(), func(rr happydns.Record) {
+			if happydns.IsStubRecord(rr) {
+				ret = append(ret, rr)
 			}
+		})
+	}
+	return
+}
+
+// initializedServices gives each service type as InitializeService hands it
+// to the editor of a new service.
+func initializedServices(t *testing.T) map[string]any {
+	t.Helper()
+
+	specs := usecase.NewServiceSpecsUsecase()
+	ret := map[string]any{}
+	for name, svc := range *intsvc.ListServices() {
+		body, err := specs.InitializeService(reflect.TypeOf(svc.Creator()).Elem())
+		if err != nil {
+			t.Fatalf("%s: InitializeService: %v", name, err)
+		}
+		ret[name] = body
+	}
+	return ret
+}
+
+// A service as the editor sends it back with optional records it allocated
+// and left unfilled stores none of them.
+func TestSubmittedServicesStoreNoStub(t *testing.T) {
+	for name, body := range initializedServices(t) {
+		v := reflect.ValueOf(body).Elem()
+		for i := 0; i < v.NumField(); i++ {
+			sf := v.Type().Field(i)
+			if sf.Type.Kind() == reflect.Pointer && happydns.IsOmitEmpty(sf) && v.Field(i).IsNil() {
+				// What the editor allocates: a record with its header only.
+				v.Field(i).Set(reflect.New(sf.Type.Elem()))
+			}
+		}
+		raw, err := json.Marshal(body)
+		if err != nil {
+			t.Fatalf("%s: Marshal: %v", name, err)
+		}
+
+		submitted, err := service.ParseSubmittedService(&happydns.ServiceMessage{
+			ServiceMeta: happydns.ServiceMeta{Type: name},
+			Service:     raw,
+		})
+		if err != nil {
+			t.Fatalf("%s: ParseSubmittedService %s: %v", name, raw, err)
+		}
+
+		if stubs := optionalStubs(submitted.Service); len(stubs) > 0 {
+			t.Errorf("%s: the stubs %v are still stored", name, stubs)
 		}
 	}
 }

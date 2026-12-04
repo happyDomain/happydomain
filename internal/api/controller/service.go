@@ -75,7 +75,7 @@ func (sc *ServiceController) AddZoneService(c *gin.Context) {
 		return
 	}
 
-	newservice, err := serviceUC.ParseService(&usc)
+	newservice, err := serviceUC.ParseSubmittedService(&usc)
 	if err != nil {
 		middleware.ErrorResponse(c, http.StatusBadRequest, err)
 		return
@@ -169,7 +169,7 @@ func (sc *ServiceController) UpdateZoneService(c *gin.Context) {
 	}
 	subdomain = subdomain.Normalize()
 
-	newservice, err := serviceUC.ParseService(&usc)
+	newservice, err := serviceUC.ParseSubmittedService(&usc)
 	if err != nil {
 		middleware.ErrorResponse(c, http.StatusBadRequest, err)
 		return

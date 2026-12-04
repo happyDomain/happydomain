@@ -337,6 +337,8 @@ func TestBIMI_Validate_Errors(t *testing.T) {
 		"certificate, no logo": {Certificate: cert, Record: mkTXT("default._bimi", "v=BIMI1; l=https://elsewhere.example.net/logo.svg")},
 		"no cname":             {Logo: []byte(testLogo), Record: withRecord(hostedBIMI([]byte(testLogo), nil), "example.com").Record},
 		"empty record":         hostedBIMI([]byte(testLogo), nil),
+		"emptied record":       decoded(t, hostedBIMI([]byte(testLogo), nil)),
+		"no record":            {Logo: []byte(testLogo), HostCNAME: hostedBIMI(nil, nil).HostCNAME},
 		"not a BIMI record":    notBIMI,
 		"uppercase logo path":  upperPath,
 		"uppercase authority":  upperAuthority,
@@ -353,7 +355,7 @@ func TestBIMI_Validate_Errors(t *testing.T) {
 // A service whose editor was never filled must not publish the stubs the
 // service-spec auto-initializer leaves behind.
 func TestBIMI_GetRecords_Stubs(t *testing.T) {
-	s := &abstract.BIMI{Record: &happydns.TXT{}, HostCNAME: &dns.CNAME{}}
+	s := decoded(t, &abstract.BIMI{Record: &happydns.TXT{}, HostCNAME: &dns.CNAME{}})
 
 	if n := s.GetNbResources(); n != 0 {
 		t.Errorf("GetNbResources() = %d; want 0", n)
@@ -496,7 +498,7 @@ func TestBIMI_Analyze_Roundtrip(t *testing.T) {
 // Without a logo and without any TXT content there is nothing to say yet: an
 // empty TXT must not reach the zone.
 func TestBIMI_GetRecords_NoLogoEmptyTXT(t *testing.T) {
-	s := hostedBIMI(nil, nil)
+	s := decoded(t, hostedBIMI(nil, nil))
 
 	rrs, err := s.GetRecords("", 3600, "example.com.")
 	if err != nil {

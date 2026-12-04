@@ -359,7 +359,7 @@ func bindService(c *gin.Context) (*happydns.Service, bool) {
 		return nil, false
 	}
 
-	svc, err := serviceUC.ParseService(&msg)
+	svc, err := serviceUC.ParseSubmittedService(&msg)
 	if err != nil {
 		middleware.ErrorResponse(c, http.StatusBadRequest, err)
 		return nil, false
