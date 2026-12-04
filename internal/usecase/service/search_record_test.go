@@ -41,7 +41,7 @@ func TestExistsInService(t *testing.T) {
 
 	txt2 := helpers.RRRelative(txt, origin).(*happydns.TXT)
 
-	exists, err := uc.ExistsInService(s["test"][0], txt2)
+	exists, err := uc.ExistsInService(s["test"][0], origin, txt2)
 	if err != nil {
 		t.Fatalf("ExistsInService failed: %v", err)
 	}
@@ -84,7 +84,7 @@ func TestNotExistsInService(t *testing.T) {
 
 	txt2 := helpers.RRRelative(happydns.NewTXT(rr2.(*dns.TXT)), origin).(*happydns.TXT)
 
-	exists, err := uc.ExistsInService(s["test"][0], txt2)
+	exists, err := uc.ExistsInService(s["test"][0], origin, txt2)
 	if err != nil {
 		t.Fatalf("ExistsInService failed: %v", err)
 	}
@@ -120,7 +120,7 @@ func TestExistsInRelativeService(t *testing.T) {
 
 	txt.Header().Name = strings.TrimSuffix(txt.Header().Name, ".")
 
-	exists, err := uc.ExistsInService(s["test"][0], txt)
+	exists, err := uc.ExistsInService(s["test"][0], "", txt)
 	if err != nil {
 		t.Fatalf("ExistsInService failed: %v", err)
 	}

@@ -56,7 +56,7 @@ func NewUpdateRecordUsecase(addRecordUC *AddRecordUsecase, deleteRecordUC *Delet
 // (e.g. abstract.Origin). When newRecord lands on another subdomain, it is
 // removed from its service and added among the services of its new name.
 func (uc *UpdateRecordUsecase) Update(zone *happydns.Zone, origin string, oldRecord, newRecord happydns.Record) error {
-	dn, svc, err := uc.serviceSearchRecordUC.Search(zone, oldRecord)
+	dn, svc, err := uc.serviceSearchRecordUC.Search(zone, origin, oldRecord)
 	if err != nil {
 		return err
 	}

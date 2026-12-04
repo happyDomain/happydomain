@@ -94,7 +94,7 @@ func (uc *DeleteRecordUsecase) delete(zone *happydns.Zone, origin string, record
 // owning service is an Orphan, remaining orphan records are re-analysed to
 // promote any newly recognisable services.
 func (uc *DeleteRecordUsecase) Delete(zone *happydns.Zone, origin string, record happydns.Record) error {
-	dn, svc, err := uc.serviceSearchRecordUC.Search(zone, record)
+	dn, svc, err := uc.serviceSearchRecordUC.Search(zone, origin, record)
 	if err != nil {
 		return err
 	}
