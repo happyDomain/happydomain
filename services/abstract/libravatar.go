@@ -49,10 +49,8 @@ func (s *LibravatarServer) GenComment() string {
 
 func (s *LibravatarServer) GetRecords(domain string, ttl uint32, origin string) ([]happydns.Record, error) {
 	rrs := make([]happydns.Record, len(s.Records))
-	for i, r := range s.Records {
-		srv := *r
-		srv.Target = helpers.DomainFQDN(srv.Target, origin)
-		rrs[i] = &srv
+	for i, srv := range s.Records {
+		rrs[i] = srv
 	}
 	return rrs, nil
 }

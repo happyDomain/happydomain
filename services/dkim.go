@@ -193,9 +193,7 @@ func (s *DKIMRedirection) GetRecords(domain string, ttl uint32, origin string) (
 		return nil, errors.New("no CNAME record defined")
 	}
 
-	cname := *s.Record
-	cname.Target = helpers.DomainFQDN(cname.Target, origin)
-	return []happydns.Record{&cname}, nil
+	return []happydns.Record{s.Record}, nil
 }
 
 func dkim_analyze(a *svc.Analyzer) (err error) {

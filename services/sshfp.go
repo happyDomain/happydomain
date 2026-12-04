@@ -22,6 +22,7 @@
 package svcs
 
 import (
+	"encoding/json"
 	"fmt"
 
 	"github.com/miekg/dns"
@@ -45,19 +46,28 @@ func (s *SSHFPs) GenComment() string {
 
 func (s *SSHFPs) GetRecords(domain string, ttl uint32, origin string) (rrs []happydns.Record, err error) {
 	for _, sshfp := range s.SSHFP {
-		// Services saved before the body carried whole records only hold
-		// algorithm, type and fingerprint, which decode into an empty header.
-		if sshfp.Hdr.Rrtype == 0 {
-			rr := *sshfp
-			rr.Hdr.Rrtype = dns.TypeSSHFP
-			rr.Hdr.Class = dns.ClassINET
-			sshfp = &rr
-		}
-
 		rrs = append(rrs, sshfp)
 	}
 
 	return
+}
+
+func (s *SSHFPs) UnmarshalJSON(b []byte) error {
+	type sshfps SSHFPs
+	if err := json.Unmarshal(b, (*sshfps)(s)); err != nil {
+		return err
+	}
+
+	// Services saved before the body carried whole records only hold
+	// algorithm, type and fingerprint, which decode into an empty header.
+	for _, sshfp := range s.SSHFP {
+		if sshfp != nil && sshfp.Hdr.Rrtype == 0 {
+			sshfp.Hdr.Rrtype = dns.TypeSSHFP
+			sshfp.Hdr.Class = dns.ClassINET
+		}
+	}
+
+	return nil
 }
 
 func sshfp_analyze(a *svc.Analyzer) error {

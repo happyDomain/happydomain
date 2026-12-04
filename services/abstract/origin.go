@@ -49,9 +49,8 @@ func (s *NSOnlyOrigin) GenComment() string {
 
 func (s *NSOnlyOrigin) GetRecords(domain string, ttl uint32, origin string) ([]happydns.Record, error) {
 	rrs := make([]happydns.Record, len(s.NameServers))
-	for i, r := range s.NameServers {
-		ns := *r
-		rrs[i] = &ns
+	for i, ns := range s.NameServers {
+		rrs[i] = ns
 	}
 	return rrs, nil
 }

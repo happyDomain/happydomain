@@ -87,27 +87,15 @@ func TestSSHFPDecodesLegacyBody(t *testing.T) {
 		t.Fatalf("Unmarshal failed: %v", err)
 	}
 
-	records, err := s.GetRecords("srv", 3600, "example.com.")
-	if err != nil {
-		t.Fatalf("GetRecords failed: %v", err)
-	}
-	if len(records) != 1 {
-		t.Fatalf("Expected 1 record, got %d", len(records))
+	if len(s.SSHFP) != 1 {
+		t.Fatalf("Expected 1 record, got %d", len(s.SSHFP))
 	}
 
-	rr, ok := records[0].(*dns.SSHFP)
-	if !ok {
-		t.Fatalf("Expected *dns.SSHFP, got %T", records[0])
-	}
+	rr := s.SSHFP[0]
 	if rr.Hdr.Rrtype != dns.TypeSSHFP || rr.Hdr.Class != dns.ClassINET {
 		t.Errorf("Header = %+v; want type SSHFP, class IN", rr.Hdr)
 	}
 	if rr.Algorithm != 4 || rr.Type != 2 || rr.FingerPrint != sshfpFingerprint {
 		t.Errorf("Record = %v; want 4 2 %s", rr, sshfpFingerprint)
-	}
-
-	// The stored body is left as it was.
-	if s.SSHFP[0].Hdr.Rrtype != 0 {
-		t.Errorf("GetRecords modified the stored record: %+v", s.SSHFP[0].Hdr)
 	}
 }
