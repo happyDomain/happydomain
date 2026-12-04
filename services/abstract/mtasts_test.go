@@ -55,7 +55,7 @@ func mkTXT(name, value string) *happydns.TXT {
 	}
 }
 
-func TestMTASTS_GetRecords(t *testing.T) {
+func TestMTASTS_ServiceRecords(t *testing.T) {
 	s := &abstract.MTASTS{
 		Mode:        "enforce",
 		MaxAge:      604800,
@@ -68,12 +68,9 @@ func TestMTASTS_GetRecords(t *testing.T) {
 		t.Errorf("GetNbResources() = %d; want 2", n)
 	}
 
-	rrs, err := s.GetRecords("", 3600, "example.com.")
-	if err != nil {
-		t.Fatalf("GetRecords: %v", err)
-	}
+	rrs := happydns.ServiceRecords(s)
 	if len(rrs) != 2 {
-		t.Fatalf("GetRecords() returned %d records; want 2", len(rrs))
+		t.Fatalf("ServiceRecords returned %d records; want 2", len(rrs))
 	}
 	if got := rrs[0].Header().Name; got != "_mta-sts" {
 		t.Errorf("first record name = %q; want %q", got, "_mta-sts")
@@ -85,7 +82,7 @@ func TestMTASTS_GetRecords(t *testing.T) {
 
 // A service whose editor never enabled hosting must not publish the stubs the
 // service-spec auto-initializer leaves behind.
-func TestMTASTS_GetRecords_Stubs(t *testing.T) {
+func TestMTASTS_ServiceRecords_Stubs(t *testing.T) {
 	s := decoded(t, &abstract.MTASTS{
 		Mode:        "testing",
 		Record:      &happydns.TXT{},
@@ -96,12 +93,9 @@ func TestMTASTS_GetRecords_Stubs(t *testing.T) {
 		t.Errorf("GetNbResources() = %d; want 0", n)
 	}
 
-	rrs, err := s.GetRecords("", 3600, "example.com.")
-	if err != nil {
-		t.Fatalf("GetRecords: %v", err)
-	}
+	rrs := happydns.ServiceRecords(s)
 	if len(rrs) != 0 {
-		t.Errorf("GetRecords() returned %d records; want 0", len(rrs))
+		t.Errorf("ServiceRecords returned %d records; want 0", len(rrs))
 	}
 }
 

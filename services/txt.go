@@ -22,7 +22,6 @@
 package svcs
 
 import (
-	"errors"
 	"strings"
 
 	"github.com/miekg/dns"
@@ -42,14 +41,6 @@ func (ss *TXT) GetNbResources() int {
 
 func (ss *TXT) GenComment() string {
 	return ss.Record.Txt
-}
-
-func (ss *TXT) GetRecords(domain string, ttl uint32, origin string) ([]happydns.Record, error) {
-	if ss.Record == nil {
-		return nil, errors.New("no TXT record defined")
-	}
-
-	return []happydns.Record{ss.Record}, nil
 }
 
 func txt_analyze(a *svc.Analyzer) (err error) {

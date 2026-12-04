@@ -204,21 +204,6 @@ func sameFileURL(got, want string) bool {
 	return strings.EqualFold(g.Scheme, w.Scheme) && strings.EqualFold(g.Host, w.Host) && g.Path == w.Path
 }
 
-// GetRecords returns the stored records verbatim: Validate checks the TXT
-// points at the files served.
-func (s *BIMI) GetRecords(domain string, ttl uint32, origin string) ([]happydns.Record, error) {
-	var rrs []happydns.Record
-
-	if txtConfigured(s.Record) && s.Record.Txt != "" {
-		rrs = append(rrs, s.Record)
-	}
-	if cnameConfigured(s.HostCNAME) {
-		rrs = append(rrs, s.HostCNAME)
-	}
-
-	return rrs, nil
-}
-
 // Validate checks the TXT points at the files served. Without a logo the TXT
 // is not checked: after a zone import, the files cannot be recovered from
 // DNS, and the record stands until the user uploads them again.

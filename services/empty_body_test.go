@@ -25,14 +25,15 @@ import (
 	"testing"
 
 	intsvc "git.happydns.org/happyDomain/internal/serviceanalyzer"
+	"git.happydns.org/happyDomain/model"
 	_ "git.happydns.org/happyDomain/services"
 	_ "git.happydns.org/happyDomain/services/abstract"
 	_ "git.happydns.org/happyDomain/services/providers/google"
 )
 
 // A body without its records, as a legacy one stored with nil inner pointers,
-// gives an error or no records, never a panic.
-func TestGetRecords_EmptyBodyDoesNotPanic(t *testing.T) {
+// gives no records, never a panic.
+func TestServiceRecords_EmptyBodyDoesNotPanic(t *testing.T) {
 	for name := range *intsvc.ListServices() {
 		body, err := intsvc.FindService(name)
 		if err != nil {
@@ -42,14 +43,11 @@ func TestGetRecords_EmptyBodyDoesNotPanic(t *testing.T) {
 		func() {
 			defer func() {
 				if r := recover(); r != nil {
-					t.Errorf("%s: GetRecords of an empty body panics: %v", name, r)
+					t.Errorf("%s: ServiceRecords of an empty body panics: %v", name, r)
 				}
 			}()
 
-			rrs, err := body.GetRecords("", 300, "example.com.")
-			if err != nil {
-				return
-			}
+			rrs := happydns.ServiceRecords(body)
 			for _, rr := range rrs {
 				_ = rr.String()
 			}

@@ -22,7 +22,6 @@
 package abstract
 
 import (
-	"errors"
 	"strings"
 
 	"github.com/miekg/dns"
@@ -189,13 +188,6 @@ func (s *DomainVerification) GenComment() string {
 		return p.Name
 	}
 	return ""
-}
-
-func (s *DomainVerification) GetRecords(domain string, ttl uint32, origin string) ([]happydns.Record, error) {
-	if s.Record == nil {
-		return nil, errors.New("domain verification: no TXT record")
-	}
-	return []happydns.Record{s.Record}, nil
 }
 
 func domainverification_analyze(a *svc.Analyzer) error {

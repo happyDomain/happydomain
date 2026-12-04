@@ -74,21 +74,6 @@ func (s *Server) GenComment() string {
 	return buffer.String()
 }
 
-func (s *Server) GetRecords(domain string, ttl uint32, origin string) (rrs []happydns.Record, e error) {
-	if s.A != nil && len(s.A.A) != 0 {
-		rrs = append(rrs, s.A)
-	}
-	if s.AAAA != nil && len(s.AAAA.AAAA) != 0 {
-		rrs = append(rrs, s.AAAA)
-	}
-
-	for _, sshfp := range s.SSHFP {
-		rrs = append(rrs, sshfp)
-	}
-
-	return
-}
-
 func server_analyze(a *svc.Analyzer) error {
 	pool := map[string][]happydns.Record{}
 

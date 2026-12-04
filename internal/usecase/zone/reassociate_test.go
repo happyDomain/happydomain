@@ -22,7 +22,6 @@
 package zone
 
 import (
-	"errors"
 	"slices"
 	"testing"
 
@@ -41,9 +40,6 @@ type testEnricherService struct {
 
 func (s *testEnricherService) GetNbResources() int { return 1 }
 func (s *testEnricherService) GenComment() string  { return s.ExtraField }
-func (s *testEnricherService) GetRecords(domain string, ttl uint32, origin string) ([]happydns.Record, error) {
-	return []happydns.Record{s.Record}, nil
-}
 func (s *testEnricherService) EnrichFromPrevious(old happydns.ServiceBody) {
 	if prev, ok := old.(*testEnricherService); ok {
 		s.ExtraField = prev.ExtraField
@@ -57,12 +53,6 @@ type testSimpleService struct {
 
 func (s *testSimpleService) GetNbResources() int { return 1 }
 func (s *testSimpleService) GenComment() string  { return "" }
-func (s *testSimpleService) GetRecords(domain string, ttl uint32, origin string) ([]happydns.Record, error) {
-	if s.Record == nil {
-		return nil, errors.New("no A record defined")
-	}
-	return []happydns.Record{s.Record}, nil
-}
 
 func makeIdentifier(b byte) happydns.Identifier {
 	return happydns.Identifier{b}
@@ -326,24 +316,20 @@ func TestReassociateMetadata_KeepsTheUsernameOfEachKey(t *testing.T) {
 	}
 }
 
-// A legacy body whose record is nil gives no records,
-// and its metadata still goes to the single service of its type.
-func TestServiceRData_LegacyBodyGivesNoRecords(t *testing.T) {
-	legacy := &happydns.Service{
-		ServiceMeta: happydns.ServiceMeta{Id: makeIdentifier(1), Type: "svcs.testSimpleService", UserComment: "legacy"},
-		Service:     &testSimpleService{},
-	}
-	if parts, ok := serviceRData(legacy, "example.com."); ok {
-		t.Errorf("records of a legacy body: %q, want none", parts)
+// Services without records have the same records: a new one keeps the
+// metadata of an old one, even among several of them.
+func TestReassociateMetadata_ServicesWithoutRecordsMatch(t *testing.T) {
+	empty := func(id byte, comment string) *happydns.Service {
+		return &happydns.Service{
+			ServiceMeta: happydns.ServiceMeta{Id: makeIdentifier(id), Type: "svcs.testSimpleService", UserComment: comment},
+			Service:     &testSimpleService{},
+		}
 	}
 
-	analyzed := &happydns.Service{
-		ServiceMeta: happydns.ServiceMeta{Id: makeIdentifier(99), Type: "svcs.testSimpleService"},
-		Service:     &testSimpleService{Record: &dns.A{A: []byte{1, 2, 3, 4}}},
-	}
-	ReassociateMetadata(map[happydns.Subdomain][]*happydns.Service{"": {legacy}}, map[happydns.Subdomain][]*happydns.Service{"": {analyzed}}, "example.com.", 300)
-	if !analyzed.Id.Equals(legacy.Id) || analyzed.UserComment != "legacy" {
-		t.Errorf("metadata of the legacy service not transferred: id %v, comment %q", analyzed.Id, analyzed.UserComment)
+	analyzed := empty(99, "")
+	ReassociateMetadata(map[happydns.Subdomain][]*happydns.Service{"": {empty(1, "first"), empty(2, "second")}}, map[happydns.Subdomain][]*happydns.Service{"": {analyzed}}, "example.com.", 300)
+	if !analyzed.Id.Equals(makeIdentifier(1)) || analyzed.UserComment != "first" {
+		t.Errorf("metadata not transferred: id %v, comment %q", analyzed.Id, analyzed.UserComment)
 	}
 }
 
@@ -354,12 +340,6 @@ type testMultiService struct {
 
 func (s *testMultiService) GetNbResources() int { return len(s.Records) }
 func (s *testMultiService) GenComment() string  { return "" }
-func (s *testMultiService) GetRecords(domain string, ttl uint32, origin string) (rrs []happydns.Record, err error) {
-	for _, rr := range s.Records {
-		rrs = append(rrs, rr)
-	}
-	return
-}
 
 func multiService(id byte, comment string, ips ...byte) *happydns.Service {
 	body := &testMultiService{}
@@ -564,9 +544,6 @@ type testCNAMEService struct {
 
 func (s *testCNAMEService) GetNbResources() int { return 1 }
 func (s *testCNAMEService) GenComment() string  { return "" }
-func (s *testCNAMEService) GetRecords(domain string, ttl uint32, origin string) ([]happydns.Record, error) {
-	return []happydns.Record{s.Record}, nil
-}
 
 // Services publishing the same records are the same, whether their bodies
 // store names relative to their subdomain or absolute, in the RDATA as well.

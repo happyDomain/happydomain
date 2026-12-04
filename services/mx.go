@@ -78,14 +78,6 @@ func (s *MXs) GenComment() string {
 	return buffer.String()
 }
 
-func (s *MXs) GetRecords(domain string, ttl uint32, origin string) (rrs []happydns.Record, e error) {
-	for _, mx := range s.MXs {
-		rrs = append(rrs, mx)
-	}
-
-	return
-}
-
 func mx_analyze(a *svc.Analyzer) (err error) {
 	services := map[string]*MXs{}
 

@@ -22,7 +22,6 @@
 package svcs
 
 import (
-	"errors"
 	"fmt"
 	"strconv"
 	"strings"
@@ -70,14 +69,6 @@ func (s *DMARC) GenComment() string {
 	}
 
 	return b.String()
-}
-
-func (t *DMARC) GetRecords(domain string, ttl uint32, origin string) (rrs []happydns.Record, e error) {
-	if t.Record == nil {
-		return nil, errors.New("no TXT record defined")
-	}
-
-	return []happydns.Record{t.Record}, nil
 }
 
 type DMARCFields struct {

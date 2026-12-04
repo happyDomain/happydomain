@@ -213,10 +213,7 @@ func parseRecords(t *testing.T, text string) []happydns.Record {
 func serviceGiving(t *testing.T, services map[happydns.Subdomain][]*happydns.Service, subdomain happydns.Subdomain, rdata string) *happydns.Service {
 	t.Helper()
 	for _, svc := range services[subdomain] {
-		rrs, err := svc.Service.GetRecords(string(subdomain), 0, "example.com.")
-		if err != nil {
-			t.Fatal(err)
-		}
+		rrs := happydns.ServiceRecords(svc.Service)
 		for _, rr := range rrs {
 			if strings.Contains(rr.String(), rdata) {
 				return svc

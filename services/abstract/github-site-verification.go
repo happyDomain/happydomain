@@ -22,7 +22,6 @@
 package abstract
 
 import (
-	"errors"
 	"strings"
 
 	"github.com/miekg/dns"
@@ -46,14 +45,6 @@ func (s *GithubOrgVerif) GenComment() string {
 		return strings.TrimSuffix(strings.TrimPrefix(dnparts[0], "_github-challenge-"), "-org")
 	}
 	return ""
-}
-
-func (s *GithubOrgVerif) GetRecords(domain string, ttl uint32, origin string) ([]happydns.Record, error) {
-	if s.Record == nil {
-		return nil, errors.New("no TXT record defined")
-	}
-
-	return []happydns.Record{s.Record}, nil
 }
 
 func githubverification_analyze(a *svc.Analyzer) error {

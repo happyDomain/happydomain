@@ -84,10 +84,7 @@ func onlyService(t *testing.T, svcs map[happydns.Subdomain][]*happydns.Service, 
 // record type.
 func recordTTLs(t *testing.T, subdomain happydns.Subdomain, svc *happydns.Service) map[string][]uint32 {
 	t.Helper()
-	rrs, err := svc.Service.GetRecords(string(subdomain), 0, "example.com.")
-	if err != nil {
-		t.Fatalf("GetRecords: %v", err)
-	}
+	rrs := happydns.ServiceRecords(svc.Service)
 	ttls := map[string][]uint32{}
 	for _, rr := range rrs {
 		rrtype := dns.TypeToString[rr.Header().Rrtype]
@@ -149,7 +146,7 @@ func TestAnalyzeZoneLeavesTheRecordsTTL(t *testing.T) {
 	}
 }
 
-// The services whose GetRecords gives copies of their records follow the
+// The services whose ServiceRecords gives copies of their records follow the
 // default TTL of the zone too.
 func TestAnalyzeZoneCopiedRecordsFollowTheDefaultTTL(t *testing.T) {
 	_, svcs, _ := analyzeZoneText(t, `$ORIGIN example.com.

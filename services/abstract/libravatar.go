@@ -47,14 +47,6 @@ func (s *LibravatarServer) GenComment() string {
 	return s.Records[0].Target
 }
 
-func (s *LibravatarServer) GetRecords(domain string, ttl uint32, origin string) ([]happydns.Record, error) {
-	rrs := make([]happydns.Record, len(s.Records))
-	for i, srv := range s.Records {
-		rrs[i] = srv
-	}
-	return rrs, nil
-}
-
 func libavatar_analyze(a *svc.Analyzer) error {
 	// The plain and the secure records of a domain make one service.
 	libravatarDomains := map[string]*LibravatarServer{}

@@ -74,14 +74,6 @@ func (s *Alias) GenComment() string {
 	return dns.TypeToString[s.Record.Header().Rrtype] + " " + target
 }
 
-func (s *Alias) GetRecords(domain string, ttl uint32, origin string) (rrs []happydns.Record, e error) {
-	if s.Record == nil {
-		return nil, fmt.Errorf("this alias has no record")
-	}
-
-	return []happydns.Record{s.Record}, nil
-}
-
 // Initialize gives the service the CNAME every provider supports, the frontend
 // then offers the flavours the provider declares.
 func (s *Alias) Initialize() (any, error) {

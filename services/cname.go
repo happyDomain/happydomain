@@ -22,8 +22,6 @@
 package svcs
 
 import (
-	"errors"
-
 	"github.com/miekg/dns"
 
 	"git.happydns.org/happyDomain/internal/helpers"
@@ -41,14 +39,6 @@ func (s *SpecialCNAME) GetNbResources() int {
 
 func (s *SpecialCNAME) GenComment() string {
 	return "(" + s.Record.Hdr.Name + ") -> " + s.Record.Target
-}
-
-func (s *SpecialCNAME) GetRecords(domain string, ttl uint32, origin string) (rrs []happydns.Record, e error) {
-	if s.Record == nil {
-		return nil, errors.New("no CNAME record defined")
-	}
-
-	return []happydns.Record{s.Record}, nil
 }
 
 func specialalias_analyze(a *svc.Analyzer) error {

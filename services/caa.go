@@ -116,14 +116,6 @@ func (s *CAAPolicy) GenComment() (ret string) {
 	return
 }
 
-func (s *CAAPolicy) GetRecords(domain string, ttl uint32, origin string) ([]happydns.Record, error) {
-	rrs := make([]happydns.Record, len(s.Records))
-	for i, r := range s.Records {
-		rrs[i] = r
-	}
-	return rrs, nil
-}
-
 type CAAParameter struct {
 	Tag   string
 	Value string

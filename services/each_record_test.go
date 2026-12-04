@@ -39,19 +39,15 @@ func eachRecord(body happydns.ServiceBody) (ret []happydns.Record) {
 	return
 }
 
-// checkStoredIsPublished fails when GetRecords does not give exactly the
+// checkStoredIsPublished fails when ServiceRecords does not give exactly the
 // records body stores, whatever their order.
 func checkStoredIsPublished(t *testing.T, what string, body happydns.ServiceBody) {
 	t.Helper()
 
-	published, err := body.GetRecords("", 0, "")
-	if err != nil {
-		// A body missing its record gives an error, and stores nothing.
-		published = nil
-	}
+	published := happydns.ServiceRecords(body)
 	stored := eachRecord(body)
 	if len(published) != len(stored) || slices.ContainsFunc(published, func(rr happydns.Record) bool { return !slices.Contains(stored, rr) }) {
-		t.Errorf("%s: GetRecords gives %v, the body stores %v", what, published, stored)
+		t.Errorf("%s: ServiceRecords gives %v, the body stores %v", what, published, stored)
 	}
 }
 

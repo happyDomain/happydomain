@@ -51,14 +51,6 @@ func (s *OpenPGP) EnrichFromPrevious(old happydns.ServiceBody) {
 	}
 }
 
-func (s *OpenPGP) GetRecords(domain string, ttl uint32, origin string) ([]happydns.Record, error) {
-	if s.Record == nil {
-		return nil, fmt.Errorf("no OPENPGPKEY record defined")
-	}
-
-	return []happydns.Record{s.Record}, nil
-}
-
 // Validate checks that the hash of the username prefixes the name of the
 // record: the key sits on the domain of the address.
 func (s *OpenPGP) Validate(domain, origin string) error {
@@ -95,14 +87,6 @@ func (s *SMimeCert) EnrichFromPrevious(old happydns.ServiceBody) {
 	if prev, ok := old.(*SMimeCert); ok && s.Username == "" && s.Record != nil && usernameNames(prev.Username, s.Record.Hdr.Name) {
 		s.Username = prev.Username
 	}
-}
-
-func (s *SMimeCert) GetRecords(domain string, ttl uint32, origin string) ([]happydns.Record, error) {
-	if s.Record == nil {
-		return nil, fmt.Errorf("no SMIMEA record defined")
-	}
-
-	return []happydns.Record{s.Record}, nil
 }
 
 func (s *SMimeCert) Validate(domain, origin string) error {

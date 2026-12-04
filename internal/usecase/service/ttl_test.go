@@ -36,14 +36,11 @@ import (
 
 // recordBody is a service giving one record, as stored.
 type recordBody struct {
-	rr happydns.Record
+	RR happydns.Record
 }
 
 func (b *recordBody) GetNbResources() int { return 1 }
 func (b *recordBody) GenComment() string  { return "" }
-func (b *recordBody) GetRecords(domain string, ttl uint32, origin string) ([]happydns.Record, error) {
-	return []happydns.Record{b.rr}, nil
-}
 
 func deployedTTL(t *testing.T, recordTTL, serviceTTL, zoneTTL uint32) uint32 {
 	t.Helper()

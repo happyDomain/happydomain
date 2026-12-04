@@ -30,18 +30,6 @@ import (
 	"git.happydns.org/happyDomain/services/abstract"
 )
 
-// A service body deserialized from JSON that omits the record key leaves
-// Record nil. GetRecords used to dereference it before noticing.
-func TestGetRecordsWithoutRecord(t *testing.T) {
-	if _, err := (&abstract.OpenPGP{Username: "hugh"}).GetRecords("example.com", 0, "example.com"); err == nil {
-		t.Error("OpenPGP.GetRecords with a nil record: expected an error, got none")
-	}
-
-	if _, err := (&abstract.SMimeCert{Username: "hugh"}).GetRecords("example.com", 0, "example.com"); err == nil {
-		t.Error("SMimeCert.GetRecords with a nil record: expected an error, got none")
-	}
-}
-
 // The owner name has to carry the hash of the username, or the records would
 // not be found by a client resolving them from an address.
 func TestValidatePrefixMismatch(t *testing.T) {

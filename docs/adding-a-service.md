@@ -85,9 +85,15 @@ func init() {
 }
 ```
 
-- The body implements `happydns.ServiceBody`: `GetNbResources()`, `GenComment()`
-  and `GetRecords()`. `Initialize()` seeds a brand new service, and
-  `MetadataEnricher` carries over what records cannot express.
+- The body implements `happydns.ServiceBody`: `GetNbResources()` and
+  `GenComment()`. `Initialize()` seeds a brand new service, `ServiceValidator`
+  checks it before it is saved, and `MetadataEnricher` carries over what
+  records cannot express.
+- The records the service publishes are the ones its body stores, in the fields
+  encoding/json serializes: there is no method listing them. Tag an optional
+  record `omitempty`: left unfilled, it is `nil`, never an empty record, as the
+  stubs the editor sends back are dropped when the body is decoded. A record
+  without the tag is required, and stays even when empty.
 - The analyzer claims the records that belong to the service, through
   `a.SearchRR(...)` then `a.UseRR(...)`. Records it does not claim fall through
   to the other services, down to the raw TXT or orphan service.

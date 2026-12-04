@@ -69,14 +69,11 @@ func TestPTRService(t *testing.T) {
 		t.Errorf("GenComment() = %q; want %q", ptr.GenComment(), ptrTarget)
 	}
 
-	// Check GetRecords output
+	// Check ServiceRecords output
 	origin := "example.com."
 	expectedFQDN := helpers.DomainFQDN(ptrTarget, origin)
 
-	records, err := ptr.GetRecords("4.3.2.1.in-addr.arpa.", 3600, origin)
-	if err != nil {
-		t.Fatalf("GetRecords() failed: %v", err)
-	}
+	records := happydns.ServiceRecords(ptr)
 	if len(records) != 1 {
 		t.Fatalf("Expected 1 record, got %d", len(records))
 	}

@@ -113,12 +113,9 @@ func TestDomainVerification_Analyze(t *testing.T) {
 				t.Errorf("GenComment() = %q, want %q", got, tc.provider)
 			}
 
-			records, err := s.GetRecords(string(tc.subdomain), 300, "example.com.")
-			if err != nil {
-				t.Fatalf("GetRecords: %v", err)
-			}
+			records := happydns.ServiceRecords(s)
 			if len(records) != 1 {
-				t.Errorf("GetRecords returned %d records, want 1", len(records))
+				t.Errorf("ServiceRecords returned %d records, want 1", len(records))
 			}
 		})
 	}
@@ -171,12 +168,6 @@ func TestDomainVerification_FormerTypes(t *testing.T) {
 		if got := svc.CanonicalServiceType(name); got != "abstract.DomainVerification" {
 			t.Errorf("CanonicalServiceType(%q) = %q", name, got)
 		}
-	}
-}
-
-func TestDomainVerification_GetRecordsWithoutRecord(t *testing.T) {
-	if _, err := (&abstract.DomainVerification{}).GetRecords("", 0, "example.com."); err == nil {
-		t.Error("GetRecords with a nil record: expected an error, got none")
 	}
 }
 

@@ -103,15 +103,6 @@ destloop:
 	return buffer.String()
 }
 
-func (s *Kerberos) GetRecords(domain string, ttl uint32, origin string) ([]happydns.Record, error) {
-	all := s.all()
-	rrs := make([]happydns.Record, len(all))
-	for i, srv := range all {
-		rrs[i] = srv
-	}
-	return rrs, nil
-}
-
 func kerberos_analyze(a *svc.Analyzer) error {
 	realms := map[string]*Kerberos{}
 

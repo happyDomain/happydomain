@@ -44,14 +44,6 @@ func (s *SSHFPs) GenComment() string {
 	return fmt.Sprintf("%d fingerprints", len(s.SSHFP))
 }
 
-func (s *SSHFPs) GetRecords(domain string, ttl uint32, origin string) (rrs []happydns.Record, err error) {
-	for _, sshfp := range s.SSHFP {
-		rrs = append(rrs, sshfp)
-	}
-
-	return
-}
-
 func (s *SSHFPs) UnmarshalJSON(b []byte) error {
 	type sshfps SSHFPs
 	if err := json.Unmarshal(b, (*sshfps)(s)); err != nil {

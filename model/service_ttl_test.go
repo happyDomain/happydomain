@@ -37,13 +37,6 @@ type ttlBody struct {
 
 func (b *ttlBody) GetNbResources() int { return len(b.Records) }
 func (b *ttlBody) GenComment() string  { return "" }
-func (b *ttlBody) GetRecords(string, uint32, string) ([]happydns.Record, error) {
-	rrs := make([]happydns.Record, len(b.Records))
-	for i, rr := range b.Records {
-		rrs[i] = rr
-	}
-	return rrs, nil
-}
 
 func ttlService(ttl uint32, recordTTLs ...uint32) (*happydns.Service, *ttlBody) {
 	body := &ttlBody{}

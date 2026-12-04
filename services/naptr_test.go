@@ -68,11 +68,8 @@ func TestNAPTR(t *testing.T) {
 		t.Errorf("GenComment() = %q; want %q", got, "E2U+sip")
 	}
 
-	// Check GetRecords returns the record with correct Replacement FQDN
-	records, err := naptr.GetRecords("example.com.", 3600, "example.com.")
-	if err != nil {
-		t.Fatalf("GetRecords failed: %v", err)
-	}
+	// Check ServiceRecords returns the record with correct Replacement FQDN
+	records := happydns.ServiceRecords(naptr)
 
 	if len(records) != 1 {
 		t.Fatalf("Expected 1 record, got %d", len(records))

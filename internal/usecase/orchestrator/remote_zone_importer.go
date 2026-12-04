@@ -191,11 +191,7 @@ func subdomainsOf(zone *happydns.Zone) []string {
 	for subdomain, services := range zone.Services {
 		seen[string(subdomain)] = true
 		for _, svc := range services {
-			records, err := svc.Service.GetRecords(string(subdomain), zone.DefaultTTL, "")
-			if err != nil {
-				continue
-			}
-			for _, rr := range records {
+			for _, rr := range happydns.ServiceRecords(svc.Service) {
 				seen[helpers.DomainJoin(rr.Header().Name, string(subdomain))] = true
 			}
 		}

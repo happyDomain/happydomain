@@ -23,7 +23,6 @@ package svcs
 
 import (
 	"encoding/json"
-	"errors"
 	"fmt"
 
 	"github.com/miekg/dns"
@@ -42,14 +41,6 @@ func (s *Orphan) GetNbResources() int {
 
 func (s *Orphan) GenComment() string {
 	return fmt.Sprintf("%s %s", dns.Type(s.Record.Header().Rrtype).String(), s.Record.String()[len(s.Record.Header().String()):])
-}
-
-func (s *Orphan) GetRecords(domain string, ttl uint32, origin string) ([]happydns.Record, error) {
-	if s.Record == nil {
-		return nil, errors.New("no record defined")
-	}
-
-	return []happydns.Record{s.Record}, nil
 }
 
 func (s *Orphan) UnmarshalJSON(b []byte) error {

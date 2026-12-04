@@ -127,17 +127,6 @@ func (s *CalDAV) GenComment() string {
 	return buf.String()
 }
 
-func (s *CalDAV) GetRecords(domain string, ttl uint32, origin string) ([]happydns.Record, error) {
-	rrs := make([]happydns.Record, 0, len(s.Records)+len(s.Paths))
-	for _, srv := range s.Records {
-		rrs = append(rrs, srv)
-	}
-	for _, txt := range s.Paths {
-		rrs = append(rrs, txt)
-	}
-	return rrs, nil
-}
-
 func caldav_analyze(a *svc.Analyzer) error {
 	caldavDomains := map[string]*CalDAV{}
 

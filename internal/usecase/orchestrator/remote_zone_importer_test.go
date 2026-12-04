@@ -86,14 +86,11 @@ func withDKIMSelector(zone *happydns.Zone, selector string) *happydns.Zone {
 	return zone
 }
 
-// brokenService fails to give its records.
+// brokenService stores no record.
 type brokenService struct{}
 
 func (brokenService) GetNbResources() int { return 1 }
 func (brokenService) GenComment() string  { return "" }
-func (brokenService) GetRecords(string, uint32, string) ([]happydns.Record, error) {
-	return nil, errors.New("broken")
-}
 
 func TestRemoteZoneImporter_KnownSubdomains(t *testing.T) {
 	storage := newInMemoryZoneStorage()
@@ -112,7 +109,7 @@ func TestRemoteZoneImporter_KnownSubdomains(t *testing.T) {
 		"newest zone":  {history: []happydns.Identifier{newest, older}, want: []string{"", "sel._domainkey", "www"}},
 		"no zone yet":  {want: nil},
 		"missing zone": {history: []happydns.Identifier{happydns.Identifier([]byte("missing"))}, want: nil},
-		// The subdomain of a service failing to give its records is still known.
+		// The subdomain of a service giving no record is still known.
 		"broken service": {history: []happydns.Identifier{broken}, want: []string{"", "mail"}},
 	} {
 		t.Run(name, func(t *testing.T) {

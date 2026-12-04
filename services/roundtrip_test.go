@@ -56,10 +56,7 @@ func roundTrip(t *testing.T, origin string, records []happydns.Record) []happydn
 				ttl = svc.Ttl
 			}
 
-			rrs, err := svc.Service.GetRecords(svc.Domain, ttl, origin)
-			if err != nil {
-				t.Fatalf("GetRecords failed for %s: %v", svc.Type, err)
-			}
+			rrs := happydns.ServiceRecords(svc.Service)
 
 			for i, rr := range rrs {
 				rrs[i] = helpers.CopyRecord(rr)

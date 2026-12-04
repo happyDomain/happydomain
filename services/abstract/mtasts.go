@@ -128,22 +128,6 @@ func (s *MTASTS) GenComment() string {
 	return b.String()
 }
 
-// GetRecords returns the stored records verbatim. The frontend editor fills
-// every field: the backend never synthesises or rewrites records, so what was
-// analyzed (or what the user typed) is exactly what gets published.
-func (s *MTASTS) GetRecords(domain string, ttl uint32, origin string) ([]happydns.Record, error) {
-	var rrs []happydns.Record
-
-	if txtConfigured(s.Record) {
-		rrs = append(rrs, s.Record)
-	}
-	if cnameConfigured(s.PolicyCNAME) {
-		rrs = append(rrs, s.PolicyCNAME)
-	}
-
-	return rrs, nil
-}
-
 // PolicyFile renders the policy as RFC 8461 sec. 3.2 defines it: a sequence of
 // `key: value` lines terminated by CRLF, one `mx` line per authorized host.
 //

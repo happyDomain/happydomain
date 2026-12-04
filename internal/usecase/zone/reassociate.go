@@ -32,8 +32,7 @@ import (
 )
 
 // serviceRData gives the owner name and RDATA of each record of svc, sorted,
-// false when its body cannot give them (e.g. a legacy body without its
-// record).
+// false when they cannot be listed.
 func serviceRData(svc *happydns.Service, origin string) (parts []string, ok bool) {
 	// Compare the records as published, their names, in the owner and the
 	// RDATA, made absolute.

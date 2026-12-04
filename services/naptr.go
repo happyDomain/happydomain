@@ -22,8 +22,6 @@
 package svcs
 
 import (
-	"errors"
-
 	"github.com/miekg/dns"
 
 	"git.happydns.org/happyDomain/internal/helpers"
@@ -41,14 +39,6 @@ func (ss *NAPTR) GetNbResources() int {
 
 func (ss *NAPTR) GenComment() string {
 	return ss.Record.Service
-}
-
-func (ss *NAPTR) GetRecords(domain string, ttl uint32, origin string) ([]happydns.Record, error) {
-	if ss.Record == nil {
-		return nil, errors.New("no NAPTR record defined")
-	}
-
-	return []happydns.Record{ss.Record}, nil
 }
 
 func naptr_analyze(a *svc.Analyzer) (err error) {

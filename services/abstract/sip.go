@@ -117,14 +117,6 @@ func (s *SIP) GenComment() string {
 	return buf.String()
 }
 
-func (s *SIP) GetRecords(domain string, ttl uint32, origin string) ([]happydns.Record, error) {
-	rrs := make([]happydns.Record, len(s.Records))
-	for i, srv := range s.Records {
-		rrs[i] = srv
-	}
-	return rrs, nil
-}
-
 func sip_analyze(a *svc.Analyzer) error {
 	sipDomains := map[string]*SIP{}
 

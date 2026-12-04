@@ -49,16 +49,6 @@ func (s *Delegation) GenComment() string {
 	return fmt.Sprintf("%d name servers"+ds, len(s.NameServers))
 }
 
-func (s *Delegation) GetRecords(domain string, ttl uint32, origin string) (rrs []happydns.Record, e error) {
-	for _, ns := range s.NameServers {
-		rrs = append(rrs, ns)
-	}
-	for _, ds := range s.DS {
-		rrs = append(rrs, ds)
-	}
-	return
-}
-
 func delegation_analyze(a *svc.Analyzer) error {
 	delegations := map[string]*Delegation{}
 

@@ -76,10 +76,7 @@ func TestForSale(t *testing.T) {
 		t.Errorf("GenComment() = %q; want %q", comment, "USD 750")
 	}
 
-	recs, err := forsale.GetRecords("", 3600, "example.com.")
-	if err != nil {
-		t.Fatalf("GetRecords failed: %v", err)
-	}
+	recs := happydns.ServiceRecords(forsale)
 	if len(recs) != 4 {
 		t.Errorf("Expected 4 records, got %d", len(recs))
 	}

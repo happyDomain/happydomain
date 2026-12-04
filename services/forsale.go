@@ -80,14 +80,6 @@ func (s *ForSale) GenComment() string {
 	return "Domain for sale"
 }
 
-func (s *ForSale) GetRecords(domain string, ttl uint32, origin string) (rrs []happydns.Record, err error) {
-	for _, rr := range s.Records {
-		rrs = append(rrs, rr)
-	}
-
-	return
-}
-
 // Initialize seeds a new service with a bare version record, so the _for-sale
 // node exists even before the user fills in any detail.
 func (s *ForSale) Initialize() (any, error) {

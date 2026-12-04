@@ -49,7 +49,7 @@ func mkCNAME(name, target string) *dns.CNAME {
 	}
 }
 
-func TestEmailAutoConfig_GetRecords(t *testing.T) {
+func TestEmailAutoConfig_ServiceRecords(t *testing.T) {
 	abstract.SetServiceHostingHost("happydomain.example.com")
 	t.Cleanup(func() { abstract.SetServiceHostingHost("") })
 
@@ -61,10 +61,7 @@ func TestEmailAutoConfig_GetRecords(t *testing.T) {
 		AutodiscoverSRV:   mkSRV("_autodiscover._tcp", 443, "happydomain.example.com."),
 	}
 
-	rrs, err := svc.GetRecords("", 3600, "example.com.")
-	if err != nil {
-		t.Fatalf("GetRecords: %v", err)
-	}
+	rrs := happydns.ServiceRecords(svc)
 
 	want := map[string]bool{
 		"_imaps._tcp":        false,
@@ -105,7 +102,7 @@ func TestEmailAutoConfig_GetRecords(t *testing.T) {
 	}
 }
 
-func TestEmailAutoConfig_GetRecords_NoDiscovery(t *testing.T) {
+func TestEmailAutoConfig_ServiceRecords_NoDiscovery(t *testing.T) {
 	abstract.SetServiceHostingHost("")
 	t.Cleanup(func() { abstract.SetServiceHostingHost("") })
 
@@ -114,10 +111,7 @@ func TestEmailAutoConfig_GetRecords_NoDiscovery(t *testing.T) {
 		OutgoingSRV: mkSRV("_submission._tcp", 587, "smtp.example.com."),
 	}
 
-	rrs, err := svc.GetRecords("", 3600, "example.com.")
-	if err != nil {
-		t.Fatalf("GetRecords: %v", err)
-	}
+	rrs := happydns.ServiceRecords(svc)
 
 	if len(rrs) != 2 {
 		t.Errorf("len(rrs) = %d, want 2", len(rrs))

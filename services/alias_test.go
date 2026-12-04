@@ -69,11 +69,8 @@ func TestAliasCNAME(t *testing.T) {
 		t.Errorf("GenComment() = %q; want %q", cnameSvc.GenComment(), "target.example.org.")
 	}
 
-	// Test GetRecords
-	records, err := cnameSvc.GetRecords("www.example.com.", 3600, "example.org.")
-	if err != nil {
-		t.Fatalf("GetRecords failed: %v", err)
-	}
+	// Test ServiceRecords
+	records := happydns.ServiceRecords(cnameSvc)
 
 	if len(records) != 1 {
 		t.Fatalf("Expected 1 record, got %d", len(records))
@@ -140,15 +137,12 @@ func TestAliasPseudoTypes(t *testing.T) {
 				t.Errorf("GenComment() = %q; want %q", aliasSvc.GenComment(), testCase.comment)
 			}
 
-			records, err := aliasSvc.GetRecords(string(subdomain), 3600, "example.com.")
-			if err != nil {
-				t.Fatalf("GetRecords failed: %v", err)
-			}
+			records := happydns.ServiceRecords(aliasSvc)
 			if len(records) != 1 {
 				t.Fatalf("Expected 1 record, got %d", len(records))
 			}
 			if got := records[0].Header().Rrtype; got != rr.Header().Rrtype {
-				t.Errorf("GetRecords returned a record of type %d; want %d", got, rr.Header().Rrtype)
+				t.Errorf("ServiceRecords returned a record of type %d; want %d", got, rr.Header().Rrtype)
 			}
 		})
 	}

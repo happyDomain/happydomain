@@ -83,18 +83,6 @@ func (s *GSuite) Initialize() (any, error) {
 	return s, nil
 }
 
-func (s *GSuite) GetRecords(domain string, ttl uint32, origin string) (rrs []happydns.Record, e error) {
-	for _, mx := range s.MX {
-		rrs = append(rrs, mx)
-	}
-
-	if s.ValidationMX != nil {
-		rrs = append(rrs, s.ValidationMX)
-	}
-
-	return
-}
-
 // UnmarshalJSON provides backward compatibility by silently ignoring the
 // old "txt" SPF field that was previously stored in GSuite services.
 func (s *GSuite) UnmarshalJSON(data []byte) error {

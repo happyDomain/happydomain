@@ -49,14 +49,6 @@ func (s *DMARCReport) GenComment() string {
 	return strings.Join(domains, ", ")
 }
 
-func (t *DMARCReport) GetRecords(domain string, ttl uint32, origin string) (rrs []happydns.Record, e error) {
-	for _, rr := range t.Records {
-		rrs = append(rrs, rr)
-	}
-
-	return
-}
-
 func dmarc_report_analyze(a *svc.Analyzer) (err error) {
 	services := map[string]*DMARCReport{}
 

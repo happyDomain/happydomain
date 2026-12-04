@@ -81,14 +81,6 @@ destloop:
 	return buffer.String()
 }
 
-func (s *LDAP) GetRecords(domain string, ttl uint32, origin string) ([]happydns.Record, error) {
-	rrs := make([]happydns.Record, len(s.Records))
-	for i, srv := range s.Records {
-		rrs[i] = srv
-	}
-	return rrs, nil
-}
-
 func ldap_subanalyze(a *svc.Analyzer, prefix string, ldapDomains map[string]*LDAP) error {
 	for _, record := range a.SearchRR(svc.AnalyzerRecordFilter{Prefix: prefix, Type: dns.TypeSRV}) {
 		domain := strings.TrimPrefix(record.Header().Name, prefix)

@@ -131,14 +131,6 @@ func (s *RFC6186) GenComment() string {
 	return b.String()
 }
 
-func (s *RFC6186) GetRecords(domain string, ttl uint32, origin string) ([]happydns.Record, error) {
-	rrs := make([]happydns.Record, len(s.Records))
-	for i, srv := range s.Records {
-		rrs[i] = srv
-	}
-	return rrs, nil
-}
-
 func rfc6186_analyze(a *svc.Analyzer) error {
 	emailDomains := map[string]*RFC6186{}
 

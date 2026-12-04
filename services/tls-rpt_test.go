@@ -74,11 +74,8 @@ func TestTLS_RPT(t *testing.T) {
 		}
 	}
 
-	// Check that GetRecords returns exactly the wrapped TXT record
-	records, err := tlsrpt.GetRecords("example.com.", 3600, "example.com.")
-	if err != nil {
-		t.Fatalf("GetRecords failed: %v", err)
-	}
+	// Check that ServiceRecords returns exactly the wrapped TXT record
+	records := happydns.ServiceRecords(tlsrpt)
 
 	if len(records) != 1 {
 		t.Fatalf("Expected 1 record, got %d", len(records))

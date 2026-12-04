@@ -111,7 +111,7 @@ func (s *Service) merge(zone, template map[happydns.Subdomain][]*happydns.Servic
 			}
 
 			addR := s.restrictionsOf(add.Type)
-			addAlone := addR.Alone || isCNAME(subdomain, add, origin)
+			addAlone := addR.Alone || isCNAME(subdomain, add)
 			current = slices.DeleteFunc(current, func(existing *happydns.Service) bool {
 				if isOrigin(subdomain, existing) {
 					return false
@@ -124,7 +124,7 @@ func (s *Service) merge(zone, template map[happydns.Subdomain][]*happydns.Servic
 					return true
 				case addAlone && !existingR.NearAlone:
 					return true
-				case (existingR.Alone || isCNAME(subdomain, existing, origin)) && !addR.NearAlone:
+				case (existingR.Alone || isCNAME(subdomain, existing)) && !addR.NearAlone:
 					return true
 				}
 				return false
@@ -162,14 +162,11 @@ func (s *Service) sameService(subdomain happydns.Subdomain, a, b *happydns.Servi
 
 // isCNAME tells whether the service puts a CNAME on its subdomain, which
 // leaves no room for other records there.
-func isCNAME(subdomain happydns.Subdomain, svc *happydns.Service, origin string) bool {
+func isCNAME(subdomain happydns.Subdomain, svc *happydns.Service) bool {
 	if subdomain == "" || svc.Service == nil {
 		return false
 	}
-	rrs, err := svc.Service.GetRecords(string(subdomain), 0, origin)
-	if err != nil {
-		return false
-	}
+	rrs := happydns.ServiceRecords(svc.Service)
 	// The records of a service are named relative to its subdomain: "" or
 	// "@" is the subdomain itself.
 	for _, rr := range rrs {

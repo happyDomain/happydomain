@@ -68,11 +68,8 @@ func TestMTA_STS(t *testing.T) {
 		t.Errorf("GenComment() = %q; want %q", comment, expectedID)
 	}
 
-	// Check GetRecords returns the correct TXT record
-	records, err := mta.GetRecords("example.com", 3600, "example.com")
-	if err != nil {
-		t.Fatalf("GetRecords() failed: %v", err)
-	}
+	// Check ServiceRecords returns the correct TXT record
+	records := happydns.ServiceRecords(mta)
 
 	if len(records) != 1 {
 		t.Errorf("Expected 1 record, got %d", len(records))

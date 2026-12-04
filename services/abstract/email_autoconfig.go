@@ -184,32 +184,6 @@ func cnameConfigured(c *dns.CNAME) bool {
 	return c != nil && c.Hdr.Name != ""
 }
 
-// GetRecords returns the stored records verbatim. The frontend editor is
-// responsible for filling every field — the backend never synthesises or
-// rewrites records, so what was analyzed (or what the user typed) is exactly
-// what gets published.
-func (s *EmailAutoConfig) GetRecords(domain string, ttl uint32, origin string) ([]happydns.Record, error) {
-	var rrs []happydns.Record
-
-	if srvConfigured(s.IncomingSRV) {
-		rrs = append(rrs, s.IncomingSRV)
-	}
-	if srvConfigured(s.OutgoingSRV) {
-		rrs = append(rrs, s.OutgoingSRV)
-	}
-	if cnameConfigured(s.AutoconfigCNAME) {
-		rrs = append(rrs, s.AutoconfigCNAME)
-	}
-	if cnameConfigured(s.AutodiscoverCNAME) {
-		rrs = append(rrs, s.AutodiscoverCNAME)
-	}
-	if srvConfigured(s.AutodiscoverSRV) {
-		rrs = append(rrs, s.AutodiscoverSRV)
-	}
-
-	return rrs, nil
-}
-
 // emailautoconfig_analyze reconstructs an EmailAutoConfig from a zone import.
 // It only claims records when both the autoconfig. and autodiscover. CNAMEs
 // are present and point at this happyDomain instance: that is the unambiguous

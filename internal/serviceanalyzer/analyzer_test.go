@@ -37,9 +37,6 @@ type testService struct {
 
 func (s *testService) GetNbResources() int { return 1 }
 func (s *testService) GenComment() string  { return s.kind }
-func (s *testService) GetRecords(domain string, ttl uint32, origin string) ([]happydns.Record, error) {
-	return nil, nil
-}
 
 // withServices runs the analysis with only the given analyzers registered,
 // in their order, and a stub orphan creator.

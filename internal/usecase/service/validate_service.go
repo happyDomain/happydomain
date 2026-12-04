@@ -43,7 +43,7 @@ func NewValidateServiceUsecase() *ValidateServiceUsecase {
 }
 
 // Validate runs the check of svc, when it is a happydns.ServiceValidator,
-// then calls svc.GetRecords with the given subdomain and origin.  It
+// then looks at the records it stores.  It
 // returns an error when no records are generated, otherwise it returns a
 // SHA-1 hash of all record strings concatenated — suitable for change
 // detection on the client side.
@@ -54,11 +54,7 @@ func (uc *ValidateServiceUsecase) Validate(svc happydns.ServiceBody, subdomain h
 		}
 	}
 
-	rrs, err := svc.GetRecords(string(subdomain), 0, string(origin))
-	if err != nil {
-		return nil, fmt.Errorf("unable to retrieve records: %w", err)
-	}
-
+	rrs := happydns.ServiceRecords(svc)
 	if len(rrs) == 0 {
 		return nil, fmt.Errorf("no record can be generated from your service.")
 	}

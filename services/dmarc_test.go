@@ -80,11 +80,8 @@ func TestDMARCService(t *testing.T) {
 		t.Errorf("GenComment() missing percent symbol: %q", comment)
 	}
 
-	// Check GetRecords
-	records, err := dmarcSvc.GetRecords("example.com.", 3600, "example.com.")
-	if err != nil {
-		t.Fatalf("GetRecords failed: %v", err)
-	}
+	// Check ServiceRecords
+	records := happydns.ServiceRecords(dmarcSvc)
 	if len(records) != 1 {
 		t.Fatalf("Expected 1 record, got %d", len(records))
 	}

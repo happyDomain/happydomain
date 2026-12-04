@@ -225,16 +225,13 @@ func withRecord(s *abstract.BIMI, domain string) *abstract.BIMI {
 	return s
 }
 
-// GetRecords gives the stored records, as the editor filled them.
-func TestBIMI_GetRecords(t *testing.T) {
+// ServiceRecords gives the stored records, as the editor filled them.
+func TestBIMI_ServiceRecords(t *testing.T) {
 	s := withRecord(hostedBIMI([]byte(testLogo), testCertificate(t)), "example.com")
 
-	rrs, err := s.GetRecords("", 3600, "example.com.")
-	if err != nil {
-		t.Fatalf("GetRecords: %v", err)
-	}
+	rrs := happydns.ServiceRecords(s)
 	if len(rrs) != 2 {
-		t.Fatalf("GetRecords() returned %d records; want 2", len(rrs))
+		t.Fatalf("ServiceRecords returned %d records; want 2", len(rrs))
 	}
 	if rrs[0] != s.Record {
 		t.Errorf("first record = %v; want the stored TXT", rrs[0])
@@ -268,18 +265,15 @@ func TestBIMI_Validate_EquivalentRecord(t *testing.T) {
 	}
 }
 
-// GetRecords gives the stored records even when they do not point at the
+// ServiceRecords gives the stored records even when they do not point at the
 // files: Validate is the one to check them.
-func TestBIMI_GetRecords_DoesNotCheck(t *testing.T) {
+func TestBIMI_ServiceRecords_DoesNotCheck(t *testing.T) {
 	s := hostedBIMI([]byte(testLogo), nil)
 	s.Record.Txt = "v=BIMI1; l=https://elsewhere.example.net/logo.svg"
 
-	rrs, err := s.GetRecords("", 3600, "example.com.")
-	if err != nil {
-		t.Fatalf("GetRecords: %v", err)
-	}
+	rrs := happydns.ServiceRecords(s)
 	if len(rrs) != 2 || rrs[0] != s.Record {
-		t.Errorf("GetRecords() = %v; want the stored TXT and CNAME", rrs)
+		t.Errorf("ServiceRecords = %v; want the stored TXT and CNAME", rrs)
 	}
 }
 
@@ -295,14 +289,11 @@ func TestBIMI_Validate_NoLogo(t *testing.T) {
 
 // After an import, the files cannot be recovered from DNS: the record is
 // published verbatim until the user uploads the logo again.
-func TestBIMI_GetRecords_NoLogoKeepsRecord(t *testing.T) {
+func TestBIMI_ServiceRecords_NoLogoKeepsRecord(t *testing.T) {
 	s := hostedBIMI(nil, nil)
 	s.Record.Txt = "v=BIMI1; l=https://bimi.example.com/bimi/0123456789abcdef.svg"
 
-	rrs, err := s.GetRecords("", 3600, "example.com.")
-	if err != nil {
-		t.Fatalf("GetRecords: %v", err)
-	}
+	rrs := happydns.ServiceRecords(s)
 	if got := rrs[0].(*happydns.TXT).Txt; got != s.Record.Txt {
 		t.Errorf("TXT = %q; want %q", got, s.Record.Txt)
 	}
@@ -354,18 +345,15 @@ func TestBIMI_Validate_Errors(t *testing.T) {
 
 // A service whose editor was never filled must not publish the stubs the
 // service-spec auto-initializer leaves behind.
-func TestBIMI_GetRecords_Stubs(t *testing.T) {
+func TestBIMI_ServiceRecords_Stubs(t *testing.T) {
 	s := decoded(t, &abstract.BIMI{Record: &happydns.TXT{}, HostCNAME: &dns.CNAME{}})
 
 	if n := s.GetNbResources(); n != 0 {
 		t.Errorf("GetNbResources() = %d; want 0", n)
 	}
-	rrs, err := s.GetRecords("", 3600, "example.com.")
-	if err != nil {
-		t.Fatalf("GetRecords: %v", err)
-	}
+	rrs := happydns.ServiceRecords(s)
 	if len(rrs) != 0 {
-		t.Errorf("GetRecords() returned %d records; want 0", len(rrs))
+		t.Errorf("ServiceRecords returned %d records; want 0", len(rrs))
 	}
 }
 
@@ -481,10 +469,7 @@ func TestBIMI_Analyze_Roundtrip(t *testing.T) {
 	s.HostCNAME = mkCNAME("bimi.sub", "happydomain.example.com.")
 	withRecord(s, "sub.example.com")
 
-	rrs, err := s.GetRecords("sub", 3600, "example.com.")
-	if err != nil {
-		t.Fatalf("GetRecords: %v", err)
-	}
+	rrs := happydns.ServiceRecords(s)
 	for _, rr := range rrs {
 		rr.Header().Name += ".example.com."
 	}
@@ -497,16 +482,13 @@ func TestBIMI_Analyze_Roundtrip(t *testing.T) {
 
 // Without a logo and without any TXT content there is nothing to say yet: an
 // empty TXT must not reach the zone.
-func TestBIMI_GetRecords_NoLogoEmptyTXT(t *testing.T) {
+func TestBIMI_ServiceRecords_NoLogoEmptyTXT(t *testing.T) {
 	s := decoded(t, hostedBIMI(nil, nil))
 
-	rrs, err := s.GetRecords("", 3600, "example.com.")
-	if err != nil {
-		t.Fatalf("GetRecords: %v", err)
-	}
+	rrs := happydns.ServiceRecords(s)
 	for _, rr := range rrs {
 		if txt, ok := rr.(*happydns.TXT); ok {
-			t.Errorf("GetRecords() returned the TXT %q; want none", txt.Txt)
+			t.Errorf("ServiceRecords returned the TXT %q; want none", txt.Txt)
 		}
 	}
 }

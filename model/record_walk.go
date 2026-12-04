@@ -58,6 +58,15 @@ func EachRecord(body any, f func(Record)) {
 	eachRecordValue(reflect.ValueOf(body), f)
 }
 
+// ServiceRecords gives the records body stores, which are the records it
+// publishes: their owners relative to the subdomain of the service, their TTL
+// 0 when they follow it. They are the stored records themselves: use
+// ListRecords of the service usecase for the records as published.
+func ServiceRecords(body ServiceBody) (rrs []Record) {
+	EachRecord(body, func(rr Record) { rrs = append(rrs, rr) })
+	return
+}
+
 // eachRecordValue calls f on every record reachable from v, through pointers,
 // interfaces, the struct fields encoding/json serializes, slices, arrays and
 // maps.

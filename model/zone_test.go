@@ -43,10 +43,6 @@ func (m *mockServiceBody) GenComment() string {
 	return m.comment
 }
 
-func (m *mockServiceBody) GetRecords(domain string, ttl uint32, origin string) ([]happydns.Record, error) {
-	return nil, nil
-}
-
 func createTestZone() *happydns.Zone {
 	authorID := happydns.Identifier{0x01, 0x02, 0x03}
 

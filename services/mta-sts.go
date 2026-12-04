@@ -22,7 +22,6 @@
 package svcs
 
 import (
-	"errors"
 	"fmt"
 	"strconv"
 	"strings"
@@ -47,14 +46,6 @@ func (s *MTA_STS) GenComment() string {
 	t.Analyze(s.Record.Txt)
 
 	return t.Id
-}
-
-func (s *MTA_STS) GetRecords(domain string, ttl uint32, origin string) ([]happydns.Record, error) {
-	if s.Record == nil {
-		return nil, errors.New("no TXT record defined")
-	}
-
-	return []happydns.Record{s.Record}, nil
 }
 
 type MTASTSFields struct {

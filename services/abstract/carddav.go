@@ -121,17 +121,6 @@ func (s *CardDAV) GenComment() string {
 	return buf.String()
 }
 
-func (s *CardDAV) GetRecords(domain string, ttl uint32, origin string) ([]happydns.Record, error) {
-	rrs := make([]happydns.Record, 0, len(s.Records)+len(s.Paths))
-	for _, srv := range s.Records {
-		rrs = append(rrs, srv)
-	}
-	for _, txt := range s.Paths {
-		rrs = append(rrs, txt)
-	}
-	return rrs, nil
-}
-
 func carddav_analyze(a *svc.Analyzer) error {
 	carddavDomains := map[string]*CardDAV{}
 

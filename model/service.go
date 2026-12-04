@@ -57,20 +57,22 @@ func safeGenDerived(b ServiceBody) (comment string, nb int) {
 }
 
 // ServiceBody represents a service provided by one or more DNS record.
+//
+// A body stores exactly the records it publishes (see ServiceRecords), in its
+// fields encoding/json serializes, their owners relative to the subdomain the
+// service sits on: empty for the subdomain itself. An optional record, in a
+// field tagged omitempty, is nil when left unfilled, never a stub (see
+// DropStubRecords).
 type ServiceBody interface {
 	// GetNbResources get the number of main Resources contains in the Service.
 	GetNbResources() int
 
 	// GenComment sum up the content of the Service, in a small usefull string.
 	GenComment() string
-
-	// GetRecords retrieves underlying RRs. Their names are relative to the
-	// subdomain the service sits on: empty for the subdomain itself.
-	GetRecords(domain string, ttl uint32, origin string) ([]Record, error)
 }
 
 // ServiceValidator is implemented by ServiceBody types that check their
-// content against where they sit, which GetRecords does not know. Validate
+// content against where they sit, which their records do not tell. Validate
 // is called before the service is saved; its error is shown to the user.
 type ServiceValidator interface {
 	// Validate checks the body for the service on domain, relative to

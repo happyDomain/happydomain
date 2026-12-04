@@ -79,14 +79,6 @@ destloop:
 	return buffer.String()
 }
 
-func (s *XMPP) GetRecords(domain string, ttl uint32, origin string) ([]happydns.Record, error) {
-	rrs := make([]happydns.Record, len(s.Records))
-	for i, srv := range s.Records {
-		rrs[i] = srv
-	}
-	return rrs, nil
-}
-
 func xmpp_subanalyze(a *svc.Analyzer, prefix string, xmppDomains map[string]*XMPP) error {
 	for _, record := range a.SearchRR(svc.AnalyzerRecordFilter{Prefix: prefix, Type: dns.TypeSRV}) {
 		domain := strings.TrimPrefix(record.Header().Name, prefix)

@@ -100,12 +100,8 @@ func TestMXs(t *testing.T) {
 		t.Errorf("Expected 'google.com. ×3' in comment (3 MX records under google.com), got: %q", comment)
 	}
 
-	// Test GetRecords
-	origin := "example.com."
-	records, err := policy.GetRecords("example.com.", 3600, origin)
-	if err != nil {
-		t.Fatalf("GetRecords failed: %v", err)
-	}
+	// Test ServiceRecords
+	records := happydns.ServiceRecords(policy)
 
 	if len(records) != 4 {
 		t.Errorf("Expected 4 records, got %d", len(records))

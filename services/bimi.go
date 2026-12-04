@@ -22,7 +22,6 @@
 package svcs
 
 import (
-	"errors"
 	"fmt"
 	"strconv"
 	"strings"
@@ -44,14 +43,6 @@ func (s *BIMI) GetNbResources() int {
 
 func (s *BIMI) GenComment() string {
 	return strings.SplitN(s.Record.Header().Name, ".", 2)[0]
-}
-
-func (s *BIMI) GetRecords(domain string, ttl uint32, origin string) ([]happydns.Record, error) {
-	if s.Record == nil {
-		return nil, errors.New("no TXT record defined")
-	}
-
-	return []happydns.Record{s.Record}, nil
 }
 
 type BIMIFields struct {

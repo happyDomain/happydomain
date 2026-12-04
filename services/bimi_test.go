@@ -60,10 +60,7 @@ func TestBIMIService(t *testing.T) {
 		t.Errorf("GenComment() = %q, want %q", c, "default")
 	}
 
-	records, err := bimiSvc.GetRecords("example.com.", 3600, "example.com.")
-	if err != nil {
-		t.Fatalf("GetRecords failed: %v", err)
-	}
+	records := happydns.ServiceRecords(bimiSvc)
 	if len(records) != 1 {
 		t.Fatalf("Expected 1 record, got %d", len(records))
 	}

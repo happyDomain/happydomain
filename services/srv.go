@@ -53,14 +53,6 @@ func (s *UnknownSRV) GenComment() string {
 	return fmt.Sprintf("%s (%s)", subdomains[1], subdomains[2])
 }
 
-func (s *UnknownSRV) GetRecords(domain string, ttl uint32, origin string) ([]happydns.Record, error) {
-	rrs := make([]happydns.Record, len(s.Records))
-	for i, srv := range s.Records {
-		rrs[i] = srv
-	}
-	return rrs, nil
-}
-
 func srv_analyze(a *svc.Analyzer) error {
 	srvDomains := map[string]map[string]*UnknownSRV{}
 

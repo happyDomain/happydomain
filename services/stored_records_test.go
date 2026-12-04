@@ -22,6 +22,7 @@
 package svcs_test
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 
@@ -143,20 +144,14 @@ func analyzeAllServices(t *testing.T, origin string) (ret []*happydns.Service) {
 	return
 }
 
-// sameRecords checks GetRecords gives the records the body stores: two calls
+// sameRecords checks ServiceRecords gives the records the body stores: two calls
 // give the same records, not copies, so that a change made to a record it
 // gives is a change of the service.
 func sameRecords(t *testing.T, svc *happydns.Service, origin string) {
 	t.Helper()
 
-	first, err := svc.Service.GetRecords(svc.Domain, svc.Ttl, origin)
-	if err != nil {
-		t.Fatalf("GetRecords of %s: %v", svc.Type, err)
-	}
-	second, err := svc.Service.GetRecords(svc.Domain, svc.Ttl, origin)
-	if err != nil {
-		t.Fatalf("GetRecords of %s: %v", svc.Type, err)
-	}
+	first := happydns.ServiceRecords(svc.Service)
+	second := happydns.ServiceRecords(svc.Service)
 
 	if len(first) != len(second) {
 		t.Fatalf("%s on %q: %d records, then %d", svc.Type, svc.Domain, len(first), len(second))
@@ -168,7 +163,7 @@ func sameRecords(t *testing.T, svc *happydns.Service, origin string) {
 	}
 }
 
-func TestGetRecordsGivesStoredRecords(t *testing.T) {
+func TestServiceRecordsGivesStoredRecords(t *testing.T) {
 	const origin = "example.com."
 	for _, svc := range analyzeAllServices(t, origin) {
 		sameRecords(t, svc, origin)
@@ -176,10 +171,14 @@ func TestGetRecordsGivesStoredRecords(t *testing.T) {
 }
 
 // The SSHFP stored before the body carried whole records lack their header:
-// GetRecords completes them in place.
-func TestGetRecordsGivesStoredLegacySSHFP(t *testing.T) {
-	svc := &happydns.Service{
-		Service: &svcs.SSHFPs{SSHFP: []*dns.SSHFP{{Algorithm: 4, Type: 2, FingerPrint: "abcd"}}},
+// decoding the body completes it, and ServiceRecords gives them as stored.
+func TestServiceRecordsGivesStoredLegacySSHFP(t *testing.T) {
+	body := &svcs.SSHFPs{}
+	if err := json.Unmarshal([]byte(`{"SSHFP":[{"Algorithm":4,"Type":2,"FingerPrint":"abcd"}]}`), body); err != nil {
+		t.Fatalf("Unmarshal: %v", err)
 	}
-	sameRecords(t, svc, "example.com.")
+	if hdr := body.SSHFP[0].Hdr; hdr.Rrtype != dns.TypeSSHFP || hdr.Class != dns.ClassINET {
+		t.Errorf("header = %+v; want an SSHFP of class IN", hdr)
+	}
+	sameRecords(t, &happydns.Service{Service: body}, "example.com.")
 }

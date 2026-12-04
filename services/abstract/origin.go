@@ -47,14 +47,6 @@ func (s *NSOnlyOrigin) GenComment() string {
 	return fmt.Sprintf("%d NS", len(s.NameServers))
 }
 
-func (s *NSOnlyOrigin) GetRecords(domain string, ttl uint32, origin string) ([]happydns.Record, error) {
-	rrs := make([]happydns.Record, len(s.NameServers))
-	for i, ns := range s.NameServers {
-		rrs[i] = ns
-	}
-	return rrs, nil
-}
-
 type Origin struct {
 	SOA         *dns.SOA  `json:"soa"`
 	NameServers []*dns.NS `json:"ns"`
@@ -83,19 +75,6 @@ func (s *Origin) GenComment() string {
 	}
 
 	return fmt.Sprintf("%s %s %d"+ns, s.SOA.Ns, s.SOA.Mbox, s.SOA.Serial)
-}
-
-func (s *Origin) GetRecords(domain string, ttl uint32, origin string) ([]happydns.Record, error) {
-	rrs := make([]happydns.Record, len(s.NameServers))
-	for i, ns := range s.NameServers {
-		rrs[i] = ns
-	}
-
-	if s.SOA != nil {
-		rrs = append(rrs, s.SOA)
-	}
-
-	return rrs, nil
 }
 
 func origin_analyze(a *svc.Analyzer) error {

@@ -23,7 +23,6 @@ package svcs
 
 import (
 	"encoding/base64"
-	"errors"
 	"fmt"
 	"log"
 	"strconv"
@@ -168,14 +167,6 @@ func (s *DKIMRecord) GenComment() string {
 	return selector
 }
 
-func (s *DKIMRecord) GetRecords(domain string, ttl uint32, origin string) ([]happydns.Record, error) {
-	if s.Record == nil {
-		return nil, errors.New("no TXT record defined")
-	}
-
-	return []happydns.Record{s.Record}, nil
-}
-
 type DKIMRedirection struct {
 	Record *dns.CNAME `json:"cname"`
 }
@@ -186,14 +177,6 @@ func (s *DKIMRedirection) GetNbResources() int {
 
 func (s *DKIMRedirection) GenComment() string {
 	return strings.SplitN(s.Record.Header().Name, ".", 2)[0]
-}
-
-func (s *DKIMRedirection) GetRecords(domain string, ttl uint32, origin string) ([]happydns.Record, error) {
-	if s.Record == nil {
-		return nil, errors.New("no CNAME record defined")
-	}
-
-	return []happydns.Record{s.Record}, nil
 }
 
 func dkim_analyze(a *svc.Analyzer) (err error) {

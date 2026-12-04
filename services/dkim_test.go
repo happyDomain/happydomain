@@ -80,11 +80,8 @@ func TestDKIMRecord(t *testing.T) {
 		t.Errorf("GetNbResources = %d; want 1", dkimRec.GetNbResources())
 	}
 
-	// Test GetRecords
-	recs, err := dkimRec.GetRecords("example.com.", 3600, "example.com.")
-	if err != nil {
-		t.Fatalf("GetRecords failed: %v", err)
-	}
+	// Test ServiceRecords
+	recs := happydns.ServiceRecords(dkimRec)
 	if len(recs) != 1 {
 		t.Errorf("Expected 1 record, got %d", len(recs))
 	}
@@ -132,11 +129,8 @@ func TestDKIMRedirection(t *testing.T) {
 		t.Errorf("GetNbResources = %d; want 1", dkimRedirect.GetNbResources())
 	}
 
-	// Test GetRecords
-	recs, err := dkimRedirect.GetRecords("example.com.", 3600, "example.com.")
-	if err != nil {
-		t.Fatalf("GetRecords failed: %v", err)
-	}
+	// Test ServiceRecords
+	recs := happydns.ServiceRecords(dkimRedirect)
 	if len(recs) != 1 {
 		t.Errorf("Expected 1 record, got %d", len(recs))
 	}
@@ -195,12 +189,9 @@ func TestDKIMRevokedKey(t *testing.T) {
 		t.Fatalf("Expected service to be of type *DKIMRecord, got %T", s[""][0].Service)
 	}
 
-	recs, err := dkimRec.GetRecords("example.com.", 3600, "example.com.")
-	if err != nil {
-		t.Fatalf("GetRecords failed: %v", err)
-	}
+	recs := happydns.ServiceRecords(dkimRec)
 	if r, ok := recs[0].(*happydns.TXT); !ok || r.Txt != txtStr {
-		t.Errorf("GetRecords = %v, want TXT %q", recs[0], txtStr)
+		t.Errorf("ServiceRecords = %v, want TXT %q", recs[0], txtStr)
 	}
 
 	if c := dkimRec.GenComment(); c != "sel (revoked)" {

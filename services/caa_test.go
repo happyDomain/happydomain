@@ -90,11 +90,8 @@ func TestCAAPolicy(t *testing.T) {
 		}
 	}
 
-	// Test GetRecords
-	recs, err := policy.GetRecords("example.com.", 3600, "example.com.")
-	if err != nil {
-		t.Fatalf("GetRecords failed: %v", err)
-	}
+	// Test ServiceRecords
+	recs := happydns.ServiceRecords(policy)
 	if len(recs) != 4 {
 		t.Errorf("Expected 4 records, got %d", len(recs))
 	}

@@ -61,9 +61,6 @@ type checkedBody struct {
 
 func (b *checkedBody) GetNbResources() int { return 0 }
 func (b *checkedBody) GenComment() string  { return "" }
-func (b *checkedBody) GetRecords(string, uint32, string) ([]happydns.Record, error) {
-	return nil, nil
-}
 func (b *checkedBody) Validate(domain, origin string) error {
 	b.domain, b.origin = domain, origin
 	return errors.New("the check refuses it")

@@ -37,11 +37,8 @@ type mockSPFContributor struct {
 	allPolicy  string
 }
 
-func (m *mockSPFContributor) GetNbResources() int { return 0 }
-func (m *mockSPFContributor) GenComment() string  { return "" }
-func (m *mockSPFContributor) GetRecords(string, uint32, string) ([]happydns.Record, error) {
-	return nil, nil
-}
+func (m *mockSPFContributor) GetNbResources() int        { return 0 }
+func (m *mockSPFContributor) GenComment() string         { return "" }
 func (m *mockSPFContributor) GetSPFDirectives() []string { return m.directives }
 func (m *mockSPFContributor) GetSPFAllPolicy() string    { return m.allPolicy }
 

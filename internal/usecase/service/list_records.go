@@ -22,9 +22,6 @@
 package service
 
 import (
-	"fmt"
-	"reflect"
-
 	"git.happydns.org/happyDomain/internal/helpers"
 	"git.happydns.org/happyDomain/model"
 )
@@ -34,10 +31,7 @@ import (
 // and their TTL the one each is published at, defaultTTL being the default
 // TTL of the zone.
 func ListRecords(svc *happydns.Service, origin string, defaultTTL uint32) ([]happydns.Record, error) {
-	records, err := svc.Service.GetRecords(svc.Domain, svc.PublishedTTL(0, defaultTTL), origin)
-	if err != nil {
-		return nil, fmt.Errorf("during %s generation: %w", reflect.TypeOf(svc.Service).Elem().Name(), err)
-	}
+	records := happydns.ServiceRecords(svc.Service)
 
 	for i, record := range records {
 		records[i] = helpers.RecordAbsolute(helpers.CopyRecord(record), origin, svc.Domain)

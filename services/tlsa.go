@@ -84,14 +84,6 @@ protoloop:
 	return buffer.String()
 }
 
-func (ss *TLSAs) GetRecords(domain string, ttl uint32, origin string) ([]happydns.Record, error) {
-	rrs := make([]happydns.Record, len(ss.Records))
-	for i, r := range ss.Records {
-		rrs[i] = r
-	}
-	return rrs, nil
-}
-
 type TLSAFields struct {
 	Proto        string              `json:"proto" happydomain:"label=Protocol,description=Protocol used to establish the connection.,choices=tcp;udp"`
 	Port         uint16              `json:"port" happydomain:"label=Service Port,description=Port number where people will establish the connection."`
