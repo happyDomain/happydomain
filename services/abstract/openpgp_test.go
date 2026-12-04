@@ -44,7 +44,7 @@ func TestGetRecordsWithoutRecord(t *testing.T) {
 
 // The owner name has to carry the hash of the username, or the records would
 // not be found by a client resolving them from an address.
-func TestGetRecordsPrefixMismatch(t *testing.T) {
+func TestValidatePrefixMismatch(t *testing.T) {
 	// RFC 7929 sec. 4 example: hugh@example.com
 	const hugh = "c93f1e400f26708f98cb19d936620da35eec8f72e57f9eec01c1afd6"
 
@@ -52,32 +52,32 @@ func TestGetRecordsPrefixMismatch(t *testing.T) {
 		Username: "hugh",
 		Record:   &dns.OPENPGPKEY{Hdr: dns.RR_Header{Name: hugh + "._openpgpkey.example.com."}},
 	}
-	if _, err := pgp.GetRecords(hugh+"._openpgpkey.example.com.", 0, "example.com"); err != nil {
-		t.Errorf("OpenPGP.GetRecords with a matching prefix: %s", err)
+	if err := pgp.Validate("", "example.com."); err != nil {
+		t.Errorf("OpenPGP.Validate with a matching prefix: %s", err)
 	}
 	pgp.Username = "someone-else"
-	if _, err := pgp.GetRecords(hugh+"._openpgpkey.example.com.", 0, "example.com"); err == nil {
-		t.Error("OpenPGP.GetRecords with a mismatched prefix: expected an error, got none")
+	if err := pgp.Validate("", "example.com."); err == nil {
+		t.Error("OpenPGP.Validate with a mismatched prefix: expected an error, got none")
 	}
 
 	smime := &abstract.SMimeCert{
 		Username: "hugh",
 		Record:   &dns.SMIMEA{Hdr: dns.RR_Header{Name: hugh + "._smimecert.example.com."}},
 	}
-	if _, err := smime.GetRecords(hugh+"._smimecert.example.com.", 0, "example.com"); err != nil {
-		t.Errorf("SMimeCert.GetRecords with a matching prefix: %s", err)
+	if err := smime.Validate("", "example.com."); err != nil {
+		t.Errorf("SMimeCert.Validate with a matching prefix: %s", err)
 	}
 
 	smime.Username = "someone-else"
-	if _, err := smime.GetRecords(hugh+"._smimecert.example.com.", 0, "example.com"); err == nil {
-		t.Error("SMimeCert.GetRecords with a mismatched prefix: expected an error, got none")
+	if err := smime.Validate("", "example.com."); err == nil {
+		t.Error("SMimeCert.Validate with a mismatched prefix: expected an error, got none")
 	}
 }
 
 // A key sits on the domain of its address, as the analyzer and the editor
 // put it: the hash of the username prefixes the name of its record, not the
 // one of its service.
-func TestGetRecordsOnTheDomainOfTheAddress(t *testing.T) {
+func TestValidateOnTheDomainOfTheAddress(t *testing.T) {
 	// RFC 7929 sec. 4 example: hugh@example.com
 	const hugh = "c93f1e400f26708f98cb19d936620da35eec8f72e57f9eec01c1afd6"
 
@@ -85,12 +85,12 @@ func TestGetRecordsOnTheDomainOfTheAddress(t *testing.T) {
 		Username: "hugh",
 		Record:   &dns.OPENPGPKEY{Hdr: dns.RR_Header{Name: hugh + "._openpgpkey"}, PublicKey: "AQID"},
 	}
-	if _, err := pgp.GetRecords("", 0, "example.com."); err != nil {
-		t.Errorf("OpenPGP.GetRecords at the apex: %s", err)
+	if err := pgp.Validate("", "example.com."); err != nil {
+		t.Errorf("OpenPGP.Validate at the apex: %s", err)
 	}
 	pgp.Username = "someone-else"
-	if _, err := pgp.GetRecords("", 0, "example.com."); err == nil {
-		t.Error("OpenPGP.GetRecords of a record named for another: expected an error, got none")
+	if err := pgp.Validate("", "example.com."); err == nil {
+		t.Error("OpenPGP.Validate of a record named for another: expected an error, got none")
 	}
 }
 
@@ -143,18 +143,18 @@ func TestEnrichFromPreviousKeepsTheUsernameOfItsAddress(t *testing.T) {
 
 // DNS names are case-insensitive: a record named with the hash in uppercase
 // hex is the one of its username.
-func TestGetRecordsUppercaseHash(t *testing.T) {
+func TestValidateUppercaseHash(t *testing.T) {
 	// RFC 7929 sec. 4 example: hugh@example.com, in uppercase
 	const hugh = "C93F1E400F26708F98CB19D936620DA35EEC8F72E57F9EEC01C1AFD6"
 
 	pgp := &abstract.OpenPGP{Username: "hugh", Record: &dns.OPENPGPKEY{Hdr: dns.RR_Header{Name: hugh + "._openpgpkey"}}}
-	if _, err := pgp.GetRecords("", 0, "example.com."); err != nil {
-		t.Errorf("OpenPGP.GetRecords of a record named in uppercase: %s", err)
+	if err := pgp.Validate("", "example.com."); err != nil {
+		t.Errorf("OpenPGP.Validate of a record named in uppercase: %s", err)
 	}
 
 	smime := &abstract.SMimeCert{Username: "hugh", Record: &dns.SMIMEA{Hdr: dns.RR_Header{Name: hugh + "._smimecert"}}}
-	if _, err := smime.GetRecords("", 0, "example.com."); err != nil {
-		t.Errorf("SMimeCert.GetRecords of a record named in uppercase: %s", err)
+	if err := smime.Validate("", "example.com."); err != nil {
+		t.Errorf("SMimeCert.Validate of a record named in uppercase: %s", err)
 	}
 }
 
@@ -183,8 +183,8 @@ func TestUsernameNamesAWholeLabel(t *testing.T) {
 	longer := helpers.EmailIdentifier("hugh") + "ff"
 
 	pgp := &abstract.OpenPGP{Username: "hugh", Record: &dns.OPENPGPKEY{Hdr: dns.RR_Header{Name: longer + "._openpgpkey"}}}
-	if _, err := pgp.GetRecords("", 0, "example.com."); err == nil {
-		t.Error("OpenPGP.GetRecords of a record whose first label only starts with the hash: expected an error, got none")
+	if err := pgp.Validate("", "example.com."); err == nil {
+		t.Error("OpenPGP.Validate of a record whose first label only starts with the hash: expected an error, got none")
 	}
 
 	pgp = &abstract.OpenPGP{Record: &dns.OPENPGPKEY{Hdr: dns.RR_Header{Name: longer + "._openpgpkey"}}}
@@ -194,7 +194,7 @@ func TestUsernameNamesAWholeLabel(t *testing.T) {
 	}
 
 	smime := &abstract.SMimeCert{Username: "hugh", Record: &dns.SMIMEA{Hdr: dns.RR_Header{Name: longer + "._smimecert"}}}
-	if _, err := smime.GetRecords("", 0, "example.com."); err == nil {
-		t.Error("SMimeCert.GetRecords of a record whose first label only starts with the hash: expected an error, got none")
+	if err := smime.Validate("", "example.com."); err == nil {
+		t.Error("SMimeCert.Validate of a record whose first label only starts with the hash: expected an error, got none")
 	}
 }

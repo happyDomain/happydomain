@@ -53,3 +53,37 @@ func TestValidate_AcceptsFilledRDataName(t *testing.T) {
 		t.Errorf("a CNAME with a target must be accepted, got %s", err)
 	}
 }
+
+// checkedBody gives no record, and is refused by its own check.
+type checkedBody struct {
+	domain, origin string
+}
+
+func (b *checkedBody) GetNbResources() int { return 0 }
+func (b *checkedBody) GenComment() string  { return "" }
+func (b *checkedBody) GetRecords(string, uint32, string) ([]happydns.Record, error) {
+	return nil, nil
+}
+func (b *checkedBody) Validate(domain, origin string) error {
+	b.domain, b.origin = domain, origin
+	return errors.New("the check refuses it")
+}
+
+// The check of a service comes first, with its own message, and answers as a
+// ValidationError.
+func TestValidate_CallsTheServiceValidator(t *testing.T) {
+	body := &checkedBody{}
+
+	_, err := service.NewValidateServiceUsecase().Validate(body, "www", "example.com.")
+
+	var verr happydns.ValidationError
+	if !errors.As(err, &verr) {
+		t.Fatalf("expected a ValidationError, got %T: %v", err, err)
+	}
+	if verr.Msg != "the check refuses it" {
+		t.Errorf("message = %q; want the one of the check", verr.Msg)
+	}
+	if body.domain != "www" || body.origin != "example.com." {
+		t.Errorf("Validate(%q, %q); want the subdomain and the origin", body.domain, body.origin)
+	}
+}

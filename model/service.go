@@ -68,6 +68,16 @@ type ServiceBody interface {
 	GetRecords(domain string, ttl uint32, origin string) ([]Record, error)
 }
 
+// ServiceValidator is implemented by ServiceBody types that check their
+// content against where they sit, which GetRecords does not know. Validate
+// is called before the service is saved; its error is shown to the user.
+type ServiceValidator interface {
+	// Validate checks the body for the service on domain, relative to
+	// origin as a Subdomain is (empty for origin itself, never a FQDN):
+	// use helpers.DomainFQDN(domain, origin) to get the full name.
+	Validate(domain, origin string) error
+}
+
 // MetadataEnricher is implemented by ServiceBody types that store fields
 // not derivable from DNS records alone. After re-analysis, EnrichFromPrevious
 // is called on the new service body with the previous instance of the same type.

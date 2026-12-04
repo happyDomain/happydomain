@@ -56,13 +56,16 @@ func (s *OpenPGP) GetRecords(domain string, ttl uint32, origin string) ([]happyd
 		return nil, fmt.Errorf("no OPENPGPKEY record defined")
 	}
 
-	// The key sits on the domain of the address; the hash of its username
-	// prefixes the name of its record.
-	if s.Username != "" && !usernameNames(s.Username, s.Record.Hdr.Name) {
-		return nil, fmt.Errorf("Invalid prefix")
-	}
-
 	return []happydns.Record{s.Record}, nil
+}
+
+// Validate checks that the hash of the username prefixes the name of the
+// record: the key sits on the domain of the address.
+func (s *OpenPGP) Validate(domain, origin string) error {
+	if s.Record != nil && s.Username != "" && !usernameNames(s.Username, s.Record.Hdr.Name) {
+		return fmt.Errorf("the record is not named after the username %q", s.Username)
+	}
+	return nil
 }
 
 // usernameNames tells whether the hash of username is the first label of
@@ -99,11 +102,14 @@ func (s *SMimeCert) GetRecords(domain string, ttl uint32, origin string) ([]happ
 		return nil, fmt.Errorf("no SMIMEA record defined")
 	}
 
-	if s.Username != "" && !usernameNames(s.Username, s.Record.Hdr.Name) {
-		return nil, fmt.Errorf("Invalid prefix")
-	}
-
 	return []happydns.Record{s.Record}, nil
+}
+
+func (s *SMimeCert) Validate(domain, origin string) error {
+	if s.Record != nil && s.Username != "" && !usernameNames(s.Username, s.Record.Hdr.Name) {
+		return fmt.Errorf("the record is not named after the username %q", s.Username)
+	}
+	return nil
 }
 
 func openpgpkey_analyze(a *svc.Analyzer) (err error) {
