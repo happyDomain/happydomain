@@ -30,10 +30,7 @@ func TestListRecords_SPFMerge_GSuiteOnly(t *testing.T) {
 	}
 
 	uc := zoneUC.NewListRecordsUsecase()
-	records, err := uc.List(domain, zone)
-	if err != nil {
-		t.Fatalf("List failed: %v", err)
-	}
+	records := uc.List(domain, zone)
 
 	// Should have MX records + 1 merged SPF TXT record
 	spfCount := 0
@@ -76,10 +73,7 @@ func TestListRecords_SPFMerge_SPFOnly(t *testing.T) {
 	}
 
 	uc := zoneUC.NewListRecordsUsecase()
-	records, err := uc.List(domain, zone)
-	if err != nil {
-		t.Fatalf("List failed: %v", err)
-	}
+	records := uc.List(domain, zone)
 
 	spfCount := 0
 	for _, rr := range records {
@@ -125,10 +119,7 @@ func TestListRecords_SPFMerge_GSuiteAndSPF(t *testing.T) {
 	}
 
 	uc := zoneUC.NewListRecordsUsecase()
-	records, err := uc.List(domain, zone)
-	if err != nil {
-		t.Fatalf("List failed: %v", err)
-	}
+	records := uc.List(domain, zone)
 
 	// Count SPF records — should be exactly 1 merged record
 	spfCount := 0

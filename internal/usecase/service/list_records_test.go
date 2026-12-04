@@ -37,10 +37,7 @@ func TestListOneRecord(t *testing.T) {
 		t.Fatalf("Expected 1 service, got %d", len(s["test"]))
 	}
 
-	records, err := service.ListRecords(s["test"][0], origin, defaultTTL)
-	if err != nil {
-		t.Fatalf("uc.List failed: %v", err)
-	}
+	records := service.ListRecords(s["test"][0], origin, defaultTTL)
 
 	if len(records) != 1 {
 		t.Fatalf("Expected 1 record, got %d", len(records))
@@ -77,10 +74,7 @@ func TestListRecordDefaultTTL(t *testing.T) {
 		t.Fatalf("AnalyzeZone failed: %v", err)
 	}
 
-	records, err := service.ListRecords(s["test"][0], origin, defaultTTL)
-	if err != nil {
-		t.Fatalf("uc.List failed: %v", err)
-	}
+	records := service.ListRecords(s["test"][0], origin, defaultTTL)
 
 	if records[0].Header().Ttl != defaultTTL {
 		t.Fatalf("Bad TTL: expected %d, got %d", defaultTTL, records[0].Header().Ttl)
@@ -104,10 +98,7 @@ func TestListRecordRelative(t *testing.T) {
 		t.Fatalf("AnalyzeZone failed: %v", err)
 	}
 
-	records, err := service.ListRecords(s["test"][0], "", defaultTTL)
-	if err != nil {
-		t.Fatalf("uc.List failed: %v", err)
-	}
+	records := service.ListRecords(s["test"][0], "", defaultTTL)
 
 	if records[0].Header().Name != "test" {
 		t.Fatalf("Bad domain name: expected %q, got %q", "test", records[0].Header().Name)

@@ -66,10 +66,7 @@ func TestTXTAnalyze(t *testing.T) {
 	}
 
 	// Try to pretty-print
-	records, err := service.ListRecords(s["test"][0], "example.com.", 3600)
-	if err != nil {
-		t.Fatalf("ListRecords failed: %v", err)
-	}
+	records := service.ListRecords(s["test"][0], "example.com.", 3600)
 
 	if len(records) != 1 {
 		t.Fatalf("Expected 1 output record, got %d", len(records))

@@ -50,10 +50,7 @@ func deployedTTL(t *testing.T, recordTTL, serviceTTL, zoneTTL uint32) uint32 {
 	}
 	rr.Header().Ttl = recordTTL
 	svc := &happydns.Service{Service: &recordBody{rr}, ServiceMeta: happydns.ServiceMeta{Domain: "www", Ttl: serviceTTL}}
-	records, err := service.ListRecords(svc, "example.com.", zoneTTL)
-	if err != nil {
-		t.Fatalf("List: %v", err)
-	}
+	records := service.ListRecords(svc, "example.com.", zoneTTL)
 	return records[0].Header().Ttl
 }
 
@@ -87,10 +84,7 @@ func TestListRecordsFollowANewDefaultTTL(t *testing.T) {
 	}
 
 	for subdomain, want := range map[happydns.Subdomain]uint32{"www": 600, "mail": 600, "fast": 300} {
-		records, err := service.ListRecords(svcs[subdomain][0], "example.com.", 600)
-		if err != nil {
-			t.Fatalf("List: %v", err)
-		}
+		records := service.ListRecords(svcs[subdomain][0], "example.com.", 600)
 		for _, rr := range records {
 			if rr.Header().Ttl != want {
 				t.Errorf("%s deployed at %d, want %d", subdomain, rr.Header().Ttl, want)

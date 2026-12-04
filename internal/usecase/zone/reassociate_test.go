@@ -558,14 +558,8 @@ func TestServiceRData_ComparesRecordsAsPublished(t *testing.T) {
 		}
 	}
 
-	relative, ok := serviceRData(cname("", "web"), "example.com.")
-	if !ok {
-		t.Fatal("serviceRData of a relative CNAME: no records")
-	}
-	absolute, ok := serviceRData(cname("WWW.Example.COM.", "web.example.com."), "example.com.")
-	if !ok {
-		t.Fatal("serviceRData of an absolute CNAME: no records")
-	}
+	relative := serviceRData(cname("", "web"), "example.com.")
+	absolute := serviceRData(cname("WWW.Example.COM.", "web.example.com."), "example.com.")
 	if !slices.Equal(relative, absolute) {
 		t.Errorf("serviceRData: %q relative, %q absolute, want the same", relative, absolute)
 	}

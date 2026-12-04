@@ -82,10 +82,7 @@ func servicesOfType(services []*happydns.Service, svctype string) []*happydns.Se
 func recordsOfService(t *testing.T, svc *happydns.Service) string {
 	t.Helper()
 
-	rrs, err := serviceUC.ListRecords(svc, updateOrigin, 3600)
-	if err != nil {
-		t.Fatalf("List: %v", err)
-	}
+	rrs := serviceUC.ListRecords(svc, updateOrigin, 3600)
 	var lines []string
 	for _, rr := range rrs {
 		lines = append(lines, rr.String())
@@ -320,10 +317,7 @@ func Test_AddRecordKeepsTheDefaultTTL(t *testing.T) {
 	if len(zone.Services["mail"]) != 1 {
 		t.Fatalf("expected 1 service on mail, got %d", len(zone.Services["mail"]))
 	}
-	rrs, err := serviceUC.ListRecords(zone.Services["mail"][0], updateOrigin, 600)
-	if err != nil {
-		t.Fatalf("List: %v", err)
-	}
+	rrs := serviceUC.ListRecords(zone.Services["mail"][0], updateOrigin, 600)
 	if len(rrs) != 1 || rrs[0].Header().Ttl != 3600 {
 		t.Errorf("records of mail = %v, want one at 3600", rrs)
 	}
@@ -349,10 +343,7 @@ func Test_AddRecordOwnTTLKeepsSiblings(t *testing.T) {
 	if mxs[0].Ttl != 0 {
 		t.Errorf("MX service has TTL %d, want 0 (the default one)", mxs[0].Ttl)
 	}
-	rrs, err := serviceUC.ListRecords(mxs[0], updateOrigin, 600)
-	if err != nil {
-		t.Fatalf("List: %v", err)
-	}
+	rrs := serviceUC.ListRecords(mxs[0], updateOrigin, 600)
 	want := map[string]uint32{"a.example.com.": 600, "b.example.com.": 600, "c.example.com.": 60}
 	for _, rr := range rrs {
 		mx := rr.(*dns.MX)

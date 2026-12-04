@@ -52,10 +52,7 @@ func NewDeleteRecordUsecase(serviceSearchRecordUC *service.SearchRecordUsecase) 
 // owning service is an Orphan, remaining orphan records are re-analysed to
 // promote any newly recognisable services.
 func (uc *DeleteRecordUsecase) Delete(zone *happydns.Zone, origin string, record happydns.Record) error {
-	dn, svc, err := uc.serviceSearchRecordUC.Search(zone, origin, record)
-	if err != nil {
-		return err
-	}
+	dn, svc := uc.serviceSearchRecordUC.Search(zone, origin, record)
 	if svc == nil {
 		return fmt.Errorf("unable to delete record: record not found")
 	}
@@ -95,10 +92,7 @@ func reanalyzeOrphans(zone *happydns.Zone, origin string, dn happydns.Subdomain)
 			continue
 		}
 
-		svc_rrs, err := service.ListRecords(svc, origin, 0)
-		if err != nil {
-			return err
-		}
+		svc_rrs := service.ListRecords(svc, origin, 0)
 
 		orphans = append(orphans, svc)
 		records = append(records, svc_rrs...)

@@ -152,10 +152,7 @@ func (f *fixture) newZone(t *testing.T, origin, text string) (*happydns.Domain, 
 // recordsOf lists the records of a zone, as text, sorted.
 func recordsOf(t *testing.T, origin string, zone *happydns.Zone) []string {
 	t.Helper()
-	rrs, err := zoneUC.NewListRecordsUsecase().List(&happydns.Domain{DomainName: origin}, zone)
-	if err != nil {
-		t.Fatal(err)
-	}
+	rrs := zoneUC.NewListRecordsUsecase().List(&happydns.Domain{DomainName: origin}, zone)
 	var ret []string
 	for _, rr := range rrs {
 		hdr := rr.Header()

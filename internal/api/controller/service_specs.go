@@ -173,15 +173,11 @@ func (ssc *ServiceSpecsController) GenerateRecords(c *gin.Context) {
 	// As for a submitted service, the records the editor left unfilled go.
 	happydns.DropStubRecords(svc)
 
-	records, err := serviceUC.ListRecords(&happydns.Service{
+	records := serviceUC.ListRecords(&happydns.Service{
 		ServiceMeta: happydns.ServiceMeta{
 			Domain: domain,
 		},
 		Service: svc.(happydns.ServiceBody),
 	}, domain, uint32(ttl))
-	if err != nil {
-		middleware.ErrorResponse(c, http.StatusInternalServerError, err)
-		return
-	}
 	c.JSON(http.StatusOK, records)
 }

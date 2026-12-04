@@ -63,10 +63,7 @@ func SetPropagationTimes(
 	// the longest TTL of its records.
 	ttlOf := func(s *happydns.Service) (ttl uint32) {
 		ttl = s.PublishedTTL(0, oldDefaultTTL)
-		records, err := serviceUC.ListRecords(s, "", oldDefaultTTL)
-		if err != nil {
-			return
-		}
+		records := serviceUC.ListRecords(s, "", oldDefaultTTL)
 		for _, rr := range records {
 			ttl = max(ttl, rr.Header().Ttl)
 		}

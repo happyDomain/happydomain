@@ -34,12 +34,7 @@ import (
 // them. edit is given the records of svc as published under origin, their
 // names absolute; none is analysed when it leaves no record.
 func reanalyze(svc *happydns.Service, origin string, edit func([]happydns.Record) ([]happydns.Record, error)) (map[happydns.Subdomain][]*happydns.Service, error) {
-	rrs, err := service.ListRecords(svc, origin, 0)
-	if err != nil {
-		return nil, err
-	}
-
-	rrs, err = edit(rrs)
+	rrs, err := edit(service.ListRecords(svc, origin, 0))
 	if err != nil {
 		return nil, err
 	}
@@ -102,14 +97,11 @@ func replaceService(zone *happydns.Zone, dn happydns.Subdomain, svc *happydns.Se
 // svc, or else sharing the most of its owner names (see kinship), nil when
 // none shares any.
 func largestPart(svc *happydns.Service, newsvcs []*happydns.Service, origin string) (heir *happydns.Service) {
-	oldParts, ok := serviceRData(svc, origin)
-	if !ok {
-		return nil
-	}
+	oldParts := serviceRData(svc, origin)
 
 	var best kinship
 	for _, newSvc := range newsvcs {
-		parts, _ := serviceRData(newSvc, origin)
+		parts := serviceRData(newSvc, origin)
 		if shared := kinshipOf(oldParts, parts); shared.compare(best) > 0 {
 			heir, best = newSvc, shared
 		}

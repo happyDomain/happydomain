@@ -40,11 +40,8 @@ func NewSearchRecordUsecase() *SearchRecordUsecase {
 // ExistsInService reports whether record, relative to origin, is produced by
 // svc.  Two records are considered equal when their name, type, class, and
 // RDATA all match.
-func (uc *SearchRecordUsecase) ExistsInService(svc *happydns.Service, origin string, record happydns.Record) (bool, error) {
-	records, err := ListRecords(svc, origin, 0)
-	if err != nil {
-		return false, err
-	}
+func (uc *SearchRecordUsecase) ExistsInService(svc *happydns.Service, origin string, record happydns.Record) bool {
+	records := ListRecords(svc, origin, 0)
 
 	if origin != "" {
 		record = helpers.RRAbsolute(helpers.CopyRecord(record), origin)
@@ -52,11 +49,11 @@ func (uc *SearchRecordUsecase) ExistsInService(svc *happydns.Service, origin str
 
 	for _, rr := range records {
 		if SameRecord(record, rr) {
-			return true, nil
+			return true
 		}
 	}
 
-	return false, nil
+	return false
 }
 
 // SameRecord reports whether a and b are the same record: same name, type,
@@ -71,31 +68,29 @@ func SameRecord(a, b happydns.Record) bool {
 // Search scans every subdomain in zone and returns the first subdomain and
 // Service that produce record.  Returns an empty subdomain and nil service
 // when no match is found.
-func (uc *SearchRecordUsecase) Search(zone *happydns.Zone, origin string, record happydns.Record) (happydns.Subdomain, *happydns.Service, error) {
+func (uc *SearchRecordUsecase) Search(zone *happydns.Zone, origin string, record happydns.Record) (happydns.Subdomain, *happydns.Service) {
 	for dn, _ := range zone.Services {
-		svc, err := uc.SearchInSubdomain(zone, origin, dn, record)
-		if err != nil || svc != nil {
-			return dn, svc, err
+		if svc := uc.SearchInSubdomain(zone, origin, dn, record); svc != nil {
+			return dn, svc
 		}
 	}
 
-	return "", nil, nil
+	return "", nil
 }
 
 // SearchInSubdomain looks for record among the services attached to subdomain
 // in zone.  Returns nil when subdomain does not exist or no service matches.
-func (uc *SearchRecordUsecase) SearchInSubdomain(zone *happydns.Zone, origin string, subdomain happydns.Subdomain, record happydns.Record) (*happydns.Service, error) {
+func (uc *SearchRecordUsecase) SearchInSubdomain(zone *happydns.Zone, origin string, subdomain happydns.Subdomain, record happydns.Record) *happydns.Service {
 	services, ok := zone.Services[subdomain]
 	if !ok {
-		return nil, nil
+		return nil
 	}
 
 	for _, svc := range services {
-		exists, err := uc.ExistsInService(svc, origin, record)
-		if err != nil || exists {
-			return svc, err
+		if uc.ExistsInService(svc, origin, record) {
+			return svc
 		}
 	}
 
-	return nil, nil
+	return nil
 }

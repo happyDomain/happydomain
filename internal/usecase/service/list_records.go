@@ -30,7 +30,7 @@ import (
 // made absolute from origin (left relative to the zone when origin is empty)
 // and their TTL the one each is published at, defaultTTL being the default
 // TTL of the zone.
-func ListRecords(svc *happydns.Service, origin string, defaultTTL uint32) ([]happydns.Record, error) {
+func ListRecords(svc *happydns.Service, origin string, defaultTTL uint32) []happydns.Record {
 	records := happydns.ServiceRecords(svc.Service)
 
 	for i, record := range records {
@@ -39,5 +39,5 @@ func ListRecords(svc *happydns.Service, origin string, defaultTTL uint32) ([]hap
 		records[i].Header().Ttl = svc.PublishedTTL(records[i].Header().Ttl, defaultTTL)
 	}
 
-	return records, nil
+	return records
 }

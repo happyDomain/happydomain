@@ -31,15 +31,11 @@ import (
 	"git.happydns.org/happyDomain/model"
 )
 
-// serviceRData gives the owner name and RDATA of each record of svc, sorted,
-// false when they cannot be listed.
-func serviceRData(svc *happydns.Service, origin string) (parts []string, ok bool) {
+// serviceRData gives the owner name and RDATA of each record of svc, sorted.
+func serviceRData(svc *happydns.Service, origin string) (parts []string) {
 	// Compare the records as published, their names, in the owner and the
 	// RDATA, made absolute.
-	records, err := service.ListRecords(svc, origin, 0)
-	if err != nil {
-		return nil, false
-	}
+	records := service.ListRecords(svc, origin, 0)
 
 	for _, rr := range records {
 		// Keep the owner name and the RDATA, not the TTL: records that
@@ -50,7 +46,7 @@ func serviceRData(svc *happydns.Service, origin string) (parts []string, ok bool
 		parts = append(parts, strings.ToLower(rr.Header().Name)+" "+rdata)
 	}
 	slices.Sort(parts)
-	return parts, true
+	return parts
 }
 
 // transferMetadata copies metadata fields from an old service to a new one
@@ -76,8 +72,8 @@ func transferMetadata(oldSvc, newSvc *happydns.Service, defaultTTL uint32) {
 // the TTL its records gave stands. The TTL each record is published at does
 // not change.
 func keepServiceTTL(ttl uint32, newSvc *happydns.Service, defaultTTL uint32) {
-	records, err := service.ListRecords(newSvc, "", defaultTTL)
-	if err != nil || !slices.ContainsFunc(records, func(rr happydns.Record) bool {
+	records := service.ListRecords(newSvc, "", defaultTTL)
+	if !slices.ContainsFunc(records, func(rr happydns.Record) bool {
 		return rr.Header().Ttl == ttl
 	}) {
 		return
@@ -127,14 +123,13 @@ func groupByType(svcs []*happydns.Service) map[string][]*happydns.Service {
 type serviceRecords struct {
 	svc   *happydns.Service
 	parts []string
-	ok    bool
 }
 
 func withRecords(svcs []*happydns.Service, origin string) []serviceRecords {
 	ret := make([]serviceRecords, len(svcs))
 	for i, svc := range svcs {
 		ret[i].svc = svc
-		ret[i].parts, ret[i].ok = serviceRData(svc, origin)
+		ret[i].parts = serviceRData(svc, origin)
 	}
 	return ret
 }
@@ -148,7 +143,7 @@ func matchServices(ret map[*happydns.Service]ServiceMatch, oldSvcs, newSvcs []*h
 	// closestPairs leaves tied.
 	news = slices.DeleteFunc(news, func(n serviceRecords) bool {
 		i := slices.IndexFunc(olds, func(o serviceRecords) bool {
-			return o.ok && n.ok && slices.Equal(o.parts, n.parts)
+			return slices.Equal(o.parts, n.parts)
 		})
 		if i < 0 {
 			return false

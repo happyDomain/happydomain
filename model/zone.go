@@ -176,8 +176,8 @@ type ZoneUsecase interface {
 	CreateZone(*Zone) error
 	DeleteZone(Identifier) error
 	DiffZones(*Domain, *Zone, Identifier) ([]*Correction, error)
-	FlattenZoneFile(*Domain, *Zone) (string, error)
-	GenerateRecords(*Domain, *Zone) ([]Record, error)
+	FlattenZoneFile(*Domain, *Zone) string
+	GenerateRecords(*Domain, *Zone) []Record
 	GetZone(Identifier) (*Zone, error)
 	GetZoneMeta(Identifier) (*ZoneMeta, error)
 	LoadZoneFromId(domain *Domain, id Identifier) (*Zone, error)

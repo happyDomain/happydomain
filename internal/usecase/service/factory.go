@@ -51,12 +51,6 @@ func NewServiceUsecases() *Service {
 	}
 }
 
-// ListRecords expands the given service into its constituent DNS records,
-// qualifying names relative to domain and applying the zone's default TTL.
-func (s *Service) ListRecords(domain *happydns.Domain, zone *happydns.Zone, service *happydns.Service) ([]happydns.Record, error) {
-	return ListRecords(service, domain.DomainName, zone.DefaultTTL)
-}
-
 // ValidateService verifies that body generates at least one DNS record and
 // returns a SHA-1 hash of the resulting RDATA for change-detection purposes.
 func (s *Service) ValidateService(body happydns.ServiceBody, subdomain happydns.Subdomain, origin happydns.Origin) ([]byte, error) {

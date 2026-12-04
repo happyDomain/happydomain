@@ -22,8 +22,6 @@
 package zone
 
 import (
-	"fmt"
-
 	"git.happydns.org/happyDomain/internal/adapters"
 	"git.happydns.org/happyDomain/model"
 )
@@ -53,17 +51,8 @@ func (uc *ZoneDifferUsecase) Diff(domain *happydns.Domain, newzone *happydns.Zon
 		return nil, err
 	}
 
-	oldrecords, err := uc.listRecords.List(domain, oldzone)
-	if err != nil {
-		return nil, happydns.InternalError{
-			Err: fmt.Errorf("unable to retrieve records for old zone: %w", err),
-		}
-	}
-
-	newrecords, err := uc.listRecords.List(domain, newzone)
-	if err != nil {
-		return nil, err
-	}
+	oldrecords := uc.listRecords.List(domain, oldzone)
+	newrecords := uc.listRecords.List(domain, newzone)
 
 	corrections, _, err := adapter.DNSControlDiffByRecord(oldrecords, newrecords, domain.DomainName)
 	if err != nil {

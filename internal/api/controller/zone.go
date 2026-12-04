@@ -301,13 +301,7 @@ func (zc *ZoneController) ExportZone(c *gin.Context) {
 	domain := c.MustGet("domain").(*happydns.Domain)
 	zone := c.MustGet("zone").(*happydns.Zone)
 
-	ret, err := zc.zoneService.FlattenZoneFile(domain, zone)
-	if err != nil {
-		middleware.ErrorResponse(c, http.StatusInternalServerError, err)
-		return
-	}
-
-	c.JSON(http.StatusOK, ret)
+	c.JSON(http.StatusOK, zc.zoneService.FlattenZoneFile(domain, zone))
 }
 
 // AddRecords adds a given record in the zone.

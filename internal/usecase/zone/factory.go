@@ -114,13 +114,13 @@ func (s *Service) DiffZones(domain *happydns.Domain, newZone *happydns.Zone, old
 
 // FlattenZoneFile renders all records of the zone as a standard zone-file
 // string, with the SOA record first.
-func (s *Service) FlattenZoneFile(domain *happydns.Domain, zone *happydns.Zone) (string, error) {
+func (s *Service) FlattenZoneFile(domain *happydns.Domain, zone *happydns.Zone) string {
 	return s.ListRecordsUC.ToZoneFile(domain, zone)
 }
 
 // GenerateRecords expands the service tree of zone into a flat list of raw DNS
 // records, merging SPF contributions.
-func (s *Service) GenerateRecords(domain *happydns.Domain, zone *happydns.Zone) ([]happydns.Record, error) {
+func (s *Service) GenerateRecords(domain *happydns.Domain, zone *happydns.Zone) []happydns.Record {
 	return s.ListRecordsUC.List(domain, zone)
 }
 

@@ -22,7 +22,6 @@
 package zone
 
 import (
-	"fmt"
 	"strings"
 
 	"github.com/miekg/dns"
@@ -43,13 +42,8 @@ func NewListRecordsUsecase() *ListRecordsUsecase {
 
 // ToZoneFile renders all records of zone as a standard zone-file string,
 // with the SOA record placed first.
-func (uc *ListRecordsUsecase) ToZoneFile(domain *happydns.Domain, zone *happydns.Zone) (string, error) {
-	records, err := uc.List(domain, zone)
-	if err != nil {
-		return "", happydns.InternalError{
-			Err: fmt.Errorf("unable to retrieve records for old zone: %w", err),
-		}
-	}
+func (uc *ListRecordsUsecase) ToZoneFile(domain *happydns.Domain, zone *happydns.Zone) string {
+	records := uc.List(domain, zone)
 
 	var ret strings.Builder
 
@@ -58,23 +52,16 @@ func (uc *ListRecordsUsecase) ToZoneFile(domain *happydns.Domain, zone *happydns
 		ret.WriteString("\n")
 	}
 
-	return ret.String(), nil
+	return ret.String()
 }
 
 // List expands every service in zone into its raw DNS records, ensures the SOA
 // record is first, and merges SPF contributions into single TXT records per
 // domain name.
-func (uc *ListRecordsUsecase) List(domain *happydns.Domain, zone *happydns.Zone) (rrs []happydns.Record, err error) {
-	var svcRRs []happydns.Record
-
+func (uc *ListRecordsUsecase) List(domain *happydns.Domain, zone *happydns.Zone) (rrs []happydns.Record) {
 	for _, services := range zone.Services {
 		for _, svc := range services {
-			svcRRs, err = service.ListRecords(svc, domain.DomainName, zone.DefaultTTL)
-			if err != nil {
-				return
-			}
-
-			rrs = append(rrs, svcRRs...)
+			rrs = append(rrs, service.ListRecords(svc, domain.DomainName, zone.DefaultTTL)...)
 		}
 
 		// Ensure SOA is the first record

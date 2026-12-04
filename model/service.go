@@ -178,6 +178,5 @@ type ServiceRecord struct {
 }
 
 type ServiceUsecase interface {
-	ListRecords(*Domain, *Zone, *Service) ([]Record, error)
 	ValidateService(ServiceBody, Subdomain, Origin) ([]byte, error)
 }

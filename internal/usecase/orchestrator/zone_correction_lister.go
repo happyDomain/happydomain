@@ -74,10 +74,7 @@ func (uc *ZoneCorrectionListerUsecase) listWithRecords(
 		return nil, nil, nil, 0, err
 	}
 
-	wipRecords, err := uc.listRecords.List(domain, zone)
-	if err != nil {
-		return nil, nil, nil, 0, err
-	}
+	wipRecords := uc.listRecords.List(domain, zone)
 
 	corrections, nbDiffs, err := adapter.DNSControlDiffByRecord(providerRecords, wipRecords, domain.DomainName)
 	if err != nil {
