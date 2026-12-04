@@ -57,6 +57,8 @@ func (uc *AddToZoneUsecase) AddService(
 		return happydns.ValidationError{Msg: "Unable to parse the given service."}
 	}
 
+	subdomain = subdomain.Normalize()
+
 	hash, err := uc.validateService.Validate(service.Service, subdomain, origin)
 	if err != nil {
 		return err

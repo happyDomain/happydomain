@@ -129,6 +129,16 @@ type DomainWithCheckStatus struct {
 }
 
 type Subdomain string
+
+// Normalize writes the root of the zone as "", whether it was given as "" or
+// "@".
+func (s Subdomain) Normalize() Subdomain {
+	if s == "@" {
+		return ""
+	}
+	return s
+}
+
 type Origin string
 
 // SchedulerDomainNotifier is an optional callback to notify the scheduler

@@ -108,6 +108,7 @@ func (zone *Zone) eraseService(subdomain Subdomain, old *Service, idx int, new *
 // EraseService overwrites the Service identified by the given id, under the given subdomain.
 // The the new service is nil, it removes the existing Service instead of overwrite it.
 func (zone *Zone) EraseService(subdomain Subdomain, id []byte, s *Service) error {
+	subdomain = subdomain.Normalize()
 	idx, svc := zone.FindSubdomainService(subdomain, id)
 	if svc == nil {
 		return fmt.Errorf("service not found")
@@ -117,6 +118,7 @@ func (zone *Zone) EraseService(subdomain Subdomain, id []byte, s *Service) error
 }
 
 func (zone *Zone) EraseServiceWithoutMeta(subdomain Subdomain, id []byte, s ServiceBody) error {
+	subdomain = subdomain.Normalize()
 	idx, svc := zone.FindSubdomainService(subdomain, id)
 	if svc == nil {
 		return fmt.Errorf("service not found")
@@ -138,11 +140,7 @@ func (z *Zone) FindService(id []byte) (Subdomain, *Service) {
 
 // FindSubdomainService finds the Service identified by the given id, only under the given subdomain.
 func (z *Zone) FindSubdomainService(subdomain Subdomain, id []byte) (int, *Service) {
-	if subdomain == "@" {
-		subdomain = ""
-	}
-
-	if services, ok := z.Services[subdomain]; ok {
+	if services, ok := z.Services[subdomain.Normalize()]; ok {
 		for k, svc := range services {
 			if svc.Id.Equals(id) {
 				return k, svc

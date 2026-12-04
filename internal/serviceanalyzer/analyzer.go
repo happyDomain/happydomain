@@ -115,12 +115,9 @@ type serviceAccumulator struct {
 // instance is already registered, it is a no-op.
 func (sa *serviceAccumulator) addService(rr happydns.Record, domain string, svc happydns.ServiceBody) error {
 	// Remove origin to get a relative domain here
-	domain = strings.TrimSuffix(helpers.DomainRelative(domain, sa.origin), ".")
-	if domain == "@" {
-		domain = ""
-	}
+	sdomain := happydns.Subdomain(strings.TrimSuffix(helpers.DomainRelative(domain, sa.origin), ".")).Normalize()
 
-	for _, service := range sa.services[happydns.Subdomain(domain)] {
+	for _, service := range sa.services[sdomain] {
 		if service.Service == svc {
 			return nil
 		}
@@ -136,12 +133,12 @@ func (sa *serviceAccumulator) addService(rr happydns.Record, domain string, svc 
 		ttl = rr.Header().Ttl
 	}
 
-	sa.services[happydns.Subdomain(domain)] = append(sa.services[happydns.Subdomain(domain)], &happydns.Service{
+	sa.services[sdomain] = append(sa.services[sdomain], &happydns.Service{
 		Service: svc,
 		ServiceMeta: happydns.ServiceMeta{
 			Id:     id,
 			Type:   reflect.Indirect(reflect.ValueOf(svc)).Type().String(),
-			Domain: domain,
+			Domain: string(sdomain),
 			Ttl:    ttl,
 		},
 	})

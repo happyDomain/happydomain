@@ -86,20 +86,13 @@ func checkService(subdomain happydns.Subdomain, service *happydns.Service) error
 	return nil
 }
 
-func normalizeSubdomain(subdomain happydns.Subdomain) happydns.Subdomain {
-	if subdomain == "@" {
-		return ""
-	}
-	return subdomain
-}
-
 func (s *Service) AddZoneTemplateService(user *happydns.User, id happydns.Identifier, subdomain happydns.Subdomain, service *happydns.Service) (*happydns.ZoneTemplate, error) {
 	t, err := s.loadEditable(user, id)
 	if err != nil {
 		return nil, err
 	}
 
-	subdomain = normalizeSubdomain(subdomain)
+	subdomain = subdomain.Normalize()
 	if err := checkService(subdomain, service); err != nil {
 		return nil, err
 	}
@@ -117,7 +110,7 @@ func (s *Service) UpdateZoneTemplateService(user *happydns.User, id happydns.Ide
 		return nil, err
 	}
 
-	subdomain = normalizeSubdomain(subdomain)
+	subdomain = subdomain.Normalize()
 	if err := checkService(subdomain, service); err != nil {
 		return nil, err
 	}
@@ -140,7 +133,7 @@ func (s *Service) DeleteZoneTemplateService(user *happydns.User, id happydns.Ide
 		return nil, err
 	}
 
-	if err := t.Zone().EraseService(normalizeSubdomain(subdomain), serviceId, nil); err != nil {
+	if err := t.Zone().EraseService(subdomain.Normalize(), serviceId, nil); err != nil {
 		return nil, happydns.NotFoundError{Msg: fmt.Sprintf("Unable to delete the service: %s", err.Error())}
 	}
 	return t, s.save(t)

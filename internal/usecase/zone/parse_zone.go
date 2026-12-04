@@ -48,12 +48,8 @@ func ParseZone(msg *happydns.ZoneMessage) (*happydns.Zone, error) {
 				return nil, fmt.Errorf("under %q, unable to parse service %v: %w", subdn, svc, err)
 			}
 
-			// Lookups search "@" at the root, so store it there.
-			key := subdn
-			if key == "@" {
-				key = ""
-			}
-			z.Services[key] = append(z.Services[key], s)
+			// Lookups normalize the subdomain, so "@" is stored as the root.
+			z.Services[subdn.Normalize()] = append(z.Services[subdn.Normalize()], s)
 		}
 
 	}

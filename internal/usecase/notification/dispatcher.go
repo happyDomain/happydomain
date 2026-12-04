@@ -28,6 +28,7 @@ import (
 	"log"
 	"time"
 
+	"git.happydns.org/happyDomain/internal/helpers"
 	notifPkg "git.happydns.org/happyDomain/internal/notifier"
 	"git.happydns.org/happyDomain/model"
 )
@@ -220,12 +221,7 @@ func (d *Dispatcher) buildPayload(user *happydns.User, exec *happydns.Execution,
 					for _, svcs := range zone.Services {
 						for _, svc := range svcs {
 							if svc.Id.Equals(*sid) {
-								sub := svc.Domain
-								if sub == "" || sub == "@" {
-									serviceDomain = domainName
-								} else {
-									serviceDomain = sub + "." + domainName
-								}
+								serviceDomain = helpers.DomainFQDN(svc.Domain, domainName)
 								break
 							}
 						}

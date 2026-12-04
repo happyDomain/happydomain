@@ -330,6 +330,37 @@ func TestZoneEraseServiceNotFound(t *testing.T) {
 	}
 }
 
+func TestZoneEraseServiceAtRoot(t *testing.T) {
+	zone := createTestZone()
+	serviceId := happydns.Identifier{0x10, 0x11, 0x12}
+
+	newService := &happydns.Service{
+		ServiceMeta: happydns.ServiceMeta{Type: "test.NewService", Id: serviceId},
+		Service:     &mockServiceBody{nbResources: 5},
+	}
+
+	if err := zone.EraseService("@", serviceId, newService); err != nil {
+		t.Fatalf("EraseService(\"@\") error = %v", err)
+	}
+	if _, service := zone.FindSubdomainService("", serviceId); service == nil || service.Type != "test.NewService" {
+		t.Errorf("EraseService(\"@\") did not replace the root service: %v", service)
+	}
+	if _, ok := zone.Services["@"]; ok {
+		t.Error(`EraseService("@") created a "@" subdomain`)
+	}
+
+	if err := zone.EraseServiceWithoutMeta("@", serviceId, &mockServiceBody{nbResources: 7}); err != nil {
+		t.Fatalf("EraseServiceWithoutMeta(\"@\") error = %v", err)
+	}
+
+	if err := zone.EraseService("@", serviceId, nil); err != nil {
+		t.Fatalf("EraseService(\"@\", nil) error = %v", err)
+	}
+	if _, service := zone.FindSubdomainService("", serviceId); service != nil {
+		t.Error(`EraseService("@", nil) did not remove the root service`)
+	}
+}
+
 func TestZoneEraseServiceWithReplacement(t *testing.T) {
 	zone := createTestZone()
 	serviceId := happydns.Identifier{0x10, 0x11, 0x12}

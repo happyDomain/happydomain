@@ -35,7 +35,7 @@ import (
 var originTypes = []string{"abstract.Origin", "abstract.NSOnlyOrigin"}
 
 func isOrigin(subdomain happydns.Subdomain, s *happydns.Service) bool {
-	if subdomain != "" && subdomain != "@" {
+	if subdomain.Normalize() != "" {
 		return false
 	}
 	for _, t := range originTypes {
