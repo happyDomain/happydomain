@@ -62,6 +62,8 @@ func DomainFQDN(subdomain string, origin string) string {
 		return subdomain
 	} else if subdomain == "" || subdomain == "@" {
 		return origin
+	} else if origin == "." {
+		return subdomain + "."
 	} else {
 		return subdomain + "." + origin
 	}

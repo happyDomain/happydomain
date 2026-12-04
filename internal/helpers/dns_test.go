@@ -67,6 +67,12 @@ func TestDomainFQDN(t *testing.T) {
 			expected:  "example.com.",
 		},
 		{
+			name:      "root origin",
+			subdomain: "www",
+			origin:    ".",
+			expected:  "www.",
+		},
+		{
 			name:      "multi-level subdomain",
 			subdomain: "api.v1",
 			origin:    "example.com.",
