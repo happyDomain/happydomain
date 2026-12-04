@@ -26,7 +26,6 @@ import (
 
 	"github.com/miekg/dns"
 
-	"git.happydns.org/happyDomain/internal/helpers"
 	"git.happydns.org/happyDomain/model"
 	svc "git.happydns.org/happyDomain/internal/serviceanalyzer"
 )
@@ -64,7 +63,7 @@ func delegation_analyze(a *svc.Analyzer) error {
 				delegations[dn] = &Delegation{}
 			}
 
-			delegations[dn].NameServers = append(delegations[dn].NameServers, helpers.RRRelativeSubdomain(ns, a.GetOrigin(), dn).(*dns.NS))
+			delegations[dn].NameServers = append(delegations[dn].NameServers, ns)
 
 			if err := a.UseRR(
 				record,
@@ -79,7 +78,7 @@ func delegation_analyze(a *svc.Analyzer) error {
 	for subdomain := range delegations {
 		for _, record := range a.SearchRR(svc.AnalyzerRecordFilter{Type: dns.TypeDS, Domain: subdomain}) {
 			if _, ok := record.(*dns.DS); ok {
-				delegations[subdomain].DS = append(delegations[subdomain].DS, helpers.RRRelativeSubdomain(record, a.GetOrigin(), subdomain).(*dns.DS))
+				delegations[subdomain].DS = append(delegations[subdomain].DS, record.(*dns.DS))
 
 				if err := a.UseRR(
 					record,

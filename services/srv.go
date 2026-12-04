@@ -27,7 +27,6 @@ import (
 
 	"github.com/miekg/dns"
 
-	"git.happydns.org/happyDomain/internal/helpers"
 	svc "git.happydns.org/happyDomain/internal/serviceanalyzer"
 	"git.happydns.org/happyDomain/model"
 )
@@ -73,7 +72,7 @@ func srv_analyze(a *svc.Analyzer) error {
 			srvDomains[domain][svc] = &UnknownSRV{}
 		}
 
-		srvDomains[domain][svc].Records = append(srvDomains[domain][svc].Records, helpers.RRRelativeSubdomain(record, a.GetOrigin(), domain).(*dns.SRV))
+		srvDomains[domain][svc].Records = append(srvDomains[domain][svc].Records, record.(*dns.SRV))
 
 		if err := a.UseRR(
 			record,

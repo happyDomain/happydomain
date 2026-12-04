@@ -28,7 +28,6 @@ import (
 
 	"github.com/miekg/dns"
 
-	"git.happydns.org/happyDomain/internal/helpers"
 	"git.happydns.org/happyDomain/model"
 	svc "git.happydns.org/happyDomain/internal/serviceanalyzer"
 )
@@ -88,7 +87,7 @@ func xmpp_subanalyze(a *svc.Analyzer, prefix string, xmppDomains map[string]*XMP
 		}
 
 		if srv, ok := record.(*dns.SRV); ok {
-			xmppDomains[domain].Records = append(xmppDomains[domain].Records, helpers.RRRelativeSubdomain(srv, a.GetOrigin(), domain).(*dns.SRV))
+			xmppDomains[domain].Records = append(xmppDomains[domain].Records, srv)
 
 			if err := a.UseRR(
 				record,

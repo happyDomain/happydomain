@@ -26,7 +26,6 @@ import (
 
 	"github.com/miekg/dns"
 
-	"git.happydns.org/happyDomain/internal/helpers"
 	svc "git.happydns.org/happyDomain/internal/serviceanalyzer"
 	"git.happydns.org/happyDomain/model"
 )
@@ -53,7 +52,7 @@ func txt_analyze(a *svc.Analyzer) (err error) {
 		if txt, ok := record.(*happydns.TXT); ok {
 			domain := record.Header().Name
 			err = a.UseRR(record, domain, &TXT{
-				Record: helpers.RRRelativeSubdomain(txt, a.GetOrigin(), domain).(*happydns.TXT),
+				Record: txt,
 			})
 			if err != nil {
 				return

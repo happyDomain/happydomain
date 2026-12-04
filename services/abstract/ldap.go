@@ -28,7 +28,6 @@ import (
 
 	"github.com/miekg/dns"
 
-	"git.happydns.org/happyDomain/internal/helpers"
 	svc "git.happydns.org/happyDomain/internal/serviceanalyzer"
 	"git.happydns.org/happyDomain/model"
 )
@@ -90,7 +89,7 @@ func ldap_subanalyze(a *svc.Analyzer, prefix string, ldapDomains map[string]*LDA
 		}
 
 		if srv, ok := record.(*dns.SRV); ok {
-			ldapDomains[domain].Records = append(ldapDomains[domain].Records, helpers.RRRelativeSubdomain(srv, a.GetOrigin(), domain).(*dns.SRV))
+			ldapDomains[domain].Records = append(ldapDomains[domain].Records, srv)
 
 			if err := a.UseRR(
 				record,

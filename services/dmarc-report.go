@@ -26,7 +26,6 @@ import (
 
 	"github.com/miekg/dns"
 
-	"git.happydns.org/happyDomain/internal/helpers"
 	svc "git.happydns.org/happyDomain/internal/serviceanalyzer"
 	"git.happydns.org/happyDomain/model"
 )
@@ -66,7 +65,7 @@ func dmarc_report_analyze(a *svc.Analyzer) (err error) {
 
 		services[domain].Records = append(
 			services[domain].Records,
-			helpers.RRRelative(record, domain).(*happydns.TXT),
+			record.(*happydns.TXT),
 		)
 
 		err = a.UseRR(record, domain, services[domain])

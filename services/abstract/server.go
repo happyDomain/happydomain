@@ -27,10 +27,8 @@ import (
 
 	"github.com/miekg/dns"
 
-	"git.happydns.org/happyDomain/internal/helpers"
 	"git.happydns.org/happyDomain/model"
 	svc "git.happydns.org/happyDomain/internal/serviceanalyzer"
-	"git.happydns.org/happyDomain/services/common"
 )
 
 type Server struct {
@@ -106,14 +104,6 @@ next_pool:
 		}
 
 		// Register the use only now, to avoid registering multi-A/AAAA
-		if s.A != nil {
-			s.A = helpers.RRRelativeSubdomain(s.A, a.GetOrigin(), dn).(*dns.A)
-		}
-		if s.AAAA != nil {
-			s.AAAA = helpers.RRRelativeSubdomain(s.AAAA, a.GetOrigin(), dn).(*dns.AAAA)
-		}
-		s.SSHFP = common.SSHFPRelative(s.SSHFP, a.GetOrigin(), dn)
-
 		for _, rr := range rrs {
 			if err := a.UseRR(rr, dn, s); err != nil {
 				return err

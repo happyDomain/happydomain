@@ -27,7 +27,6 @@ import (
 
 	"github.com/miekg/dns"
 
-	"git.happydns.org/happyDomain/internal/helpers"
 	svc "git.happydns.org/happyDomain/internal/serviceanalyzer"
 	"git.happydns.org/happyDomain/model"
 )
@@ -199,10 +198,9 @@ func mtasts_analyze(a *svc.Analyzer) error {
 			continue
 		}
 
-		origin := a.GetOrigin()
 		service := &MTASTS{
-			Record:      helpers.RRRelativeSubdomain(record, origin, domain).(*happydns.TXT),
-			PolicyCNAME: helpers.RRRelativeSubdomain(policyCNAME, origin, domain).(*dns.CNAME),
+			Record:      record.(*happydns.TXT),
+			PolicyCNAME: policyCNAME,
 		}
 
 		if err := a.UseRR(record, domain, service); err != nil {

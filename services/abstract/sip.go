@@ -30,7 +30,6 @@ import (
 
 	"github.com/miekg/dns"
 
-	"git.happydns.org/happyDomain/internal/helpers"
 	svc "git.happydns.org/happyDomain/internal/serviceanalyzer"
 	"git.happydns.org/happyDomain/model"
 )
@@ -135,7 +134,7 @@ func sip_analyze(a *svc.Analyzer) error {
 
 			sipDomains[domain].Records = append(
 				sipDomains[domain].Records,
-				helpers.RRRelativeSubdomain(srv, a.GetOrigin(), domain).(*dns.SRV),
+				srv,
 			)
 
 			if err := a.UseRR(srv, domain, sipDomains[domain]); err != nil {

@@ -96,7 +96,7 @@ func DomainRelative(subdomain string, origin string) string {
 		origin += "."
 	}
 
-	if before, ok := strings.CutSuffix(subdomain, origin); ok {
+	if before, ok := cutSuffixFold(subdomain, origin); ok {
 		subdomain = strings.TrimSuffix(before, ".")
 	}
 
@@ -105,6 +105,14 @@ func DomainRelative(subdomain string, origin string) string {
 	}
 
 	return subdomain
+}
+
+// cutSuffixFold is strings.CutSuffix ignoring case, as DNS names compare.
+func cutSuffixFold(s, suffix string) (before string, found bool) {
+	if len(s) < len(suffix) || !strings.EqualFold(s[len(s)-len(suffix):], suffix) {
+		return s, false
+	}
+	return s[:len(s)-len(suffix)], true
 }
 
 func NewRecord(domain string, rrtype string, ttl uint32, origin string) happydns.Record {
@@ -172,7 +180,7 @@ func RRRelativeSubdomain(rr happydns.Record, origin, subdomain string) happydns.
 	subdomain = DomainFQDN(subdomain, origin)
 
 	// Make header relative
-	if before, ok := strings.CutSuffix(rr.Header().Name, subdomain); ok {
+	if before, ok := cutSuffixFold(rr.Header().Name, subdomain); ok {
 		rr.Header().Name = strings.TrimSuffix(before, ".")
 	}
 
@@ -336,6 +344,16 @@ func RecordAbsolute(rr happydns.Record, origin, subdomain string) happydns.Recor
 		rr = RRAbsolute(rr, origin)
 	}
 	return rr
+}
+
+// ServiceRelative turns the records of body, absolute as the analyzer found
+// them, into the form bodies store them in, subdomain being the service's
+// Domain: their owner relative to subdomain, their RDATA to origin (see
+// RRRelativeSubdomain).
+func ServiceRelative(body happydns.ServiceBody, origin, subdomain string) {
+	happydns.EachRecord(body, func(rr happydns.Record) {
+		RRRelativeSubdomain(rr, origin, subdomain)
+	})
 }
 
 // ServiceAbsolute applies RecordAbsolute in place to every record held by the

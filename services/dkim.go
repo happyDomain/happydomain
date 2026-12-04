@@ -30,7 +30,6 @@ import (
 
 	"github.com/miekg/dns"
 
-	"git.happydns.org/happyDomain/internal/helpers"
 	svc "git.happydns.org/happyDomain/internal/serviceanalyzer"
 	"git.happydns.org/happyDomain/model"
 )
@@ -189,7 +188,7 @@ func dkim_analyze(a *svc.Analyzer) (err error) {
 		domain := name[dkidx+12:]
 
 		service := &DKIMRecord{
-			Record: helpers.RRRelativeSubdomain(record, a.GetOrigin(), domain).(*happydns.TXT),
+			Record: record.(*happydns.TXT),
 		}
 
 		// Other records live under _domainkey, such as ADSP policies
@@ -217,7 +216,7 @@ func dkimcname_analyze(a *svc.Analyzer) (err error) {
 		if cname, ok := record.(*dns.CNAME); ok {
 			domain := record.Header().Name[dkidx+12:]
 			err = a.UseRR(record, domain, &DKIMRedirection{
-				Record: helpers.RRRelativeSubdomain(cname, a.GetOrigin(), domain).(*dns.CNAME),
+				Record: cname,
 			})
 			if err != nil {
 				return

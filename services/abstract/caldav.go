@@ -29,7 +29,6 @@ import (
 
 	"github.com/miekg/dns"
 
-	"git.happydns.org/happyDomain/internal/helpers"
 	svc "git.happydns.org/happyDomain/internal/serviceanalyzer"
 	"git.happydns.org/happyDomain/model"
 )
@@ -145,7 +144,7 @@ func caldav_analyze(a *svc.Analyzer) error {
 
 			caldavDomains[domain].Records = append(
 				caldavDomains[domain].Records,
-				helpers.RRRelativeSubdomain(srv, a.GetOrigin(), domain).(*dns.SRV),
+				srv,
 			)
 
 			if err := a.UseRR(srv, domain, caldavDomains[domain]); err != nil {
@@ -178,7 +177,7 @@ func caldav_analyze(a *svc.Analyzer) error {
 
 			cd.Paths = append(
 				cd.Paths,
-				helpers.RRRelativeSubdomain(txt, a.GetOrigin(), domain).(*happydns.TXT),
+				txt,
 			)
 
 			if err := a.UseRR(record, domain, cd); err != nil {

@@ -24,7 +24,6 @@ package svcs
 import (
 	"github.com/miekg/dns"
 
-	"git.happydns.org/happyDomain/internal/helpers"
 	svc "git.happydns.org/happyDomain/internal/serviceanalyzer"
 	"git.happydns.org/happyDomain/model"
 )
@@ -47,7 +46,7 @@ func specialalias_analyze(a *svc.Analyzer) error {
 		subdomains := SRV_DOMAIN.FindStringSubmatch(record.Header().Name)
 		if cname, ok := record.(*dns.CNAME); ok && len(subdomains) == 4 {
 			if err := a.UseRR(record, subdomains[3], &SpecialCNAME{
-				Record: helpers.RRRelativeSubdomain(cname, a.GetOrigin(), subdomains[3]).(*dns.CNAME),
+				Record: cname,
 			}); err != nil {
 				return err
 			}

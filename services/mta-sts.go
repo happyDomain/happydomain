@@ -28,7 +28,6 @@ import (
 
 	"github.com/miekg/dns"
 
-	"git.happydns.org/happyDomain/internal/helpers"
 	svc "git.happydns.org/happyDomain/internal/serviceanalyzer"
 	"git.happydns.org/happyDomain/model"
 )
@@ -101,7 +100,7 @@ func mtasts_analyze(a *svc.Analyzer) (err error) {
 		domain := strings.TrimPrefix(record.Header().Name, "_mta-sts.")
 
 		err = a.UseRR(record, domain, &MTA_STS{
-			Record: helpers.RRRelativeSubdomain(record, a.GetOrigin(), domain).(*happydns.TXT),
+			Record: record.(*happydns.TXT),
 		})
 		if err != nil {
 			return

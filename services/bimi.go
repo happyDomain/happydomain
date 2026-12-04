@@ -28,7 +28,6 @@ import (
 
 	"github.com/miekg/dns"
 
-	"git.happydns.org/happyDomain/internal/helpers"
 	svc "git.happydns.org/happyDomain/internal/serviceanalyzer"
 	"git.happydns.org/happyDomain/model"
 )
@@ -122,7 +121,7 @@ func bimi_analyze(a *svc.Analyzer) (err error) {
 		}
 
 		err = a.UseRR(record, domain, &BIMI{
-			Record: helpers.RRRelativeSubdomain(record, a.GetOrigin(), domain).(*happydns.TXT),
+			Record: record.(*happydns.TXT),
 		})
 		if err != nil {
 			return

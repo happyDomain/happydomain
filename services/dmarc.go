@@ -28,7 +28,6 @@ import (
 
 	"github.com/miekg/dns"
 
-	"git.happydns.org/happyDomain/internal/helpers"
 	svc "git.happydns.org/happyDomain/internal/serviceanalyzer"
 	"git.happydns.org/happyDomain/model"
 	"git.happydns.org/happyDomain/services/common"
@@ -215,7 +214,7 @@ func dmarc_analyze(a *svc.Analyzer) (err error) {
 		domain := strings.TrimPrefix(record.Header().Name, "_dmarc.")
 
 		err = a.UseRR(record, domain, &DMARC{
-			Record: helpers.RRRelativeSubdomain(record, a.GetOrigin(), domain).(*happydns.TXT),
+			Record: record.(*happydns.TXT),
 		})
 		if err != nil {
 			return

@@ -135,7 +135,7 @@ func alias_analyze(a *svc.Analyzer) error {
 			domain := record.Header().Name
 
 			if err := a.UseRR(record, domain, &Alias{
-				Record: helpers.RRRelativeSubdomain(record, a.GetOrigin(), domain),
+				Record: record,
 			}); err != nil {
 				return err
 			}

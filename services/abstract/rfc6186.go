@@ -27,7 +27,6 @@ import (
 
 	"github.com/miekg/dns"
 
-	"git.happydns.org/happyDomain/internal/helpers"
 	"git.happydns.org/happyDomain/model"
 	svc "git.happydns.org/happyDomain/internal/serviceanalyzer"
 )
@@ -150,10 +149,7 @@ func rfc6186_analyze(a *svc.Analyzer) error {
 			}
 
 			if srv, ok := record.(*dns.SRV); ok {
-				// Make record relative
-				srv.Target = helpers.DomainRelative(srv.Target, a.GetOrigin())
-
-				emailDomains[domain].Records = append(emailDomains[domain].Records, helpers.RRRelativeSubdomain(srv, a.GetOrigin(), domain).(*dns.SRV))
+				emailDomains[domain].Records = append(emailDomains[domain].Records, srv)
 
 				if err := a.UseRR(
 					record,

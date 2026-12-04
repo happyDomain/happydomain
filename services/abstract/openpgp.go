@@ -106,7 +106,7 @@ func openpgpkey_analyze(a *svc.Analyzer) (err error) {
 				record,
 				domain,
 				&OpenPGP{
-					Record: helpers.RRRelativeSubdomain(record, a.GetOrigin(), domain).(*dns.OPENPGPKEY),
+					Record: record.(*dns.OPENPGPKEY),
 				},
 			)
 			if err != nil {
@@ -127,7 +127,7 @@ func smimea_analyze(a *svc.Analyzer) (err error) {
 				record,
 				domain,
 				&SMimeCert{
-					Record: helpers.RRRelativeSubdomain(record, a.GetOrigin(), domain).(*dns.SMIMEA),
+					Record: record.(*dns.SMIMEA),
 				},
 			)
 			if err != nil {

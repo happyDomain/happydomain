@@ -30,7 +30,6 @@ import (
 
 	"github.com/DNSControl/dnscontrol/v4/pkg/spflib"
 
-	"git.happydns.org/happyDomain/internal/helpers"
 	svc "git.happydns.org/happyDomain/internal/serviceanalyzer"
 	"git.happydns.org/happyDomain/model"
 )
@@ -187,7 +186,7 @@ func spf_analyze(a *svc.Analyzer) (err error) {
 		domain := record.Header().Name
 		claimed := a.GetClaimedSPFDirectives(domain)
 
-		relRecord := helpers.RRRelativeSubdomain(record, a.GetOrigin(), domain).(*happydns.TXT)
+		relRecord := record.(*happydns.TXT)
 
 		if len(claimed) > 0 {
 			relRecord.Txt = filterClaimedDirectives(relRecord.Txt, claimed)
@@ -214,7 +213,7 @@ func spf_analyze(a *svc.Analyzer) (err error) {
 			Hdr: spf.Hdr,
 			Txt: spf.Txt,
 		}
-		relRecord := helpers.RRRelativeSubdomain(txt, a.GetOrigin(), domain).(*happydns.TXT)
+		relRecord := txt
 
 		if len(claimed) > 0 {
 			relRecord.Txt = filterClaimedDirectives(relRecord.Txt, claimed)

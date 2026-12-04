@@ -28,7 +28,6 @@ import (
 
 	"github.com/miekg/dns"
 
-	"git.happydns.org/happyDomain/internal/helpers"
 	"git.happydns.org/happyDomain/model"
 	svc "git.happydns.org/happyDomain/internal/serviceanalyzer"
 )
@@ -90,7 +89,7 @@ func matrix_analyze(a *svc.Analyzer) error {
 		}
 
 		if srv, ok := record.(*dns.SRV); ok {
-			matrixDomains[domain].Records = append(matrixDomains[domain].Records, helpers.RRRelativeSubdomain(srv, a.GetOrigin(), domain).(*dns.SRV))
+			matrixDomains[domain].Records = append(matrixDomains[domain].Records, srv)
 
 			if err := a.UseRR(
 				srv,

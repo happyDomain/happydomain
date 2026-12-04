@@ -96,7 +96,12 @@ func init() {
   without the tag is required, and stays even when empty.
 - The analyzer claims the records that belong to the service, through
   `a.SearchRR(...)` then `a.UseRR(...)`. Records it does not claim fall through
-  to the other services, down to the raw TXT or orphan service.
+  to the other services, down to the raw TXT or orphan service. It stores the
+  records as `SearchRR` gives them, absolute: once every analyzer ran, the
+  analysis makes their owner relative to the subdomain of the service and the
+  names of their RDATA relative to the zone. Code needing a full name, such as
+  a file happyDomain serves, makes it from the origin of the zone (see
+  `hostedservice.Location`).
 - `Type` is **not** yours to set: `RegisterService` overwrites it with the Go
   type name (`svcs.ForSale`, `abstract.CalDAV`), and that string is the service
   type used everywhere else, including as the name of the frontend folder.

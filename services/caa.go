@@ -28,7 +28,6 @@ import (
 
 	"github.com/miekg/dns"
 
-	"git.happydns.org/happyDomain/internal/helpers"
 	svc "git.happydns.org/happyDomain/internal/serviceanalyzer"
 	"git.happydns.org/happyDomain/model"
 	"git.happydns.org/happyDomain/services/common"
@@ -238,7 +237,7 @@ func caa_analyze(a *svc.Analyzer) (err error) {
 			}
 
 			analyzed := pool[domain]
-			analyzed.Records = append(analyzed.Records, helpers.RRRelativeSubdomain(record, a.GetOrigin(), domain).(*dns.CAA))
+			analyzed.Records = append(analyzed.Records, record.(*dns.CAA))
 
 			err = a.UseRR(record, domain, pool[domain])
 			if err != nil {

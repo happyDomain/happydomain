@@ -179,6 +179,33 @@ func TestEmailAutoConfig_Analyze(t *testing.T) {
 	}
 }
 
+// The analysis stores the records as every service does, the targets
+// relative to the zone: the hosted files make them full from its origin.
+func TestEmailAutoConfig_Analyze_RelativeRecords(t *testing.T) {
+	abstract.SetServiceHostingHost("happydomain.example.com")
+	t.Cleanup(func() { abstract.SetServiceHostingHost("") })
+
+	ec := analyzeAutoConfig(t, "happydomain.example.com.", "happydomain.example.com.")
+	if ec == nil {
+		t.Fatal("CNAMEs pointing at this instance were not claimed")
+	}
+	if got := ec.IncomingSRV.Target; got != "imap" {
+		t.Errorf("incoming SRV target = %q; want imap", got)
+	}
+	if got := ec.IncomingHost("example.com."); got != "imap.example.com" {
+		t.Errorf("IncomingHost() = %q; want imap.example.com", got)
+	}
+	if got := ec.OutgoingHost("example.com."); got != "smtp.example.com" {
+		t.Errorf("OutgoingHost() = %q; want smtp.example.com", got)
+	}
+	if got := ec.IncomingSRV.Hdr.Name; got != "_imaps._tcp" {
+		t.Errorf("incoming SRV owner = %q; want _imaps._tcp", got)
+	}
+	if got := ec.AutoconfigCNAME.Hdr.Name; got != "autoconfig" {
+		t.Errorf("autoconfig CNAME owner = %q; want autoconfig", got)
+	}
+}
+
 // A third-party provider using the same naming convention must not be
 // mistaken for happyDomain-hosted auto-configuration.
 func TestEmailAutoConfig_Analyze_ForeignTarget(t *testing.T) {

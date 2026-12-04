@@ -26,7 +26,6 @@ import (
 
 	"github.com/miekg/dns"
 
-	"git.happydns.org/happyDomain/internal/helpers"
 	svc "git.happydns.org/happyDomain/internal/serviceanalyzer"
 	"git.happydns.org/happyDomain/model"
 )
@@ -66,7 +65,7 @@ func libavatar_analyze(a *svc.Analyzer) error {
 				libravatarDomains[domain] = &LibravatarServer{}
 			}
 
-			libravatarDomains[domain].Records = append(libravatarDomains[domain].Records, helpers.RRRelativeSubdomain(srv, a.GetOrigin(), domain).(*dns.SRV))
+			libravatarDomains[domain].Records = append(libravatarDomains[domain].Records, srv)
 
 			if err := a.UseRR(record, domain, libravatarDomains[domain]); err != nil {
 				return err

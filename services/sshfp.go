@@ -29,7 +29,6 @@ import (
 
 	svc "git.happydns.org/happyDomain/internal/serviceanalyzer"
 	"git.happydns.org/happyDomain/model"
-	"git.happydns.org/happyDomain/services/common"
 )
 
 type SSHFPs struct {
@@ -76,7 +75,7 @@ func sshfp_analyze(a *svc.Analyzer) error {
 
 		for _, rr := range rrs {
 			if sshfp, ok := rr.(*dns.SSHFP); ok {
-				s.SSHFP = append(s.SSHFP, common.SSHFPRelative([]*dns.SSHFP{sshfp}, a.GetOrigin(), dn)...)
+				s.SSHFP = append(s.SSHFP, sshfp)
 
 				if err := a.UseRR(rr, dn, s); err != nil {
 					return err

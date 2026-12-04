@@ -27,7 +27,6 @@ import (
 
 	"github.com/miekg/dns"
 
-	"git.happydns.org/happyDomain/internal/helpers"
 	svc "git.happydns.org/happyDomain/internal/serviceanalyzer"
 	"git.happydns.org/happyDomain/model"
 )
@@ -227,7 +226,7 @@ func forsale_analyze(a *svc.Analyzer) (err error) {
 
 		pool[domain].Records = append(
 			pool[domain].Records,
-			helpers.RRRelativeSubdomain(record, a.GetOrigin(), domain).(*happydns.TXT),
+			record.(*happydns.TXT),
 		)
 
 		err = a.UseRR(record, domain, pool[domain])

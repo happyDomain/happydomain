@@ -26,7 +26,6 @@ import (
 
 	"github.com/miekg/dns"
 
-	"git.happydns.org/happyDomain/internal/helpers"
 	"git.happydns.org/happyDomain/model"
 	svc "git.happydns.org/happyDomain/internal/serviceanalyzer"
 )
@@ -86,7 +85,7 @@ func origin_analyze(a *svc.Analyzer) error {
 
 			domain := record.Header().Name
 			origin := &Origin{
-				SOA: helpers.RRRelativeSubdomain(soa, a.GetOrigin(), domain).(*dns.SOA),
+				SOA: soa,
 			}
 
 			if err := a.UseRR(
@@ -99,7 +98,7 @@ func origin_analyze(a *svc.Analyzer) error {
 
 			for _, record := range a.SearchRR(svc.AnalyzerRecordFilter{Type: dns.TypeNS, Domain: domain}) {
 				if ns, ok := record.(*dns.NS); ok {
-					origin.NameServers = append(origin.NameServers, helpers.RRRelativeSubdomain(ns, a.GetOrigin(), domain).(*dns.NS))
+					origin.NameServers = append(origin.NameServers, ns)
 					if err := a.UseRR(
 						record,
 						domain,
@@ -118,7 +117,7 @@ func origin_analyze(a *svc.Analyzer) error {
 		for _, record := range a.SearchRR(svc.AnalyzerRecordFilter{Type: dns.TypeNS, Domain: a.GetOrigin()}) {
 			if ns, ok := record.(*dns.NS); ok {
 				domain := record.Header().Name
-				origin.NameServers = append(origin.NameServers, helpers.RRRelativeSubdomain(ns, a.GetOrigin(), domain).(*dns.NS))
+				origin.NameServers = append(origin.NameServers, ns)
 				if err := a.UseRR(
 					record,
 					domain,

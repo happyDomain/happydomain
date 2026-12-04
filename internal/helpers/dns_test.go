@@ -226,6 +226,12 @@ func TestDomainRelative(t *testing.T) {
 			origin:    "example.com.",
 			expected:  "@",
 		},
+		{
+			name:      "origin in another case",
+			subdomain: "www.Example.COM.",
+			origin:    "example.com.",
+			expected:  "www",
+		},
 	}
 
 	for _, tt := range tests {
@@ -235,6 +241,16 @@ func TestDomainRelative(t *testing.T) {
 				t.Errorf("DomainRelative(%q, %q) = %q, want %q", tt.subdomain, tt.origin, result, tt.expected)
 			}
 		})
+	}
+}
+
+// DNS names are case-insensitive: an owner in another case than the
+// subdomain is made relative all the same.
+func TestRRRelativeSubdomain_CaseInsensitive(t *testing.T) {
+	rr := &dns.A{Hdr: dns.RR_Header{Name: "_dmarc.WWW.Example.COM.", Rrtype: dns.TypeA, Class: dns.ClassINET}}
+	RRRelativeSubdomain(rr, "example.com.", "www")
+	if rr.Hdr.Name != "_dmarc" {
+		t.Errorf("owner = %q, want %q", rr.Hdr.Name, "_dmarc")
 	}
 }
 

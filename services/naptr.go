@@ -24,7 +24,6 @@ package svcs
 import (
 	"github.com/miekg/dns"
 
-	"git.happydns.org/happyDomain/internal/helpers"
 	svc "git.happydns.org/happyDomain/internal/serviceanalyzer"
 	"git.happydns.org/happyDomain/model"
 )
@@ -49,7 +48,7 @@ func naptr_analyze(a *svc.Analyzer) (err error) {
 				record,
 				domain,
 				&NAPTR{
-					Record: helpers.RRRelativeSubdomain(naptr, a.GetOrigin(), domain).(*dns.NAPTR),
+					Record: naptr,
 				},
 			)
 			if err != nil {

@@ -54,9 +54,10 @@ type recordPool struct {
 // SearchRR returns a copy of each unclaimed record that matches at least one
 // of the given filters. Each record appears at most once in the result.
 //
-// Analyzers change the records they are handed, such as making them
-// relative to their subdomain before telling whether they are their own:
-// handing copies keeps the records they leave intact, for the analyzers
+// Analyzers store the records in their bodies as handed, absolute: the
+// analysis makes them relative once all analyzers ran (see
+// makeRecordsRelative). Handing copies keeps the records of the zone intact,
+// whatever an analyzer does with the ones it is handed, for the analyzers
 // coming next and the orphans.
 func (p *recordPool) SearchRR(arrs ...AnalyzerRecordFilter) (rrs []happydns.Record) {
 	for i, record := range p.zone {
@@ -410,7 +411,7 @@ func analyze(origin string, records []happydns.Record, defaultTTL uint32) (a *An
 
 			domain := record.Header().Name
 
-			orphan := OrphanCreator(helpers.RRRelativeSubdomain(record, a.GetOrigin(), domain))
+			orphan := OrphanCreator(record)
 			service, err := a.addService(domain, orphan)
 			if err != nil {
 				return nil, err
@@ -419,5 +420,17 @@ func analyze(origin string, records []happydns.Record, defaultTTL uint32) (a *An
 		}
 	}
 
+	a.makeRecordsRelative()
+
 	return
+}
+
+// makeRecordsRelative turns the records the services found, absolute, into
+// the form their bodies store them in. A body is on a single subdomain.
+func (a *Analyzer) makeRecordsRelative() {
+	for _, svcs := range a.services {
+		for _, svc := range svcs {
+			helpers.ServiceRelative(svc.Service, a.origin, svc.Domain)
+		}
+	}
 }

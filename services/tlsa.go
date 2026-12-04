@@ -27,7 +27,6 @@ import (
 
 	"github.com/miekg/dns"
 
-	"git.happydns.org/happyDomain/internal/helpers"
 	svc "git.happydns.org/happyDomain/internal/serviceanalyzer"
 	"git.happydns.org/happyDomain/model"
 )
@@ -104,7 +103,7 @@ func tlsa_analyze(a *svc.Analyzer) (err error) {
 
 			pool[subdomains[3]].Records = append(
 				pool[subdomains[3]].Records,
-				helpers.RRRelativeSubdomain(record, a.GetOrigin(), subdomains[3]).(*dns.TLSA),
+				record.(*dns.TLSA),
 			)
 
 			err = a.UseRR(

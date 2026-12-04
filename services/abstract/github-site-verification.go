@@ -26,7 +26,6 @@ import (
 
 	"github.com/miekg/dns"
 
-	"git.happydns.org/happyDomain/internal/helpers"
 	"git.happydns.org/happyDomain/model"
 	svc "git.happydns.org/happyDomain/internal/serviceanalyzer"
 )
@@ -55,7 +54,7 @@ func githubverification_analyze(a *svc.Analyzer) error {
 
 			if record.Header().Rrtype == dns.TypeTXT {
 				if err := a.UseRR(record, domain, &GithubOrgVerif{
-					Record: helpers.RRRelativeSubdomain(record, a.GetOrigin(), domain).(*happydns.TXT),
+					Record: record.(*happydns.TXT),
 				}); err != nil {
 					return err
 				}

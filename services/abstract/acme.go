@@ -26,7 +26,6 @@ import (
 
 	"github.com/miekg/dns"
 
-	"git.happydns.org/happyDomain/internal/helpers"
 	"git.happydns.org/happyDomain/model"
 	svc "git.happydns.org/happyDomain/internal/serviceanalyzer"
 )
@@ -47,7 +46,7 @@ func acmechallenge_analyze(a *svc.Analyzer) error {
 	for _, record := range a.SearchRR(svc.AnalyzerRecordFilter{Type: dns.TypeTXT, Prefix: "_acme-challenge"}) {
 		domain := strings.TrimPrefix(record.Header().Name, "_acme-challenge.")
 		if err := a.UseRR(record, domain, &ACMEChallenge{
-			Record: helpers.RRRelativeSubdomain(record, a.GetOrigin(), domain).(*happydns.TXT),
+			Record: record.(*happydns.TXT),
 		}); err != nil {
 			return err
 		}

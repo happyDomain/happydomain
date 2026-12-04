@@ -24,7 +24,6 @@ package svcs
 import (
 	"github.com/miekg/dns"
 
-	"git.happydns.org/happyDomain/internal/helpers"
 	svc "git.happydns.org/happyDomain/internal/serviceanalyzer"
 	"git.happydns.org/happyDomain/model"
 )
@@ -49,7 +48,7 @@ func pointer_analyze(a *svc.Analyzer) error {
 		if ptr, ok := record.(*dns.PTR); ok {
 			domain := record.Header().Name
 			newrr := &PTR{
-				Record: helpers.RRRelativeSubdomain(ptr, a.GetOrigin(), domain).(*dns.PTR),
+				Record: ptr,
 			}
 
 			if err := a.UseRR(record, domain, newrr); err != nil {

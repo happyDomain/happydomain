@@ -28,7 +28,6 @@ import (
 
 	"github.com/miekg/dns"
 
-	"git.happydns.org/happyDomain/internal/helpers"
 	svc "git.happydns.org/happyDomain/internal/serviceanalyzer"
 	"git.happydns.org/happyDomain/model"
 )
@@ -132,8 +131,7 @@ func kerberos_analyze(a *svc.Analyzer) error {
 				continue
 			}
 
-			rel := helpers.RRRelativeSubdomain(srv, a.GetOrigin(), domain).(*dns.SRV)
-			b.append(realms[domain], rel)
+			b.append(realms[domain], srv)
 
 			if err := a.UseRR(srv, domain, realms[domain]); err != nil {
 				return err

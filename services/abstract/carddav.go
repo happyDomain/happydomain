@@ -29,7 +29,6 @@ import (
 
 	"github.com/miekg/dns"
 
-	"git.happydns.org/happyDomain/internal/helpers"
 	svc "git.happydns.org/happyDomain/internal/serviceanalyzer"
 	"git.happydns.org/happyDomain/model"
 )
@@ -139,7 +138,7 @@ func carddav_analyze(a *svc.Analyzer) error {
 
 			carddavDomains[domain].Records = append(
 				carddavDomains[domain].Records,
-				helpers.RRRelativeSubdomain(srv, a.GetOrigin(), domain).(*dns.SRV),
+				srv,
 			)
 
 			if err := a.UseRR(srv, domain, carddavDomains[domain]); err != nil {
@@ -172,7 +171,7 @@ func carddav_analyze(a *svc.Analyzer) error {
 
 			cd.Paths = append(
 				cd.Paths,
-				helpers.RRRelativeSubdomain(txt, a.GetOrigin(), domain).(*happydns.TXT),
+				txt,
 			)
 
 			if err := a.UseRR(record, domain, cd); err != nil {

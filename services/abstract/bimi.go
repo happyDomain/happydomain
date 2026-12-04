@@ -374,10 +374,9 @@ func bimi_analyze(a *svc.Analyzer) error {
 			continue
 		}
 
-		origin := a.GetOrigin()
 		service := &BIMI{
-			Record:    helpers.RRRelativeSubdomain(record, origin, domain).(*happydns.TXT),
-			HostCNAME: helpers.RRRelativeSubdomain(hostCNAME, origin, domain).(*dns.CNAME),
+			Record:    record.(*happydns.TXT),
+			HostCNAME: hostCNAME,
 		}
 
 		if err := a.UseRR(record, domain, service); err != nil {

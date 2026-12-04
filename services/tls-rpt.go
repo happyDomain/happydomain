@@ -28,7 +28,6 @@ import (
 
 	"github.com/miekg/dns"
 
-	"git.happydns.org/happyDomain/internal/helpers"
 	svc "git.happydns.org/happyDomain/internal/serviceanalyzer"
 	"git.happydns.org/happyDomain/model"
 )
@@ -106,7 +105,7 @@ func tlsrpt_analyze(a *svc.Analyzer) (err error) {
 		domain := strings.TrimPrefix(record.Header().Name, "_smtp._tls.")
 
 		err = a.UseRR(record, domain, &TLS_RPT{
-			Record: helpers.RRRelativeSubdomain(record, a.GetOrigin(), domain).(*happydns.TXT),
+			Record: record.(*happydns.TXT),
 		})
 		if err != nil {
 			return
