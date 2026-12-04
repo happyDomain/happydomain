@@ -48,6 +48,8 @@ kin 86400 IN HTTPS 1 . alpn=h2
 kin 300 IN HTTPS 2 . alpn=h2
 kin 300 IN HTTPS 3 . alpn=h2
 beside 300 IN HTTPS 1 . alpn=h2
+mail 300 IN MX 10 a
+mail 86400 IN MX 20 b
 `)
 	newServices, ttl, err := serviceanalyzer.AnalyzeZone("example.com.", parseRecords(t, propagationOrigin+`www 600 IN A 192.0.2.9
 same 600 IN A 192.0.2.2
@@ -60,6 +62,8 @@ kin 300 IN HTTPS 4 . alpn=h3
 kin 300 IN HTTPS 5 . alpn=h3
 beside 300 IN HTTPS 1 . alpn=h2
 beside 300 IN HTTPS 2 . alpn=h3
+mail 300 IN MX 10 a
+mail 86400 IN MX 30 c
 `))
 	if err != nil {
 		t.Fatal(err)
@@ -87,6 +91,9 @@ beside 300 IN HTTPS 2 . alpn=h3
 		{"changed beside an unchanged one", "kin", "4 .", at(86400)},
 		{"unchanged beside an added one", "beside", "h2", nil},
 		{"added beside an unchanged one", "beside", "h3", at(300)},
+		// Resolvers keep each record for its own TTL, the longest of the
+		// service even when it follows the default.
+		{"changed, with a record over the default", "mail", "30 c", at(86400)},
 	} {
 		svc := serviceGiving(t, newServices, tc.subdomain, tc.rdata)
 		got := svc.PropagatedAt

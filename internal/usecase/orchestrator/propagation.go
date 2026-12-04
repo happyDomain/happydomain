@@ -58,11 +58,18 @@ func SetPropagationTimes(
 	if err != nil {
 		return
 	}
-	ttlOf := func(s *happydns.Service) uint32 {
-		if s.Ttl != 0 {
-			return s.Ttl
+	// Resolvers keep each record for its own TTL: a service is cached for
+	// the longest TTL of its records.
+	ttlOf := func(s *happydns.Service) (ttl uint32) {
+		ttl = s.PublishedTTL(0, oldDefaultTTL)
+		records, err := s.Service.GetRecords(s.Domain, s.Ttl, origin)
+		if err != nil {
+			return
 		}
-		return oldDefaultTTL
+		for _, rr := range records {
+			ttl = max(ttl, s.PublishedTTL(rr.Header().Ttl, oldDefaultTTL))
+		}
+		return
 	}
 
 	// The longest TTL of the old services by subdomain and type.
