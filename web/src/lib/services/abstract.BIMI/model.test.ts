@@ -27,10 +27,10 @@ import {
     countCertificates,
     decodeBase64,
     encodeBase64,
-    generatedRecord,
     logoProblems,
     selectorOf,
     serviceDomain,
+    updatedRecord,
 } from "./model";
 
 const LOGO = `<svg version="1.2" baseProfile="tiny-ps" xmlns="http://www.w3.org/2000/svg"><title>Example</title></svg>`;
@@ -68,13 +68,33 @@ describe("contentName", () => {
     });
 });
 
-describe("generatedRecord", () => {
-    it("matches the backend record, with and without certificate", () => {
-        expect(generatedRecord("example.com", "aa.svg", "")).toBe(
-            "v=BIMI1;l=https://bimi.example.com/bimi/aa.svg",
+describe("updatedRecord", () => {
+    const L = "https://bimi.example.com/bimi/aa.svg";
+    const A = "https://bimi.example.com/bimi/bb.pem";
+
+    it("points at the files, with and without certificate", () => {
+        expect(updatedRecord("", "example.com", "aa.svg", "")).toBe("v=BIMI1;l=" + L);
+        expect(updatedRecord("", "example.com", "aa.svg", "bb.pem")).toBe(
+            "v=BIMI1;l=" + L + ";a=" + A,
         );
-        expect(generatedRecord("example.com", "aa.svg", "bb.pem")).toBe(
-            "v=BIMI1;l=https://bimi.example.com/bimi/aa.svg;a=https://bimi.example.com/bimi/bb.pem",
+    });
+    it("keeps a record already pointing at the files", () => {
+        const stored = "v=BIMI1; l=https://BIMI.example.com/bimi/aa.svg; e=https://example.com/e";
+        expect(updatedRecord(stored, "example.com", "aa.svg", "")).toBe(stored);
+    });
+    it("rewrites a record whose path differs in case", () => {
+        const stored = "v=BIMI1;l=https://bimi.example.com/BIMI/AA.svg";
+        expect(updatedRecord(stored, "example.com", "aa.svg", "")).toBe("v=BIMI1;l=" + L);
+    });
+    it("carries the evidence tag and the formatting over to new files", () => {
+        const stored = "v=BIMI1; l=https://bimi.example.com/bimi/00.svg; e=https://example.com/e";
+        expect(updatedRecord(stored, "example.com", "aa.svg", "bb.pem")).toBe(
+            "v=BIMI1; l=" + L + "; a=" + A + "; e=https://example.com/e",
+        );
+    });
+    it("drops the certificate it no longer serves", () => {
+        expect(updatedRecord("v=BIMI1;l=" + L + ";a=" + A, "example.com", "aa.svg", "")).toBe(
+            "v=BIMI1;l=" + L,
         );
     });
 });

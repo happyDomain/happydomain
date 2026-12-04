@@ -215,9 +215,19 @@ func TestBIMI_CertificateFile(t *testing.T) {
 	}
 }
 
+// withRecord fills the TXT as the editor does, pointing at the files of s
+// served for the given domain.
+func withRecord(s *abstract.BIMI, domain string) *abstract.BIMI {
+	s.Record.Txt = "v=BIMI1;l=https://bimi." + domain + "/bimi/" + s.LogoName()
+	if len(s.Certificate) > 0 {
+		s.Record.Txt += ";a=https://bimi." + domain + "/bimi/" + s.CertificateName()
+	}
+	return s
+}
+
+// GetRecords gives the stored records, as the editor filled them.
 func TestBIMI_GetRecords(t *testing.T) {
-	cert := testCertificate(t)
-	s := hostedBIMI([]byte(testLogo), cert)
+	s := withRecord(hostedBIMI([]byte(testLogo), testCertificate(t)), "example.com")
 
 	rrs, err := s.GetRecords("", 3600, "example.com.")
 	if err != nil {
@@ -226,69 +236,60 @@ func TestBIMI_GetRecords(t *testing.T) {
 	if len(rrs) != 2 {
 		t.Fatalf("GetRecords() returned %d records; want 2", len(rrs))
 	}
-
-	txt, ok := rrs[0].(*happydns.TXT)
-	if !ok {
-		t.Fatalf("first record is a %T; want *happydns.TXT", rrs[0])
+	if rrs[0] != s.Record {
+		t.Errorf("first record = %v; want the stored TXT", rrs[0])
 	}
-	want := "v=BIMI1;l=https://bimi.example.com/bimi/" + s.LogoName() + ";a=https://bimi.example.com/bimi/" + s.CertificateName()
-	if txt.Txt != want {
-		t.Errorf("TXT = %q; want %q", txt.Txt, want)
-	}
-	if txt.Hdr.Name != "default._bimi" {
-		t.Errorf("TXT name = %q; want %q", txt.Hdr.Name, "default._bimi")
-	}
-	if rrs[1].Header().Name != "bimi" {
-		t.Errorf("second record name = %q; want %q", rrs[1].Header().Name, "bimi")
-	}
-
-	// Generating the record must not touch the stored one.
-	if s.Record.Txt != "" {
-		t.Errorf("stored TXT was rewritten to %q", s.Record.Txt)
+	if rrs[1] != s.HostCNAME {
+		t.Errorf("second record = %v; want the stored CNAME", rrs[1])
 	}
 }
 
-func TestBIMI_GetRecords_Subdomain(t *testing.T) {
-	s := hostedBIMI([]byte(testLogo), nil)
-
-	rrs, err := s.GetRecords("sub", 3600, "example.com.")
-	if err != nil {
-		t.Fatalf("GetRecords: %v", err)
+func TestBIMI_Validate_Subdomain(t *testing.T) {
+	s := withRecord(hostedBIMI([]byte(testLogo), nil), "sub.example.com")
+	if err := s.Validate("sub", "example.com."); err != nil {
+		t.Errorf("Validate: %v", err)
 	}
-	want := "v=BIMI1;l=https://bimi.sub.example.com/bimi/" + s.LogoName()
-	if got := rrs[0].(*happydns.TXT).Txt; got != want {
-		t.Errorf("TXT = %q; want %q", got, want)
+
+	// The files are served on the bimi. host of the service domain.
+	s = withRecord(hostedBIMI([]byte(testLogo), nil), "example.com")
+	if err := s.Validate("sub", "example.com."); err == nil {
+		t.Errorf("Validate() of a record pointing at the parent domain = nil error; want an error")
 	}
 }
 
-// The returned CNAME is a copy: the zone code adjusts the records it gets,
-// which must not alter the stored service.
-func TestBIMI_GetRecords_CopiesCNAME(t *testing.T) {
+// A record pointing at the files is accepted whatever its formatting, so that
+// an analyzed zone is republished byte-for-byte identical.
+func TestBIMI_Validate_EquivalentRecord(t *testing.T) {
 	s := hostedBIMI([]byte(testLogo), nil)
+	s.Record.Txt = "v=BIMI1; l=https://BIMI.example.com/bimi/" + s.LogoName() + "; e=https://example.com/evidence"
+
+	if err := s.Validate("", "example.com."); err != nil {
+		t.Errorf("Validate: %v", err)
+	}
+}
+
+// GetRecords gives the stored records even when they do not point at the
+// files: Validate is the one to check them.
+func TestBIMI_GetRecords_DoesNotCheck(t *testing.T) {
+	s := hostedBIMI([]byte(testLogo), nil)
+	s.Record.Txt = "v=BIMI1; l=https://elsewhere.example.net/logo.svg"
 
 	rrs, err := s.GetRecords("", 3600, "example.com.")
 	if err != nil {
 		t.Fatalf("GetRecords: %v", err)
 	}
-	rrs[1].(*dns.CNAME).Target = "changed.example.net."
-	if s.HostCNAME.Target != "happydomain.example.com." {
-		t.Errorf("stored CNAME target = %q; the stored service was modified", s.HostCNAME.Target)
+	if len(rrs) != 2 || rrs[0] != s.Record {
+		t.Errorf("GetRecords() = %v; want the stored TXT and CNAME", rrs)
 	}
 }
 
-// A record equivalent to the generated one keeps its formatting, so that an
-// analyzed zone is republished byte-for-byte identical.
-func TestBIMI_GetRecords_KeepsEquivalentRecord(t *testing.T) {
-	s := hostedBIMI([]byte(testLogo), nil)
-	stored := "v=BIMI1; l=https://bimi.example.com/bimi/" + s.LogoName()
-	s.Record.Txt = stored
+// Without a logo there is nothing to check: a BIMI imported from a zone, its
+// files hosted elsewhere, is valid until the user uploads them.
+func TestBIMI_Validate_NoLogo(t *testing.T) {
+	s := &abstract.BIMI{Record: mkTXT("default._bimi", "v=BIMI1; l=https://elsewhere.example.net/logo.svg")}
 
-	rrs, err := s.GetRecords("", 3600, "example.com.")
-	if err != nil {
-		t.Fatalf("GetRecords: %v", err)
-	}
-	if got := rrs[0].(*happydns.TXT).Txt; got != stored {
-		t.Errorf("TXT = %q; want the stored %q", got, stored)
+	if err := s.Validate("", "example.com."); err != nil {
+		t.Errorf("Validate: %v", err)
 	}
 }
 
@@ -307,17 +308,44 @@ func TestBIMI_GetRecords_NoLogoKeepsRecord(t *testing.T) {
 	}
 }
 
-func TestBIMI_GetRecords_Errors(t *testing.T) {
+func TestBIMI_Validate_Errors(t *testing.T) {
+	cert := testCertificate(t)
+
+	staleLogo := withRecord(hostedBIMI([]byte(testLogo), nil), "example.com")
+	staleLogo.Logo = []byte(strings.Replace(testLogo, "#123456", "#654321", 1))
+
+	missingAuthority := withRecord(hostedBIMI([]byte(testLogo), nil), "example.com")
+	missingAuthority.Certificate = cert
+
+	unexpectedAuthority := withRecord(hostedBIMI([]byte(testLogo), cert), "example.com")
+	unexpectedAuthority.Certificate = nil
+
+	notBIMI := hostedBIMI([]byte(testLogo), nil)
+	notBIMI.Record.Txt = "hello"
+
+	// Only the host is case-insensitive: the files are served under their
+	// exact name.
+	upperPath := hostedBIMI([]byte(testLogo), nil)
+	upperPath.Record.Txt = "v=BIMI1; l=https://bimi.example.com/BIMI/" + strings.ToUpper(upperPath.LogoName())
+
+	upperAuthority := withRecord(hostedBIMI([]byte(testLogo), cert), "example.com")
+	upperAuthority.Record.Txt = strings.Replace(upperAuthority.Record.Txt, upperAuthority.CertificateName(), strings.ToUpper(upperAuthority.CertificateName()), 1)
+
 	for name, s := range map[string]*abstract.BIMI{
-		"invalid logo":        hostedBIMI([]byte(`<svg><script/></svg>`), nil),
-		"invalid certificate": hostedBIMI([]byte(testLogo), []byte("junk")),
-		"no cname": {
-			Logo:   []byte(testLogo),
-			Record: mkTXT("default._bimi", ""),
-		},
+		"invalid logo":         withRecord(hostedBIMI([]byte(`<svg><script/></svg>`), nil), "example.com"),
+		"invalid certificate":  withRecord(hostedBIMI([]byte(testLogo), []byte("junk")), "example.com"),
+		"certificate, no logo": {Certificate: cert, Record: mkTXT("default._bimi", "v=BIMI1; l=https://elsewhere.example.net/logo.svg")},
+		"no cname":             {Logo: []byte(testLogo), Record: withRecord(hostedBIMI([]byte(testLogo), nil), "example.com").Record},
+		"empty record":         hostedBIMI([]byte(testLogo), nil),
+		"not a BIMI record":    notBIMI,
+		"uppercase logo path":  upperPath,
+		"uppercase authority":  upperAuthority,
+		"stale logo":           staleLogo,
+		"missing authority":    missingAuthority,
+		"unexpected authority": unexpectedAuthority,
 	} {
-		if _, err := s.GetRecords("", 3600, "example.com."); err == nil {
-			t.Errorf("GetRecords(%s) = nil error; want an error", name)
+		if err := s.Validate("", "example.com."); err == nil {
+			t.Errorf("Validate(%s) = nil error; want an error", name)
 		}
 	}
 }
@@ -443,12 +471,13 @@ func TestBIMI_Analyze_TwoSelectors(t *testing.T) {
 	}
 }
 
-// What GetRecords generates is recognized again by the analyzer, subdomains
+// What the editor fills is recognized again by the analyzer, subdomains
 // included.
 func TestBIMI_Analyze_Roundtrip(t *testing.T) {
 	s := hostedBIMI([]byte(testLogo), nil)
 	s.Record = mkTXT("default._bimi.sub", "")
 	s.HostCNAME = mkCNAME("bimi.sub", "happydomain.example.com.")
+	withRecord(s, "sub.example.com")
 
 	rrs, err := s.GetRecords("sub", 3600, "example.com.")
 	if err != nil {
@@ -477,25 +506,6 @@ func TestBIMI_GetRecords_NoLogoEmptyTXT(t *testing.T) {
 		if txt, ok := rr.(*happydns.TXT); ok {
 			t.Errorf("GetRecords() returned the TXT %q; want none", txt.Txt)
 		}
-	}
-}
-
-// The service has no field for the evidence tag: regenerating the record for a
-// new logo must not drop the one an analyzed zone carried.
-func TestBIMI_GetRecords_KeepsEvidence(t *testing.T) {
-	s := hostedBIMI([]byte(testLogo), nil)
-	s.Record.Txt = "v=BIMI1; l=https://bimi.example.com/bimi/0123456789abcdef.svg; e=https://bimi.example.com/evidence.pdf"
-
-	rrs, err := s.GetRecords("", 3600, "example.com.")
-	if err != nil {
-		t.Fatalf("GetRecords: %v", err)
-	}
-	got := rrs[0].(*happydns.TXT).Txt
-	if !strings.Contains(got, s.LogoName()) {
-		t.Errorf("TXT = %q; want it to point at %s", got, s.LogoName())
-	}
-	if !strings.Contains(got, "e=https://bimi.example.com/evidence.pdf") {
-		t.Errorf("TXT = %q; want the evidence tag kept", got)
 	}
 }
 

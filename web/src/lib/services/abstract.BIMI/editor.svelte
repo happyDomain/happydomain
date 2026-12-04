@@ -39,10 +39,10 @@
         countCertificates,
         decodeBase64,
         encodeBase64,
-        generatedRecord,
         logoProblems,
         selectorOf,
         serviceDomain,
+        updatedRecord,
     } from "./model";
 
     interface Props {
@@ -54,8 +54,8 @@
     let { dn, origin, value = $bindable() }: Props = $props();
 
     // Drop the stub records the backend allocates, then lay down the two
-    // records this service always publishes: the TXT content is generated
-    // from the files, and the CNAME is what makes them reachable.
+    // records this service always publishes: the TXT points at the files,
+    // and the CNAME is what makes them reachable.
     if (isStubRecord(value.txt)) value.txt = undefined;
     if (isStubRecord(value.hostCNAME)) value.hostCNAME = undefined;
 
@@ -127,10 +127,10 @@
         }
     });
 
-    // The record the backend will generate. Writing it to the TXT as well
-    // keeps the stored service in step with what gets published; when the
-    // browser cannot hash (no secure context), the backend still does.
-    let preview = $state<string | null>(null);
+    // Fill the TXT in from the files: the backend publishes it as it is, once
+    // checked it points at what it serves. "no-hash" when the browser cannot
+    // name the files (no secure context): the record cannot be filled in.
+    let recordState = $state<"no-logo" | "no-hash" | "ready">("no-logo");
     $effect(() => {
         let logo: Uint8Array<ArrayBuffer>;
         let certificate: Uint8Array<ArrayBuffer>;
@@ -138,7 +138,7 @@
             logo = decodeBase64(value.logo);
             certificate = decodeBase64(value.vmc);
         } catch {
-            preview = null;
+            recordState = "no-logo";
             return;
         }
         const forDomain = domain;
@@ -148,12 +148,18 @@
         Promise.all([contentName(logo, ".svg"), contentName(certificate, ".pem")]).then(
             ([logoName, certificateName]) => {
                 if (stale) return;
-                if (!logoName || certificateName === null) {
-                    preview = null;
+                if (logoName === "") {
+                    recordState = "no-logo";
                     return;
                 }
-                preview = generatedRecord(forDomain, logoName, certificateName);
-                if (value.txt) value.txt.Txt = preview;
+                if (logoName === null || certificateName === null) {
+                    recordState = "no-hash";
+                    return;
+                }
+                if (value.txt) {
+                    value.txt.Txt = updatedRecord(value.txt.Txt, forDomain, logoName, certificateName);
+                }
+                recordState = "ready";
             },
         );
         return () => {
@@ -293,14 +299,21 @@
     <h5 class="mt-3 text-primary pb-1 border-bottom border-1">
         {$t("services.bimi-hosted.preview", { default: "Generated record" })}
     </h5>
-    {#if preview}
+    {#if recordState === "ready"}
         <pre class="p-2 small mb-0 text-wrap text-break"><code
-                >{selector}._bimi.{domain}. IN TXT "{preview}"</code
+                >{selector}._bimi.{domain}. IN TXT "{value.txt?.Txt}"</code
             ></pre>
+    {:else if recordState === "no-hash"}
+        <p class="small text-danger mb-0">
+            {$t("services.bimi-hosted.preview-no-hash", {
+                default:
+                    "Your browser cannot name the files outside a secure connection: open happyDomain over HTTPS to fill the record in.",
+            })}
+        </p>
     {:else}
         <p class="small text-muted fst-italic mb-0">
-            {$t("services.bimi-hosted.preview-unavailable", {
-                default: "The record is generated when the zone is saved.",
+            {$t("services.bimi-hosted.preview-no-logo", {
+                default: "The record is filled in once a logo is uploaded.",
             })}
         </p>
     {/if}

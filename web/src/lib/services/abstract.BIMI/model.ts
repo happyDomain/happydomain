@@ -20,7 +20,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 import { fqdn } from "$lib/dns";
-import { stringifyBIMI } from "../svcs.BIMI/model";
+import { parseBIMI, stringifyBIMI } from "../svcs.BIMI/model";
 
 /** Kept in step with abstract.BIMIHostPrefix and abstract.BIMIPathPrefix. */
 export const HOST_PREFIX = "bimi.";
@@ -55,7 +55,7 @@ export function decodeBase64(b64: string | undefined): Uint8Array<ArrayBuffer> {
  * 16 hex digits of its SHA-256, plus the extension.
  *
  * Returns null when hashing is unavailable (WebCrypto needs a secure context):
- * the backend generates the record anyway, only the preview is lost.
+ * the record cannot be filled in, and the backend refuses the service.
  */
 export async function contentName(
     content: Uint8Array<ArrayBuffer>,
@@ -79,15 +79,48 @@ export function fileURL(domain: string, name: string): string {
 }
 
 /**
- * The TXT record the backend generates for the given files, as
- * (*abstract.BIMI).GetRecords does.
+ * Whether got points at the file served at want. Only the scheme and the host
+ * are case-insensitive: the files are served under their exact name.
  */
-export function generatedRecord(domain: string, logoName: string, certificateName: string): string {
-    return stringifyBIMI({
-        v: "BIMI1",
-        l: fileURL(domain, logoName),
-        a: certificateName ? fileURL(domain, certificateName) : undefined,
-    });
+function sameFileURL(got: string | undefined, want: string | undefined): boolean {
+    if (got === want) return true;
+    if (!got || !want) return false;
+    try {
+        const g = new URL(got);
+        const w = new URL(want);
+        return (
+            !g.search &&
+            !g.hash &&
+            g.protocol === w.protocol &&
+            g.host === w.host &&
+            g.pathname === w.pathname
+        );
+    } catch {
+        return false;
+    }
+}
+
+/**
+ * The TXT record pointing at the given files, as (*abstract.BIMI).Validate
+ * expects it. The existing record is kept when it already points at them, so
+ * that an analyzed zone is republished byte-for-byte identical; otherwise its
+ * evidence tag, which the service has no field for, is carried over.
+ */
+export function updatedRecord(
+    existing: string,
+    domain: string,
+    logoName: string,
+    certificateName: string,
+): string {
+    const l = fileURL(domain, logoName);
+    const a = certificateName ? fileURL(domain, certificateName) : undefined;
+
+    const stored = parseBIMI(existing);
+    if (stored.v && sameFileURL(stored.l, l) && sameFileURL(stored.a, a)) {
+        return existing;
+    }
+
+    return stringifyBIMI({ v: "BIMI1", l, a, e: stored.e }, existing);
 }
 
 export function selectorOf(name: string | undefined): string {

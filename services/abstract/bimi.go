@@ -31,6 +31,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/url"
 	"strings"
 
 	"github.com/miekg/dns"
@@ -65,11 +66,6 @@ const (
 //
 // The low-level svcs.BIMI service only carries the TXT record; it remains the
 // right choice for someone who hosts the files themselves.
-//
-// Unlike the other hosted services, the TXT content is generated here from the
-// files: their names are derived from their content, and only the backend can
-// guarantee the record points at what it actually serves. The editor owns the
-// record header (selector, TTL) and the CNAME.
 type BIMI struct {
 	Logo        []byte `json:"logo,omitempty" happydomain:"label=Logo,description=SVG Tiny Portable/Secure logo."`
 	Certificate []byte `json:"vmc,omitempty" happydomain:"label=Mark Certificate,description=Verified Mark Certificate or Common Mark Certificate (PEM)."`
@@ -190,56 +186,90 @@ func fileURL(fqdn, name string) string {
 	return "https://" + BIMIHostPrefix + strings.TrimSuffix(fqdn, ".") + BIMIPathPrefix + name
 }
 
-// GetRecords generates the TXT record from the files.
-//
-// The stored TXT content is kept when it already says the same thing, so that
-// an analyzed zone is republished byte-for-byte identical. It is also kept when
-// there is no logo: after a zone import, the files cannot be recovered from
-// DNS, and the record stands until the user uploads them again.
+// sameFileURL tells whether got points at the file served at want. Only the
+// scheme and the host are case-insensitive: the files are served under their
+// exact name.
+func sameFileURL(got, want string) bool {
+	if got == want {
+		return true
+	}
+	g, err := url.Parse(got)
+	if err != nil || g.RawQuery != "" || g.Fragment != "" {
+		return false
+	}
+	w, err := url.Parse(want)
+	if err != nil {
+		return false
+	}
+	return strings.EqualFold(g.Scheme, w.Scheme) && strings.EqualFold(g.Host, w.Host) && g.Path == w.Path
+}
+
+// GetRecords returns the stored records verbatim: Validate checks the TXT
+// points at the files served.
 func (s *BIMI) GetRecords(domain string, ttl uint32, origin string) ([]happydns.Record, error) {
 	var rrs []happydns.Record
 
-	if txtConfigured(s.Record) {
-		record := *s.Record
-
-		if len(s.Logo) > 0 {
-			if !s.IsHosted() {
-				return nil, fmt.Errorf("BIMI: the %s CNAME is required to serve the logo", BIMIHostPrefix)
-			}
-			if err := ValidateLogo(s.Logo); err != nil {
-				return nil, fmt.Errorf("BIMI logo: %w", err)
-			}
-
-			fqdn := helpers.DomainFQDN(domain, origin)
-			want := svcs.BIMIFields{Version: 1, Location: fileURL(fqdn, s.LogoName())}
-			if len(s.Certificate) > 0 {
-				if err := ValidateCertificate(s.Certificate); err != nil {
-					return nil, fmt.Errorf("BIMI certificate: %w", err)
-				}
-				want.Authority = fileURL(fqdn, s.CertificateName())
-			}
-
-			var stored svcs.BIMIFields
-			err := stored.Analyze(record.Txt)
-			if err == nil {
-				// The service has no field for the evidence: keep the stored one.
-				want.Evidence = stored.Evidence
-			}
-			if err != nil || stored != want {
-				record.Txt = want.String()
-			}
-		}
-
-		if record.Txt != "" {
-			rrs = append(rrs, &record)
-		}
+	if txtConfigured(s.Record) && s.Record.Txt != "" {
+		rrs = append(rrs, s.Record)
 	}
 	if cnameConfigured(s.HostCNAME) {
-		cname := *s.HostCNAME
-		rrs = append(rrs, &cname)
+		rrs = append(rrs, s.HostCNAME)
 	}
 
 	return rrs, nil
+}
+
+// Validate checks the TXT points at the files served. Without a logo the TXT
+// is not checked: after a zone import, the files cannot be recovered from
+// DNS, and the record stands until the user uploads them again.
+func (s *BIMI) Validate(domain, origin string) error {
+	if len(s.Logo) == 0 && len(s.Certificate) > 0 {
+		return errors.New("BIMI certificate: a certificate is only served along with a logo")
+	}
+	if !txtConfigured(s.Record) || len(s.Logo) == 0 {
+		return nil
+	}
+	return s.checkRecord(helpers.DomainFQDN(domain, origin))
+}
+
+// checkRecord checks the files can be served and the TXT points at them.
+func (s *BIMI) checkRecord(fqdn string) error {
+	if !s.IsHosted() {
+		return fmt.Errorf("BIMI: the %s CNAME is required to serve the logo", BIMIHostPrefix)
+	}
+	if err := ValidateLogo(s.Logo); err != nil {
+		return fmt.Errorf("BIMI logo: %w", err)
+	}
+	if len(s.Certificate) > 0 {
+		if err := ValidateCertificate(s.Certificate); err != nil {
+			return fmt.Errorf("BIMI certificate: %w", err)
+		}
+	}
+
+	var fields svcs.BIMIFields
+	if err := fields.Analyze(s.Record.Txt); err != nil {
+		return fmt.Errorf("BIMI record: %w", err)
+	}
+	wantLocation := fileURL(fqdn, s.LogoName())
+	if !sameFileURL(fields.Location, wantLocation) {
+		return fmt.Errorf("BIMI record: the logo is served at %s, not %s", wantLocation, fields.Location)
+	}
+	wantAuthority := ""
+	if len(s.Certificate) > 0 {
+		wantAuthority = fileURL(fqdn, s.CertificateName())
+	}
+	if !sameFileURL(fields.Authority, wantAuthority) {
+		switch {
+		case wantAuthority == "":
+			return fmt.Errorf("BIMI record: no certificate is served at %s", fields.Authority)
+		case fields.Authority == "":
+			return fmt.Errorf("BIMI record: the a= tag is missing, the certificate is served at %s", wantAuthority)
+		default:
+			return fmt.Errorf("BIMI record: the certificate is served at %s, not %s", wantAuthority, fields.Authority)
+		}
+	}
+
+	return nil
 }
 
 // ValidateLogo checks the logo against the SVG Tiny Portable/Secure profile the
