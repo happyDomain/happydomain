@@ -53,7 +53,7 @@ func deployedTTL(t *testing.T, recordTTL, serviceTTL, zoneTTL uint32) uint32 {
 	}
 	rr.Header().Ttl = recordTTL
 	svc := &happydns.Service{Service: &recordBody{rr}, ServiceMeta: happydns.ServiceMeta{Domain: "www", Ttl: serviceTTL}}
-	records, err := service.NewListRecordsUsecase().List(svc, "example.com.", zoneTTL)
+	records, err := service.ListRecords(svc, "example.com.", zoneTTL)
 	if err != nil {
 		t.Fatalf("List: %v", err)
 	}
@@ -89,9 +89,8 @@ func TestListRecordsFollowANewDefaultTTL(t *testing.T) {
 		t.Fatalf("AnalyzeZone: %v", err)
 	}
 
-	uc := service.NewListRecordsUsecase()
 	for subdomain, want := range map[happydns.Subdomain]uint32{"www": 600, "mail": 600, "fast": 300} {
-		records, err := uc.List(svcs[subdomain][0], "example.com.", 600)
+		records, err := service.ListRecords(svcs[subdomain][0], "example.com.", 600)
 		if err != nil {
 			t.Fatalf("List: %v", err)
 		}

@@ -36,15 +36,13 @@ import (
 // Zone, re-analysing the affected service to keep the zone consistent and
 // promoting orphan records to proper services when possible.
 type DeleteRecordUsecase struct {
-	serviceListRecordsUC  *service.ListRecordsUsecase
 	serviceSearchRecordUC *service.SearchRecordUsecase
 }
 
 // NewDeleteRecordUsecase constructs a DeleteRecordUsecase with the given
-// service record-listing and record-search dependencies.
-func NewDeleteRecordUsecase(serviceListRecordsUC *service.ListRecordsUsecase, serviceSearchRecordUC *service.SearchRecordUsecase) *DeleteRecordUsecase {
+// record-search dependency.
+func NewDeleteRecordUsecase(serviceSearchRecordUC *service.SearchRecordUsecase) *DeleteRecordUsecase {
 	return &DeleteRecordUsecase{
-		serviceListRecordsUC:  serviceListRecordsUC,
 		serviceSearchRecordUC: serviceSearchRecordUC,
 	}
 }
@@ -63,7 +61,7 @@ func (uc *DeleteRecordUsecase) Delete(zone *happydns.Zone, origin string, record
 	}
 
 	record = helpers.RRAbsolute(helpers.CopyRecord(record), origin)
-	newsvcs, err := reanalyze(uc.serviceListRecordsUC, svc, origin, func(rrs []happydns.Record) ([]happydns.Record, error) {
+	newsvcs, err := reanalyze(svc, origin, func(rrs []happydns.Record) ([]happydns.Record, error) {
 		i, err := findRecord(rrs, record)
 		if err != nil {
 			return nil, err
@@ -74,7 +72,7 @@ func (uc *DeleteRecordUsecase) Delete(zone *happydns.Zone, origin string, record
 		return err
 	}
 
-	return replaceEdited(uc.serviceListRecordsUC, zone, origin, dn, svc, newsvcs[dn])
+	return replaceEdited(zone, origin, dn, svc, newsvcs[dn])
 }
 
 // isOrphan tells whether svc is an Orphan, holding a record no service
@@ -87,7 +85,7 @@ func isOrphan(svc *happydns.Service) bool {
 // reanalyzeOrphans re-analyses the records of all the Orphans of dn, and puts
 // the services found in place of these Orphans, each on its own subdomain. An
 // Orphan the analysis leaves an orphan is kept as it was.
-func reanalyzeOrphans(lister *service.ListRecordsUsecase, zone *happydns.Zone, origin string, dn happydns.Subdomain) error {
+func reanalyzeOrphans(zone *happydns.Zone, origin string, dn happydns.Subdomain) error {
 	var orphans, others []*happydns.Service
 	var records []happydns.Record
 
@@ -97,7 +95,7 @@ func reanalyzeOrphans(lister *service.ListRecordsUsecase, zone *happydns.Zone, o
 			continue
 		}
 
-		svc_rrs, err := lister.List(svc, origin, 0)
+		svc_rrs, err := service.ListRecords(svc, origin, 0)
 		if err != nil {
 			return err
 		}

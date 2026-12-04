@@ -34,17 +34,15 @@ import (
 type UpdateRecordUsecase struct {
 	addRecordUC           *AddRecordUsecase
 	deleteRecordUC        *DeleteRecordUsecase
-	serviceListRecordsUC  *service.ListRecordsUsecase
 	serviceSearchRecordUC *service.SearchRecordUsecase
 }
 
 // NewUpdateRecordUsecase constructs an UpdateRecordUsecase. The add and
 // delete use cases are used when the record moves to another subdomain.
-func NewUpdateRecordUsecase(addRecordUC *AddRecordUsecase, deleteRecordUC *DeleteRecordUsecase, serviceListRecordsUC *service.ListRecordsUsecase, serviceSearchRecordUC *service.SearchRecordUsecase) *UpdateRecordUsecase {
+func NewUpdateRecordUsecase(addRecordUC *AddRecordUsecase, deleteRecordUC *DeleteRecordUsecase, serviceSearchRecordUC *service.SearchRecordUsecase) *UpdateRecordUsecase {
 	return &UpdateRecordUsecase{
 		addRecordUC:           addRecordUC,
 		deleteRecordUC:        deleteRecordUC,
-		serviceListRecordsUC:  serviceListRecordsUC,
 		serviceSearchRecordUC: serviceSearchRecordUC,
 	}
 }
@@ -67,7 +65,7 @@ func (uc *UpdateRecordUsecase) Update(zone *happydns.Zone, origin string, oldRec
 	newAbs := withServiceTTL(helpers.CopyRecord(newRecord), svc)
 	newAbs.Header().Name = helpers.DomainFQDN(newAbs.Header().Name, origin)
 
-	newsvcs, err := reanalyze(uc.serviceListRecordsUC, svc, origin, func(rrs []happydns.Record) ([]happydns.Record, error) {
+	newsvcs, err := reanalyze(svc, origin, func(rrs []happydns.Record) ([]happydns.Record, error) {
 		i, err := findRecord(rrs, oldAbs)
 		if err != nil {
 			return nil, err
@@ -89,7 +87,7 @@ func (uc *UpdateRecordUsecase) Update(zone *happydns.Zone, origin string, oldRec
 		}
 	}
 
-	return replaceEdited(uc.serviceListRecordsUC, zone, origin, dn, svc, newsvcs[dn])
+	return replaceEdited(zone, origin, dn, svc, newsvcs[dn])
 }
 
 // withServiceTTL gives record, when it has no TTL, the TTL of svc: 0 when svc

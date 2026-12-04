@@ -29,19 +29,11 @@ import (
 	"git.happydns.org/happyDomain/model"
 )
 
-// ListRecordsUsecase expands a Service into its raw DNS records.
-type ListRecordsUsecase struct{}
-
-// NewListRecordsUsecase returns a new ListRecordsUsecase.
-func NewListRecordsUsecase() *ListRecordsUsecase {
-	return &ListRecordsUsecase{}
-}
-
-// List generates the DNS records produced by svc.  Record names are made
-// absolute relative to origin and any record whose TTL is zero inherits
-// defaultTTL.  When svc.Ttl is non-zero it overrides defaultTTL for all
-// records of this service.
-func (uc *ListRecordsUsecase) List(svc *happydns.Service, origin string, defaultTTL uint32) ([]happydns.Record, error) {
+// ListRecords gives copies of the records of svc as published: their names
+// made absolute from origin (left relative to the zone when origin is empty)
+// and their TTL the one each is published at, defaultTTL being the default
+// TTL of the zone.
+func ListRecords(svc *happydns.Service, origin string, defaultTTL uint32) ([]happydns.Record, error) {
 	records, err := svc.Service.GetRecords(svc.Domain, svc.PublishedTTL(0, defaultTTL), origin)
 	if err != nil {
 		return nil, fmt.Errorf("during %s generation: %w", reflect.TypeOf(svc.Service).Elem().Name(), err)

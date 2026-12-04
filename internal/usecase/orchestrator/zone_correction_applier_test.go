@@ -32,7 +32,6 @@ import (
 	providerReg "git.happydns.org/happyDomain/internal/providerregistry"
 	domainlogUC "git.happydns.org/happyDomain/internal/usecase/domain_log"
 	"git.happydns.org/happyDomain/internal/usecase/orchestrator"
-	serviceUC "git.happydns.org/happyDomain/internal/usecase/service"
 	zoneUC "git.happydns.org/happyDomain/internal/usecase/zone"
 	"git.happydns.org/happyDomain/model"
 	"git.happydns.org/happyDomain/services/abstract"
@@ -162,7 +161,7 @@ func buildTestApplier(
 	domainUpdater *mockDomainUpdater,
 	storage *inMemoryZoneStorage,
 ) *orchestrator.ZoneCorrectionApplierUsecase {
-	listRecords := zoneUC.NewListRecordsUsecase(serviceUC.NewListRecordsUsecase())
+	listRecords := zoneUC.NewListRecordsUsecase()
 	lister := orchestrator.NewZoneCorrectionListerUsecase(
 		providerGetter,
 		listRecords,

@@ -33,8 +33,8 @@ import (
 // reanalyze gives the services the records of svc make once edit changed
 // them. edit is given the records of svc as published under origin, their
 // names absolute; none is analysed when it leaves no record.
-func reanalyze(lister *service.ListRecordsUsecase, svc *happydns.Service, origin string, edit func([]happydns.Record) ([]happydns.Record, error)) (map[happydns.Subdomain][]*happydns.Service, error) {
-	rrs, err := lister.List(svc, origin, 0)
+func reanalyze(svc *happydns.Service, origin string, edit func([]happydns.Record) ([]happydns.Record, error)) (map[happydns.Subdomain][]*happydns.Service, error) {
+	rrs, err := service.ListRecords(svc, origin, 0)
 	if err != nil {
 		return nil, err
 	}
@@ -65,11 +65,11 @@ func findRecord(rrs []happydns.Record, record happydns.Record) (int, error) {
 // replaceEdited puts newsvcs, the services an edited svc became, in place of
 // svc among the services of dn (see replaceService). An edited Orphan may
 // complete the other Orphans of dn into a service: they are re-analysed.
-func replaceEdited(lister *service.ListRecordsUsecase, zone *happydns.Zone, origin string, dn happydns.Subdomain, svc *happydns.Service, newsvcs []*happydns.Service) error {
+func replaceEdited(zone *happydns.Zone, origin string, dn happydns.Subdomain, svc *happydns.Service, newsvcs []*happydns.Service) error {
 	replaceService(zone, dn, svc, newsvcs, origin)
 
 	if isOrphan(svc) {
-		return reanalyzeOrphans(lister, zone, origin, dn)
+		return reanalyzeOrphans(zone, origin, dn)
 	}
 	return nil
 }
@@ -83,10 +83,10 @@ func replaceService(zone *happydns.Zone, dn happydns.Subdomain, svc *happydns.Se
 	switch len(newsvcs) {
 	case 0:
 	case 1:
-		transferMetadata(svc, newsvcs[0], origin, 0)
+		transferMetadata(svc, newsvcs[0], 0)
 	default:
 		if heir := largestPart(svc, newsvcs, origin); heir != nil {
-			transferMetadata(svc, heir, origin, 0)
+			transferMetadata(svc, heir, 0)
 		}
 	}
 

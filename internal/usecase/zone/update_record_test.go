@@ -82,7 +82,7 @@ func servicesOfType(services []*happydns.Service, svctype string) []*happydns.Se
 func recordsOfService(t *testing.T, svc *happydns.Service) string {
 	t.Helper()
 
-	rrs, err := serviceUC.NewListRecordsUsecase().List(svc, updateOrigin, 3600)
+	rrs, err := serviceUC.ListRecords(svc, updateOrigin, 3600)
 	if err != nil {
 		t.Fatalf("List: %v", err)
 	}
@@ -94,12 +94,10 @@ func recordsOfService(t *testing.T, svc *happydns.Service) string {
 }
 
 func newUpdateRecordUsecase() *zoneUC.UpdateRecordUsecase {
-	list := serviceUC.NewListRecordsUsecase()
 	return zoneUC.NewUpdateRecordUsecase(
-		zoneUC.NewAddRecordUsecase(list),
-		zoneUC.NewDeleteRecordUsecase(list, serviceUC.NewSearchRecordUsecase(list)),
-		list,
-		serviceUC.NewSearchRecordUsecase(list),
+		zoneUC.NewAddRecordUsecase(),
+		zoneUC.NewDeleteRecordUsecase(serviceUC.NewSearchRecordUsecase()),
+		serviceUC.NewSearchRecordUsecase(),
 	)
 }
 
@@ -233,7 +231,7 @@ func Test_AddRecordNSJoinsOrigin(t *testing.T) {
 	)
 	id := zone.Services[""][0].Id
 
-	err := zoneUC.NewAddRecordUsecase(serviceUC.NewListRecordsUsecase()).Add(zone, updateOrigin, mustRelativeRR(t, "@ 3600 IN NS ns1.example.com."))
+	err := zoneUC.NewAddRecordUsecase().Add(zone, updateOrigin, mustRelativeRR(t, "@ 3600 IN NS ns1.example.com."))
 	if err != nil {
 		t.Fatalf("Add: %v", err)
 	}
@@ -257,7 +255,7 @@ func Test_AddRecordSOAJoinsNSOnlyOrigin(t *testing.T) {
 	}
 	id := zone.Services[""][0].Id
 
-	err := zoneUC.NewAddRecordUsecase(serviceUC.NewListRecordsUsecase()).Add(zone, updateOrigin, mustRelativeRR(t, "@ 86400 IN SOA ns.example.com. hostmaster.example.com. 1 172800 3600 2419200 86400"))
+	err := zoneUC.NewAddRecordUsecase().Add(zone, updateOrigin, mustRelativeRR(t, "@ 86400 IN SOA ns.example.com. hostmaster.example.com. 1 172800 3600 2419200 86400"))
 	if err != nil {
 		t.Fatalf("Add: %v", err)
 	}
@@ -278,7 +276,7 @@ func Test_AddRecordSOAJoinsNSOnlyOrigin(t *testing.T) {
 func Test_AddRecordDoesNotMergeUnrelated(t *testing.T) {
 	zone := analyzedZone(t, "@ 3600 IN TXT \"v=spf1 -all\"")
 
-	err := zoneUC.NewAddRecordUsecase(serviceUC.NewListRecordsUsecase()).Add(zone, updateOrigin, mustRelativeRR(t, "@ 3600 IN TXT \"hello\""))
+	err := zoneUC.NewAddRecordUsecase().Add(zone, updateOrigin, mustRelativeRR(t, "@ 3600 IN TXT \"hello\""))
 	if err != nil {
 		t.Fatalf("Add: %v", err)
 	}
@@ -296,8 +294,7 @@ func Test_DeleteRecordSOAKeepsServiceId(t *testing.T) {
 	)
 	id := zone.Services[""][0].Id
 
-	list := serviceUC.NewListRecordsUsecase()
-	err := zoneUC.NewDeleteRecordUsecase(list, serviceUC.NewSearchRecordUsecase(list)).Delete(zone, updateOrigin, mustRelativeRR(t, "@ IN SOA ns.example.com. hostmaster.example.com. 1 172800 3600 2419200 86400"))
+	err := zoneUC.NewDeleteRecordUsecase(serviceUC.NewSearchRecordUsecase()).Delete(zone, updateOrigin, mustRelativeRR(t, "@ IN SOA ns.example.com. hostmaster.example.com. 1 172800 3600 2419200 86400"))
 	if err != nil {
 		t.Fatalf("Delete: %v", err)
 	}
@@ -315,7 +312,7 @@ func Test_DeleteRecordSOAKeepsServiceId(t *testing.T) {
 func Test_AddRecordKeepsTheDefaultTTL(t *testing.T) {
 	zone := analyzedZone(t, "www 3600 IN A 192.0.2.1")
 
-	err := zoneUC.NewAddRecordUsecase(serviceUC.NewListRecordsUsecase()).Add(zone, updateOrigin, mustRelativeRR(t, "mail 3600 IN A 192.0.2.2"))
+	err := zoneUC.NewAddRecordUsecase().Add(zone, updateOrigin, mustRelativeRR(t, "mail 3600 IN A 192.0.2.2"))
 	if err != nil {
 		t.Fatalf("Add: %v", err)
 	}
@@ -323,7 +320,7 @@ func Test_AddRecordKeepsTheDefaultTTL(t *testing.T) {
 	if len(zone.Services["mail"]) != 1 {
 		t.Fatalf("expected 1 service on mail, got %d", len(zone.Services["mail"]))
 	}
-	rrs, err := serviceUC.NewListRecordsUsecase().List(zone.Services["mail"][0], updateOrigin, 600)
+	rrs, err := serviceUC.ListRecords(zone.Services["mail"][0], updateOrigin, 600)
 	if err != nil {
 		t.Fatalf("List: %v", err)
 	}
@@ -340,7 +337,7 @@ func Test_AddRecordOwnTTLKeepsSiblings(t *testing.T) {
 		"@ 3600 IN MX 20 b.example.com.",
 	)
 
-	err := zoneUC.NewAddRecordUsecase(serviceUC.NewListRecordsUsecase()).Add(zone, updateOrigin, mustRelativeRR(t, "@ 60 IN MX 30 c.example.com."))
+	err := zoneUC.NewAddRecordUsecase().Add(zone, updateOrigin, mustRelativeRR(t, "@ 60 IN MX 30 c.example.com."))
 	if err != nil {
 		t.Fatalf("Add: %v", err)
 	}
@@ -352,7 +349,7 @@ func Test_AddRecordOwnTTLKeepsSiblings(t *testing.T) {
 	if mxs[0].Ttl != 0 {
 		t.Errorf("MX service has TTL %d, want 0 (the default one)", mxs[0].Ttl)
 	}
-	rrs, err := serviceUC.NewListRecordsUsecase().List(mxs[0], updateOrigin, 600)
+	rrs, err := serviceUC.ListRecords(mxs[0], updateOrigin, 600)
 	if err != nil {
 		t.Fatalf("List: %v", err)
 	}
@@ -395,8 +392,7 @@ func ownTTLZone(t *testing.T) (*happydns.Zone, *happydns.Service) {
 func Test_DeleteRecordServiceOwnTTL(t *testing.T) {
 	zone, _ := ownTTLZone(t)
 
-	list := serviceUC.NewListRecordsUsecase()
-	err := zoneUC.NewDeleteRecordUsecase(list, serviceUC.NewSearchRecordUsecase(list)).Delete(zone, updateOrigin, mustRelativeRR(t, "fast IN A 192.0.2.3"))
+	err := zoneUC.NewDeleteRecordUsecase(serviceUC.NewSearchRecordUsecase()).Delete(zone, updateOrigin, mustRelativeRR(t, "fast IN A 192.0.2.3"))
 	if err != nil {
 		t.Fatalf("Delete: %v", err)
 	}

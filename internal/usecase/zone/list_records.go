@@ -34,16 +34,11 @@ import (
 
 // ListRecordsUsecase expands the service tree of a Zone into flat lists of raw
 // DNS records and provides helpers to render them as a standard zone file.
-type ListRecordsUsecase struct {
-	serviceListRecordsUC *service.ListRecordsUsecase
-}
+type ListRecordsUsecase struct{}
 
-// NewListRecordsUsecase constructs a ListRecordsUsecase with the given
-// service record-listing dependency.
-func NewListRecordsUsecase(serviceListRecordsUC *service.ListRecordsUsecase) *ListRecordsUsecase {
-	return &ListRecordsUsecase{
-		serviceListRecordsUC: serviceListRecordsUC,
-	}
+// NewListRecordsUsecase constructs a ListRecordsUsecase.
+func NewListRecordsUsecase() *ListRecordsUsecase {
+	return &ListRecordsUsecase{}
 }
 
 // ToZoneFile renders all records of zone as a standard zone-file string,
@@ -74,7 +69,7 @@ func (uc *ListRecordsUsecase) List(domain *happydns.Domain, zone *happydns.Zone)
 
 	for _, services := range zone.Services {
 		for _, svc := range services {
-			svcRRs, err = uc.serviceListRecordsUC.List(svc, domain.DomainName, zone.DefaultTTL)
+			svcRRs, err = service.ListRecords(svc, domain.DomainName, zone.DefaultTTL)
 			if err != nil {
 				return
 			}

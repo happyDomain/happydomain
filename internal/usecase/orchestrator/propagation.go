@@ -27,6 +27,7 @@ import (
 	"github.com/miekg/dns"
 
 	svc "git.happydns.org/happyDomain/internal/serviceanalyzer"
+	serviceUC "git.happydns.org/happyDomain/internal/usecase/service"
 	zoneUC "git.happydns.org/happyDomain/internal/usecase/zone"
 	"git.happydns.org/happyDomain/model"
 )
@@ -62,12 +63,12 @@ func SetPropagationTimes(
 	// the longest TTL of its records.
 	ttlOf := func(s *happydns.Service) (ttl uint32) {
 		ttl = s.PublishedTTL(0, oldDefaultTTL)
-		records, err := s.Service.GetRecords(s.Domain, s.Ttl, origin)
+		records, err := serviceUC.ListRecords(s, "", oldDefaultTTL)
 		if err != nil {
 			return
 		}
 		for _, rr := range records {
-			ttl = max(ttl, s.PublishedTTL(rr.Header().Ttl, oldDefaultTTL))
+			ttl = max(ttl, rr.Header().Ttl)
 		}
 		return
 	}

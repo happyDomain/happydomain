@@ -89,7 +89,7 @@ func TestTransferMetadata_TTL(t *testing.T) {
 			newSvc := ttlService(tc.newTTL, tc.records...)
 			published := publishedTTLs(newSvc, tc.defaultTTL)
 
-			transferMetadata(oldSvc, newSvc, "example.com.", tc.defaultTTL)
+			transferMetadata(oldSvc, newSvc, tc.defaultTTL)
 
 			if newSvc.Ttl != tc.wantTTL {
 				t.Errorf("TTL of the service = %d, want %d", newSvc.Ttl, tc.wantTTL)

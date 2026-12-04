@@ -30,23 +30,18 @@ import (
 
 // SearchRecordUsecase locates the Service and subdomain that own a given DNS
 // record within a Zone.
-type SearchRecordUsecase struct {
-	serviceListRecordsUC *ListRecordsUsecase
-}
+type SearchRecordUsecase struct{}
 
-// NewSearchRecordUsecase returns a SearchRecordUsecase backed by the provided
-// ListRecordsUsecase.
-func NewSearchRecordUsecase(serviceListRecordsUC *ListRecordsUsecase) *SearchRecordUsecase {
-	return &SearchRecordUsecase{
-		serviceListRecordsUC: serviceListRecordsUC,
-	}
+// NewSearchRecordUsecase returns a SearchRecordUsecase.
+func NewSearchRecordUsecase() *SearchRecordUsecase {
+	return &SearchRecordUsecase{}
 }
 
 // ExistsInService reports whether record, relative to origin, is produced by
 // svc.  Two records are considered equal when their name, type, class, and
 // RDATA all match.
 func (uc *SearchRecordUsecase) ExistsInService(svc *happydns.Service, origin string, record happydns.Record) (bool, error) {
-	records, err := uc.serviceListRecordsUC.List(svc, origin, 0)
+	records, err := ListRecords(svc, origin, 0)
 	if err != nil {
 		return false, err
 	}

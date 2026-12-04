@@ -26,8 +26,8 @@ import (
 	"slices"
 	"strings"
 
-	"git.happydns.org/happyDomain/internal/helpers"
 	intsvc "git.happydns.org/happyDomain/internal/serviceanalyzer"
+	"git.happydns.org/happyDomain/internal/usecase/service"
 	"git.happydns.org/happyDomain/model"
 )
 
@@ -35,15 +35,14 @@ import (
 // false when its body cannot give them (e.g. a legacy body without its
 // record).
 func serviceRData(svc *happydns.Service, origin string) (parts []string, ok bool) {
-	records, err := svc.Service.GetRecords(svc.Domain, svc.Ttl, origin)
+	// Compare the records as published, their names, in the owner and the
+	// RDATA, made absolute.
+	records, err := service.ListRecords(svc, origin, 0)
 	if err != nil {
 		return nil, false
 	}
 
 	for _, rr := range records {
-		// Compare the records as published, their names, in the owner and
-		// the RDATA, made absolute.
-		rr = helpers.RecordAbsolute(helpers.CopyRecord(rr), origin, svc.Domain)
 		// Keep the owner name and the RDATA, not the TTL: records that
 		// differ only by their name (keys of several addresses on one
 		// domain) belong to different services. DNS names are
@@ -57,7 +56,7 @@ func serviceRData(svc *happydns.Service, origin string) (parts []string, ok bool
 
 // transferMetadata copies metadata fields from an old service to a new one
 // and calls EnrichFromPrevious if the new service body implements MetadataEnricher.
-func transferMetadata(oldSvc, newSvc *happydns.Service, origin string, defaultTTL uint32) {
+func transferMetadata(oldSvc, newSvc *happydns.Service, defaultTTL uint32) {
 	newSvc.Id = oldSvc.Id
 	newSvc.UserComment = oldSvc.UserComment
 	newSvc.OwnerId = oldSvc.OwnerId
@@ -65,7 +64,7 @@ func transferMetadata(oldSvc, newSvc *happydns.Service, origin string, defaultTT
 	newSvc.PropagatedAt = oldSvc.PropagatedAt
 
 	if oldSvc.Ttl != 0 && oldSvc.Ttl != newSvc.Ttl {
-		keepServiceTTL(oldSvc.Ttl, newSvc, origin, defaultTTL)
+		keepServiceTTL(oldSvc.Ttl, newSvc, defaultTTL)
 	}
 
 	if enricher, ok := newSvc.Service.(happydns.MetadataEnricher); ok {
@@ -77,10 +76,10 @@ func transferMetadata(oldSvc, newSvc *happydns.Service, origin string, defaultTT
 // continues, while some of its records are still published at it: otherwise
 // the TTL its records gave stands. The TTL each record is published at does
 // not change.
-func keepServiceTTL(ttl uint32, newSvc *happydns.Service, origin string, defaultTTL uint32) {
-	records, err := newSvc.Service.GetRecords(newSvc.Domain, newSvc.Ttl, origin)
+func keepServiceTTL(ttl uint32, newSvc *happydns.Service, defaultTTL uint32) {
+	records, err := service.ListRecords(newSvc, "", defaultTTL)
 	if err != nil || !slices.ContainsFunc(records, func(rr happydns.Record) bool {
-		return newSvc.PublishedTTL(rr.Header().Ttl, defaultTTL) == ttl
+		return rr.Header().Ttl == ttl
 	}) {
 		return
 	}
@@ -271,7 +270,7 @@ func ReassociateMetadata(oldServices, newServices map[happydns.Subdomain][]*happ
 	for dn, newSvcs := range newServices {
 		for _, newSvc := range newSvcs {
 			if old := matches[newSvc].Old; old != nil {
-				transferMetadata(old, newSvc, origin, defaultTTL)
+				transferMetadata(old, newSvc, defaultTTL)
 			} else {
 				unmatched[dn] = append(unmatched[dn], newSvc)
 			}
@@ -319,7 +318,7 @@ func ReassociatePublished(wip, previous, published map[happydns.Subdomain][]*hap
 
 	for newSvc, match := range MatchServices(candidates, unmatched, origin) {
 		if match.Old != nil {
-			transferMetadata(left[match.Old.Id.String()], newSvc, origin, defaultTTL)
+			transferMetadata(left[match.Old.Id.String()], newSvc, defaultTTL)
 		}
 	}
 }

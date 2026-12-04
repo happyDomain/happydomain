@@ -99,14 +99,13 @@ func newFixture(t *testing.T, maxPerUser int) *fixture {
 // service builds a use case on the storage of the fixture, editing the zones
 // through zones.
 func (f *fixture) service(zones zonetemplate.EditableZoneActor, maxPerUser int) *zonetemplate.Service {
-	list := serviceUC.NewListRecordsUsecase()
-	search := serviceUC.NewSearchRecordUsecase(list)
-	add := zoneUC.NewAddRecordUsecase(list)
-	del := zoneUC.NewDeleteRecordUsecase(list, search)
+	search := serviceUC.NewSearchRecordUsecase()
+	add := zoneUC.NewAddRecordUsecase()
+	del := zoneUC.NewDeleteRecordUsecase(search)
 	return zonetemplate.NewService(
 		f.store,
 		serviceUC.NewValidateServiceUsecase(),
-		records{add: add, del: del, upd: zoneUC.NewUpdateRecordUsecase(add, del, list, search)},
+		records{add: add, del: del, upd: zoneUC.NewUpdateRecordUsecase(add, del, search)},
 		zones,
 		maxPerUser,
 	)
@@ -153,7 +152,7 @@ func (f *fixture) newZone(t *testing.T, origin, text string) (*happydns.Domain, 
 // recordsOf lists the records of a zone, as text, sorted.
 func recordsOf(t *testing.T, origin string, zone *happydns.Zone) []string {
 	t.Helper()
-	rrs, err := zoneUC.NewListRecordsUsecase(serviceUC.NewListRecordsUsecase()).List(&happydns.Domain{DomainName: origin}, zone)
+	rrs, err := zoneUC.NewListRecordsUsecase().List(&happydns.Domain{DomainName: origin}, zone)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -61,9 +61,9 @@ type Service struct {
 // use cases into all zone-level use cases.
 func NewZoneUsecases(store ZoneStorage, serviceUC *service.Service) *Service {
 	getZone := NewGetZoneUsecase(store)
-	listRecords := NewListRecordsUsecase(serviceUC.ListRecordsUC)
-	addRecord := NewAddRecordUsecase(serviceUC.ListRecordsUC)
-	deleteRecord := NewDeleteRecordUsecase(serviceUC.ListRecordsUC, serviceUC.SearchRecordUC)
+	listRecords := NewListRecordsUsecase()
+	addRecord := NewAddRecordUsecase()
+	deleteRecord := NewDeleteRecordUsecase(serviceUC.SearchRecordUC)
 
 	return &Service{
 		AddRecordUC:    addRecord,
@@ -73,7 +73,7 @@ func NewZoneUsecases(store ZoneStorage, serviceUC *service.Service) *Service {
 		DiffZoneUC:     NewZoneDifferUsecase(getZone, listRecords),
 		GetZoneUC:      getZone,
 		ListRecordsUC:  listRecords,
-		UpdateRecordUC: NewUpdateRecordUsecase(addRecord, deleteRecord, serviceUC.ListRecordsUC, serviceUC.SearchRecordUC),
+		UpdateRecordUC: NewUpdateRecordUsecase(addRecord, deleteRecord, serviceUC.SearchRecordUC),
 		UpdateZoneUC:   NewUpdateZoneUsease(store, getZone),
 	}
 }

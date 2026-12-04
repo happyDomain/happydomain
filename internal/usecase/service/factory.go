@@ -21,7 +21,7 @@
 
 // Package service implements use cases that operate on individual DNS services
 // (the logical groupings of records within a zone subdomain).  It provides:
-//   - ListRecordsUsecase – expands a Service into its constituent DNS records.
+//   - ListRecords – expands a Service into its constituent DNS records.
 //   - SearchRecordUsecase – locates the Service and subdomain that owns a given
 //     record within a Zone.
 //   - ValidateServiceUsecase – verifies that a ServiceBody can generate at least
@@ -39,18 +39,14 @@ import (
 // Service is the facade for all service-level use cases.  Callers should use
 // its methods rather than reaching into the embedded use-case structs directly.
 type Service struct {
-	ListRecordsUC     *ListRecordsUsecase
 	SearchRecordUC    *SearchRecordUsecase
 	ValidateServiceUC *ValidateServiceUsecase
 }
 
 // NewServiceUsecases wires and returns a ready-to-use Service facade.
 func NewServiceUsecases() *Service {
-	ListRecordsUC := NewListRecordsUsecase()
-
 	return &Service{
-		ListRecordsUC:     ListRecordsUC,
-		SearchRecordUC:    NewSearchRecordUsecase(ListRecordsUC),
+		SearchRecordUC:    NewSearchRecordUsecase(),
 		ValidateServiceUC: NewValidateServiceUsecase(),
 	}
 }
@@ -58,7 +54,7 @@ func NewServiceUsecases() *Service {
 // ListRecords expands the given service into its constituent DNS records,
 // qualifying names relative to domain and applying the zone's default TTL.
 func (s *Service) ListRecords(domain *happydns.Domain, zone *happydns.Zone, service *happydns.Service) ([]happydns.Record, error) {
-	return s.ListRecordsUC.List(service, domain.DomainName, zone.DefaultTTL)
+	return ListRecords(service, domain.DomainName, zone.DefaultTTL)
 }
 
 // ValidateService verifies that body generates at least one DNS record and

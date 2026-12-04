@@ -24,22 +24,16 @@ package zone
 import (
 	"git.happydns.org/happyDomain/internal/helpers"
 	intsvc "git.happydns.org/happyDomain/internal/serviceanalyzer"
-	"git.happydns.org/happyDomain/internal/usecase/service"
 	"git.happydns.org/happyDomain/model"
 )
 
 // AddRecordUsecase handles adding a single DNS record to an in-memory Zone,
 // merging it into an existing compatible service or registering a new one.
-type AddRecordUsecase struct {
-	serviceListRecordsUC *service.ListRecordsUsecase
-}
+type AddRecordUsecase struct{}
 
-// NewAddRecordUsecase constructs an AddRecordUsecase with the given service
-// record-listing dependency.
-func NewAddRecordUsecase(serviceListRecordsUC *service.ListRecordsUsecase) *AddRecordUsecase {
-	return &AddRecordUsecase{
-		serviceListRecordsUC: serviceListRecordsUC,
-	}
+// NewAddRecordUsecase constructs an AddRecordUsecase.
+func NewAddRecordUsecase() *AddRecordUsecase {
+	return &AddRecordUsecase{}
 }
 
 // Add inserts record into zone under origin. The record name is first
@@ -66,7 +60,7 @@ func (uc *AddRecordUsecase) Add(zone *happydns.Zone, origin string, record happy
 			// Is there such kind of service in the subdomain?
 			for _, s := range zone.Services[dn] {
 				if s.Type == newsvctype.Type {
-					mergedsvc, err := uc.merge(s, origin, record)
+					mergedsvc, err := merge(s, origin, record)
 					if err != nil {
 						return err
 					}
@@ -83,7 +77,7 @@ func (uc *AddRecordUsecase) Add(zone *happydns.Zone, origin string, record happy
 					break
 				}
 
-				mergedsvc, err := uc.merge(s, origin, record)
+				mergedsvc, err := merge(s, origin, record)
 				if err != nil {
 					return err
 				}
@@ -105,8 +99,8 @@ func (uc *AddRecordUsecase) Add(zone *happydns.Zone, origin string, record happy
 }
 
 // merge analyses the records of svc along with record.
-func (uc *AddRecordUsecase) merge(svc *happydns.Service, origin string, record happydns.Record) (map[happydns.Subdomain][]*happydns.Service, error) {
-	return reanalyze(uc.serviceListRecordsUC, svc, origin, func(rrs []happydns.Record) ([]happydns.Record, error) {
+func merge(svc *happydns.Service, origin string, record happydns.Record) (map[happydns.Subdomain][]*happydns.Service, error) {
+	return reanalyze(svc, origin, func(rrs []happydns.Record) ([]happydns.Record, error) {
 		return append([]happydns.Record{record}, rrs...), nil
 	})
 }

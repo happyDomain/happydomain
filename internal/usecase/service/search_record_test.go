@@ -14,7 +14,7 @@ import (
 )
 
 func TestExistsInService(t *testing.T) {
-	uc := service.NewSearchRecordUsecase(service.NewListRecordsUsecase())
+	uc := service.NewSearchRecordUsecase()
 
 	origin := "happydns.org."
 
@@ -52,7 +52,7 @@ func TestExistsInService(t *testing.T) {
 }
 
 func TestNotExistsInService(t *testing.T) {
-	uc := service.NewSearchRecordUsecase(service.NewListRecordsUsecase())
+	uc := service.NewSearchRecordUsecase()
 
 	origin := "happydns.org."
 
@@ -95,7 +95,7 @@ func TestNotExistsInService(t *testing.T) {
 }
 
 func TestExistsInRelativeService(t *testing.T) {
-	uc := service.NewSearchRecordUsecase(service.NewListRecordsUsecase())
+	uc := service.NewSearchRecordUsecase()
 
 	txtStr := "v=spf1 include:_spf.example.com. ~all"
 	rr, err := dns.NewRR("test 3600 IN TXT \"" + txtStr + "\"")

@@ -34,8 +34,7 @@ import (
 )
 
 func newDeleteRecordUsecase() *zoneUC.DeleteRecordUsecase {
-	list := serviceUC.NewListRecordsUsecase()
-	return zoneUC.NewDeleteRecordUsecase(list, serviceUC.NewSearchRecordUsecase(list))
+	return zoneUC.NewDeleteRecordUsecase(serviceUC.NewSearchRecordUsecase())
 }
 
 // zoneRecords gives every record the services of zone publish.

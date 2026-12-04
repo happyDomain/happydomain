@@ -27,7 +27,6 @@ import (
 	"testing"
 
 	"git.happydns.org/happyDomain/internal/usecase/orchestrator"
-	serviceUC "git.happydns.org/happyDomain/internal/usecase/service"
 	zoneUC "git.happydns.org/happyDomain/internal/usecase/zone"
 	"git.happydns.org/happyDomain/model"
 )
@@ -65,7 +64,7 @@ func (m *mockZoneRetriever) RetrieveZone(_ context.Context, _ *happydns.Provider
 }
 
 func newTestListRecordsUsecase() *zoneUC.ListRecordsUsecase {
-	return zoneUC.NewListRecordsUsecase(serviceUC.NewListRecordsUsecase())
+	return zoneUC.NewListRecordsUsecase()
 }
 
 func TestZoneCorrectionLister_List_Success(t *testing.T) {

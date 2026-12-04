@@ -36,14 +36,12 @@ import (
 )
 
 type ServiceSpecsController struct {
-	sSpecsServices     happydns.ServiceSpecsUsecase
-	listRecordsService *serviceUC.ListRecordsUsecase
+	sSpecsServices happydns.ServiceSpecsUsecase
 }
 
 func NewServiceSpecsController(sSpecsServices happydns.ServiceSpecsUsecase) *ServiceSpecsController {
 	return &ServiceSpecsController{
-		sSpecsServices:     sSpecsServices,
-		listRecordsService: serviceUC.NewListRecordsUsecase(),
+		sSpecsServices: sSpecsServices,
 	}
 }
 
@@ -173,7 +171,7 @@ func (ssc *ServiceSpecsController) GenerateRecords(c *gin.Context) {
 		return
 	}
 
-	records, err := ssc.listRecordsService.List(&happydns.Service{
+	records, err := serviceUC.ListRecords(&happydns.Service{
 		ServiceMeta: happydns.ServiceMeta{
 			Domain: domain,
 		},

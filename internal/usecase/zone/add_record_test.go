@@ -5,7 +5,6 @@ import (
 
 	"github.com/miekg/dns"
 
-	serviceUC "git.happydns.org/happyDomain/internal/usecase/service"
 	zoneUC "git.happydns.org/happyDomain/internal/usecase/zone"
 	"git.happydns.org/happyDomain/model"
 	"git.happydns.org/happyDomain/services"
@@ -13,7 +12,7 @@ import (
 )
 
 func Test_AddRecordSimple(t *testing.T) {
-	uc := zoneUC.NewAddRecordUsecase(serviceUC.NewListRecordsUsecase())
+	uc := zoneUC.NewAddRecordUsecase()
 
 	origin := "happydns.org."
 
@@ -45,7 +44,7 @@ func Test_AddRecordSimple(t *testing.T) {
 }
 
 func Test_AddRecordDoubleMX(t *testing.T) {
-	uc := zoneUC.NewAddRecordUsecase(serviceUC.NewListRecordsUsecase())
+	uc := zoneUC.NewAddRecordUsecase()
 
 	origin := "happydns.org."
 
@@ -94,7 +93,7 @@ func Test_AddRecordDoubleMX(t *testing.T) {
 }
 
 func Test_AddRecordDouble(t *testing.T) {
-	uc := zoneUC.NewAddRecordUsecase(serviceUC.NewListRecordsUsecase())
+	uc := zoneUC.NewAddRecordUsecase()
 
 	origin := "happydns.org."
 
@@ -143,7 +142,7 @@ func Test_AddRecordDouble(t *testing.T) {
 }
 
 func Test_AddRecordDoubleA(t *testing.T) {
-	uc := zoneUC.NewAddRecordUsecase(serviceUC.NewListRecordsUsecase())
+	uc := zoneUC.NewAddRecordUsecase()
 
 	origin := "happydns.org."
 
@@ -202,7 +201,7 @@ func Test_AddRecordDoubleA(t *testing.T) {
 }
 
 func Test_AddRecordRoot(t *testing.T) {
-	uc := zoneUC.NewAddRecordUsecase(serviceUC.NewListRecordsUsecase())
+	uc := zoneUC.NewAddRecordUsecase()
 
 	origin := "happydns.org."
 

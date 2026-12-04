@@ -13,7 +13,6 @@ import (
 )
 
 func TestListOneRecord(t *testing.T) {
-	uc := service.NewListRecordsUsecase()
 
 	origin := "happydns.org."
 
@@ -38,7 +37,7 @@ func TestListOneRecord(t *testing.T) {
 		t.Fatalf("Expected 1 service, got %d", len(s["test"]))
 	}
 
-	records, err := uc.List(s["test"][0], origin, defaultTTL)
+	records, err := service.ListRecords(s["test"][0], origin, defaultTTL)
 	if err != nil {
 		t.Fatalf("uc.List failed: %v", err)
 	}
@@ -61,7 +60,6 @@ func TestListOneRecord(t *testing.T) {
 }
 
 func TestListRecordDefaultTTL(t *testing.T) {
-	uc := service.NewListRecordsUsecase()
 
 	origin := "happydns.org."
 	var defaultTTL uint32 = 1234
@@ -79,7 +77,7 @@ func TestListRecordDefaultTTL(t *testing.T) {
 		t.Fatalf("AnalyzeZone failed: %v", err)
 	}
 
-	records, err := uc.List(s["test"][0], origin, defaultTTL)
+	records, err := service.ListRecords(s["test"][0], origin, defaultTTL)
 	if err != nil {
 		t.Fatalf("uc.List failed: %v", err)
 	}
@@ -90,7 +88,6 @@ func TestListRecordDefaultTTL(t *testing.T) {
 }
 
 func TestListRecordRelative(t *testing.T) {
-	uc := service.NewListRecordsUsecase()
 
 	var defaultTTL uint32 = 1234
 
@@ -107,7 +104,7 @@ func TestListRecordRelative(t *testing.T) {
 		t.Fatalf("AnalyzeZone failed: %v", err)
 	}
 
-	records, err := uc.List(s["test"][0], "", defaultTTL)
+	records, err := service.ListRecords(s["test"][0], "", defaultTTL)
 	if err != nil {
 		t.Fatalf("uc.List failed: %v", err)
 	}
