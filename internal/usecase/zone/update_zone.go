@@ -23,6 +23,7 @@ package zone
 
 import (
 	"fmt"
+	"time"
 
 	"git.happydns.org/happyDomain/model"
 )
@@ -43,8 +44,9 @@ func NewUpdateZoneUsease(store ZoneStorage, getZone *GetZoneUsecase) *UpdateZone
 }
 
 // Update fetches the zone identified by zoneID, applies updateFn to it, and
-// persists the result. It returns a ValidationError if updateFn changes the
-// zone identifier, or an InternalError if the storage write fails.
+// persists the result, dated as its last modification. It returns a
+// ValidationError if updateFn changes the zone identifier, or an
+// InternalError if the storage write fails.
 func (uc *UpdateZoneUsecase) Update(zoneID happydns.Identifier, updateFn func(*happydns.Zone)) error {
 	zone, err := uc.getZone.Get(zoneID)
 	if err != nil {
@@ -56,6 +58,7 @@ func (uc *UpdateZoneUsecase) Update(zoneID happydns.Identifier, updateFn func(*h
 	if !zone.Id.Equals(zoneID) {
 		return happydns.ValidationError{Msg: "you cannot change the zone identifier"}
 	}
+	zone.LastModified = time.Now()
 
 	err = uc.store.UpdateZone(zone)
 	if err != nil {
