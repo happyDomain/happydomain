@@ -53,9 +53,6 @@
         const i = n.indexOf(".");
         return i >= 0 ? n.slice(0, i) : n;
     }
-    function stripDot(s: string | undefined | null): string {
-        return (s ?? "").replace(/\.$/, "");
-    }
 
     // ── Initial form state, derived from raw records ─────────────────────
 
@@ -72,11 +69,11 @@
     const outgoingSRV = value.outgoingSRV as dnsTypeSRV | undefined;
 
     let incomingType = $state<string>(srvProtocol(incomingSRV) || "imaps");
-    let incomingHost = $state<string>(stripDot(incomingSRV?.Target) || "");
+    let incomingHost = $state<string>(incomingSRV?.Target ?? "");
     let incomingPort = $state<number>(incomingSRV?.Port ?? 993);
 
     let outgoingType = $state<string>(srvProtocol(outgoingSRV) || "submission");
-    let outgoingHost = $state<string>(stripDot(outgoingSRV?.Target) || "");
+    let outgoingHost = $state<string>(outgoingSRV?.Target ?? "");
     let outgoingPort = $state<number>(outgoingSRV?.Port ?? 587);
 
     let publishHTTP = $state<boolean>(
@@ -90,12 +87,12 @@
     // verbatim).
     const initialIncoming = JSON.stringify({
         type: srvProtocol(incomingSRV),
-        host: stripDot(incomingSRV?.Target),
+        host: incomingSRV?.Target ?? "",
         port: incomingSRV?.Port,
     });
     const initialOutgoing = JSON.stringify({
         type: srvProtocol(outgoingSRV),
-        host: stripDot(outgoingSRV?.Target),
+        host: outgoingSRV?.Target ?? "",
         port: outgoingSRV?.Port,
     });
     const initialPublishHTTP = untrack(() => publishHTTP);
@@ -178,7 +175,7 @@
             ? makeSRV(
                   `_${incomingType}._tcp`,
                   incomingPort,
-                  ensureTrailingDot(incomingHost),
+                  incomingHost,
                   baseIncomingTtl,
                   baseIncomingPriority,
                   baseIncomingWeight,
@@ -193,7 +190,7 @@
             ? makeSRV(
                   `_${outgoingType}._tcp`,
                   outgoingPort,
-                  ensureTrailingDot(outgoingHost),
+                  outgoingHost,
                   baseOutgoingTtl,
                   baseOutgoingPriority,
                   baseOutgoingWeight,
@@ -301,7 +298,7 @@
         specs={{
             id: "incomingHost",
             label: $t("services.email-autoconfig.hostname", { default: "Hostname" }),
-            placeholder: "imap.example.com",
+            placeholder: "imap.example.com.",
             type: "string",
             required: true,
             description: $t("services.email-autoconfig.incoming-hostname-desc", {
@@ -310,11 +307,10 @@
         }}
         bind:value={incomingHost}
     >
-        <!-- Stored as a full name: the record gets its final dot when saved. -->
         <DomainNameInput
             id="spec-incomingHost-incomingHost"
-            origin=""
-            placeholder="imap.example.com"
+            origin={origin.domain}
+            placeholder="imap.example.com."
             required
             bind:value={incomingHost}
         />
@@ -369,7 +365,7 @@
         specs={{
             id: "outgoingHost",
             label: $t("services.email-autoconfig.hostname", { default: "Hostname" }),
-            placeholder: "smtp.example.com",
+            placeholder: "smtp.example.com.",
             type: "string",
             required: true,
             description: $t("services.email-autoconfig.outgoing-hostname-desc", {
@@ -378,11 +374,10 @@
         }}
         bind:value={outgoingHost}
     >
-        <!-- Stored as a full name: the record gets its final dot when saved. -->
         <DomainNameInput
             id="spec-outgoingHost-outgoingHost"
-            origin=""
-            placeholder="smtp.example.com"
+            origin={origin.domain}
+            placeholder="smtp.example.com."
             required
             bind:value={outgoingHost}
         />

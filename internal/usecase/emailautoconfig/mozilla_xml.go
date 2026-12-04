@@ -106,8 +106,8 @@ func mozillaUsernameFormat(s *abstract.EmailAutoConfig) string {
 }
 
 // RenderMozillaXML returns a serialised Thunderbird config file for the
-// given EmailAutoConfig service.
-func RenderMozillaXML(s *abstract.EmailAutoConfig, domainName, emailAddress string) ([]byte, error) {
+// given EmailAutoConfig service, found in the zone of origin.
+func RenderMozillaXML(s *abstract.EmailAutoConfig, origin, domainName, emailAddress string) ([]byte, error) {
 	id := domainName
 	if id == "" {
 		id = emailAddress
@@ -123,7 +123,7 @@ func RenderMozillaXML(s *abstract.EmailAutoConfig, domainName, emailAddress stri
 		},
 	}
 
-	if host := s.IncomingHost(); host != "" {
+	if host := s.IncomingHost(origin); host != "" {
 		proto := s.IncomingType()
 		cfg.EmailProvider.IncomingServer = &mozillaIncomingServer{
 			Type:           mozillaIncomingType(proto),
@@ -135,7 +135,7 @@ func RenderMozillaXML(s *abstract.EmailAutoConfig, domainName, emailAddress stri
 		}
 	}
 
-	if host := s.OutgoingHost(); host != "" {
+	if host := s.OutgoingHost(origin); host != "" {
 		proto := s.OutgoingType()
 		cfg.EmailProvider.OutgoingServer = &mozillaOutgoingServer{
 			Type:           "smtp",

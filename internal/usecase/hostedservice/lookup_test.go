@@ -96,7 +96,7 @@ func TestFindService(t *testing.T) {
 	store := NewStore(domains, zones)
 
 	t.Run("first usable domain wins", func(t *testing.T) {
-		got, err := FindService[*abstract.EmailAutoConfig](store, "example.com.")
+		got, _, err := FindService[*abstract.EmailAutoConfig](store, "example.com.")
 		if err != nil {
 			t.Fatalf("FindService: %v", err)
 		}
@@ -106,7 +106,7 @@ func TestFindService(t *testing.T) {
 	})
 
 	t.Run("picks the requested type", func(t *testing.T) {
-		if _, err := FindService[*abstract.MTASTS](store, "example.com."); err != nil {
+		if _, _, err := FindService[*abstract.MTASTS](store, "example.com."); err != nil {
 			t.Errorf("FindService[MTASTS]: %v", err)
 		}
 	})
@@ -118,13 +118,13 @@ func TestFindService(t *testing.T) {
 			&hostedservicetest.FakeZones{ByID: map[string]*happydns.Zone{id.String(): zone}},
 		)
 
-		if _, err := FindService[*abstract.EmailAutoConfig](store, "mta.example."); !errors.Is(err, happydns.ErrNotFound) {
+		if _, _, err := FindService[*abstract.EmailAutoConfig](store, "mta.example."); !errors.Is(err, happydns.ErrNotFound) {
 			t.Errorf("FindService error = %v; want ErrNotFound", err)
 		}
 	})
 
 	t.Run("unknown domain", func(t *testing.T) {
-		if _, err := FindService[*abstract.EmailAutoConfig](store, "unknown.example."); !errors.Is(err, happydns.ErrNotFound) {
+		if _, _, err := FindService[*abstract.EmailAutoConfig](store, "unknown.example."); !errors.Is(err, happydns.ErrNotFound) {
 			t.Errorf("FindService error = %v; want ErrNotFound", err)
 		}
 	})
@@ -133,7 +133,7 @@ func TestFindService(t *testing.T) {
 		boom := errors.New("storage is down")
 		failing := NewStore(&hostedservicetest.FakeDomains{Err: boom}, zones)
 
-		if _, err := FindService[*abstract.EmailAutoConfig](failing, "example.com."); !errors.Is(err, boom) {
+		if _, _, err := FindService[*abstract.EmailAutoConfig](failing, "example.com."); !errors.Is(err, boom) {
 			t.Errorf("FindService error = %v; want the storage error", err)
 		}
 	})
@@ -240,7 +240,7 @@ func TestFindService_Subdomain(t *testing.T) {
 		".":                  nil,
 		"":                   nil,
 	} {
-		got, err := FindService[*abstract.MTASTS](store, fqdn)
+		got, _, err := FindService[*abstract.MTASTS](store, fqdn)
 		if want == nil {
 			if !errors.Is(err, happydns.ErrNotFound) {
 				t.Errorf("FindService(%q) = (%p, %v); want ErrNotFound", fqdn, got, err)
@@ -258,7 +258,7 @@ func TestFindService_Subdomain(t *testing.T) {
 			"example.com.": {"a.sub": deep},
 		})
 
-		if got, err := FindService[*abstract.MTASTS](store, "a.sub.example.com."); err != nil || got != deep {
+		if got, _, err := FindService[*abstract.MTASTS](store, "a.sub.example.com."); err != nil || got != deep {
 			t.Errorf("FindService = (%p, %v); want %p", got, err, deep)
 		}
 	})
@@ -270,7 +270,7 @@ func TestFindService_Subdomain(t *testing.T) {
 			"example.com.": {"sub": &abstract.MTASTS{}},
 		})
 
-		if _, err := FindService[*abstract.MTASTS](store, "example.com."); !errors.Is(err, happydns.ErrNotFound) {
+		if _, _, err := FindService[*abstract.MTASTS](store, "example.com."); !errors.Is(err, happydns.ErrNotFound) {
 			t.Errorf("FindService(apex) error = %v; want ErrNotFound", err)
 		}
 		if managed, err := IsManaged[*abstract.MTASTS](store, "mta-sts.example.com.", "mta-sts."); err != nil || managed {
@@ -292,7 +292,7 @@ func TestFindService_ClosestDomain(t *testing.T) {
 			"sub.example.com.": {"": inChild},
 		})
 
-		if got, err := FindService[*abstract.MTASTS](store, "sub.example.com."); err != nil || got != inChild {
+		if got, _, err := FindService[*abstract.MTASTS](store, "sub.example.com."); err != nil || got != inChild {
 			t.Errorf("FindService = (%p, %v); want the registered domain's %p", got, err, inChild)
 		}
 	})
@@ -303,7 +303,7 @@ func TestFindService_ClosestDomain(t *testing.T) {
 			"sub.example.com.": {"": &abstract.EmailAutoConfig{}},
 		})
 
-		if got, err := FindService[*abstract.MTASTS](store, "sub.example.com."); err != nil || got != inParent {
+		if got, _, err := FindService[*abstract.MTASTS](store, "sub.example.com."); err != nil || got != inParent {
 			t.Errorf("FindService = (%p, %v); want the parent's %p", got, err, inParent)
 		}
 	})
@@ -318,7 +318,7 @@ func TestFindService_ParentStorageError(t *testing.T) {
 	})
 	store.Domains.(*hostedservicetest.FakeDomains).ErrByName = map[string]error{"example.com.": boom}
 
-	if _, err := FindService[*abstract.MTASTS](store, "sub.example.com."); !errors.Is(err, boom) {
+	if _, _, err := FindService[*abstract.MTASTS](store, "sub.example.com."); !errors.Is(err, boom) {
 		t.Errorf("FindService error = %v; want the storage error", err)
 	}
 }
@@ -348,7 +348,7 @@ func TestFindServices_PublishedZone(t *testing.T) {
 	}
 
 	t.Run("work in progress first, then last published", func(t *testing.T) {
-		got, err := FindServices[*abstract.MTASTS](store(wipID, pubID, oldID), "example.com.")
+		got, _, err := FindServices[*abstract.MTASTS](store(wipID, pubID, oldID), "example.com.")
 		if err != nil {
 			t.Fatalf("FindServices: %v", err)
 		}
@@ -358,14 +358,14 @@ func TestFindServices_PublishedZone(t *testing.T) {
 	})
 
 	t.Run("nothing published yet", func(t *testing.T) {
-		got, err := FindServices[*abstract.MTASTS](store(wipID), "example.com.")
+		got, _, err := FindServices[*abstract.MTASTS](store(wipID), "example.com.")
 		if err != nil || len(got) != 1 || got[0] != wip {
 			t.Errorf("FindServices = (%v, %v); want [wip]", got, err)
 		}
 	})
 
 	t.Run("published zone cannot be loaded", func(t *testing.T) {
-		got, err := FindServices[*abstract.MTASTS](store(wipID, happydns.Identifier{0x99}), "example.com.")
+		got, _, err := FindServices[*abstract.MTASTS](store(wipID, happydns.Identifier{0x99}), "example.com.")
 		if err != nil || len(got) != 1 || got[0] != wip {
 			t.Errorf("FindServices = (%v, %v); want [wip]", got, err)
 		}
@@ -376,22 +376,45 @@ func TestFindServices_PublishedZone(t *testing.T) {
 		s := store(bareID, pubID)
 		s.Zones.(*hostedservicetest.FakeZones).ByID[bareID.String()] = bare
 
-		got, err := FindServices[*abstract.MTASTS](s, "example.com.")
+		got, _, err := FindServices[*abstract.MTASTS](s, "example.com.")
 		if err != nil || len(got) != 1 || got[0] != published {
 			t.Errorf("FindServices = (%v, %v); want [published]", got, err)
 		}
 	})
 
 	t.Run("FindService keeps returning the work in progress one", func(t *testing.T) {
-		got, err := FindService[*abstract.MTASTS](store(wipID, pubID), "example.com.")
+		got, _, err := FindService[*abstract.MTASTS](store(wipID, pubID), "example.com.")
 		if err != nil || got != wip {
 			t.Errorf("FindService = (%p, %v); want %p", got, err, wip)
 		}
 	})
 
 	t.Run("unknown domain", func(t *testing.T) {
-		if _, err := FindServices[*abstract.MTASTS](store(wipID), "unknown.example."); !errors.Is(err, happydns.ErrNotFound) {
+		if _, _, err := FindServices[*abstract.MTASTS](store(wipID), "unknown.example."); !errors.Is(err, happydns.ErrNotFound) {
 			t.Errorf("FindServices error = %v; want ErrNotFound", err)
 		}
 	})
+}
+
+// The lookup tells where it found the service: the zone it comes from, so
+// that the names its records store, relative, can be made full again.
+func TestFindService_Location(t *testing.T) {
+	store := storeWithZones(map[string]map[happydns.Subdomain]happydns.ServiceBody{
+		"example.com.":     {"": &abstract.MTASTS{}, "a.sub": &abstract.MTASTS{}},
+		"own.example.com.": {"": &abstract.MTASTS{}},
+	})
+
+	for fqdn, want := range map[string]Location{
+		"example.com.":       {Origin: "example.com."},
+		"A.sub.example.com.": {Origin: "example.com."},
+		"own.example.com":    {Origin: "own.example.com."},
+	} {
+		_, got, err := FindService[*abstract.MTASTS](store, fqdn)
+		if err != nil || got != want {
+			t.Errorf("FindService(%q) location = (%+v, %v); want %+v", fqdn, got, err, want)
+		}
+		if _, got, err := FindServices[*abstract.MTASTS](store, fqdn); err != nil || got != want {
+			t.Errorf("FindServices(%q) location = (%+v, %v); want %+v", fqdn, got, err, want)
+		}
+	}
 }

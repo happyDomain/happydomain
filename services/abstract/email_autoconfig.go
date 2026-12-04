@@ -28,6 +28,7 @@ import (
 
 	"github.com/miekg/dns"
 
+	"git.happydns.org/happyDomain/internal/helpers"
 	svc "git.happydns.org/happyDomain/internal/serviceanalyzer"
 	"git.happydns.org/happyDomain/model"
 )
@@ -92,20 +93,32 @@ func srvProtocol(srv *dns.SRV) string {
 	return name
 }
 
-// srvHost returns the SRV target with any trailing dot stripped.
-func srvHost(srv *dns.SRV) string {
+// srvTarget returns the SRV target as stored, with any trailing dot stripped.
+func srvTarget(srv *dns.SRV) string {
 	if srv == nil {
 		return ""
 	}
 	return strings.TrimSuffix(srv.Target, ".")
 }
 
+// srvHost returns the full name of the SRV target, relative to origin as
+// every name a record stores, with no trailing dot.
+func srvHost(srv *dns.SRV, origin string) string {
+	if srv == nil || srv.Target == "" {
+		return ""
+	}
+	return strings.TrimSuffix(helpers.DomainFQDN(srv.Target, origin), ".")
+}
+
 // IncomingType returns the incoming protocol identifier derived from the
 // stored SRV record, or "" when no incoming SRV is configured.
 func (s *EmailAutoConfig) IncomingType() string { return srvProtocol(s.IncomingSRV) }
 
-// IncomingHost returns the incoming hostname (no trailing dot).
-func (s *EmailAutoConfig) IncomingHost() string { return srvHost(s.IncomingSRV) }
+// IncomingHost returns the full incoming hostname (no trailing dot), origin
+// being the zone of the service.
+func (s *EmailAutoConfig) IncomingHost(origin string) string {
+	return srvHost(s.IncomingSRV, origin)
+}
 
 // IncomingPort returns the incoming port, or 0 when no incoming SRV is set.
 func (s *EmailAutoConfig) IncomingPort() uint16 {
@@ -119,8 +132,11 @@ func (s *EmailAutoConfig) IncomingPort() uint16 {
 // stored SRV record.
 func (s *EmailAutoConfig) OutgoingType() string { return srvProtocol(s.OutgoingSRV) }
 
-// OutgoingHost returns the outgoing hostname (no trailing dot).
-func (s *EmailAutoConfig) OutgoingHost() string { return srvHost(s.OutgoingSRV) }
+// OutgoingHost returns the full outgoing hostname (no trailing dot), origin
+// being the zone of the service.
+func (s *EmailAutoConfig) OutgoingHost(origin string) string {
+	return srvHost(s.OutgoingSRV, origin)
+}
 
 // OutgoingPort returns the outgoing port, or 0 when no outgoing SRV is set.
 func (s *EmailAutoConfig) OutgoingPort() uint16 {
@@ -154,13 +170,13 @@ func (s *EmailAutoConfig) GenComment() string {
 	var b strings.Builder
 
 	if srvConfigured(s.IncomingSRV) {
-		fmt.Fprintf(&b, "%s %s:%d", strings.ToUpper(s.IncomingType()), s.IncomingHost(), s.IncomingPort())
+		fmt.Fprintf(&b, "%s %s:%d", strings.ToUpper(s.IncomingType()), srvTarget(s.IncomingSRV), s.IncomingPort())
 	}
 	if srvConfigured(s.OutgoingSRV) {
 		if b.Len() > 0 {
 			b.WriteString(" + ")
 		}
-		fmt.Fprintf(&b, "%s %s:%d", s.OutgoingType(), s.OutgoingHost(), s.OutgoingPort())
+		fmt.Fprintf(&b, "%s %s:%d", s.OutgoingType(), srvTarget(s.OutgoingSRV), s.OutgoingPort())
 	}
 	if cnameConfigured(s.AutoconfigCNAME) || cnameConfigured(s.AutodiscoverCNAME) {
 		if b.Len() > 0 {

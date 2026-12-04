@@ -30,6 +30,8 @@ import (
 	"git.happydns.org/happyDomain/services/abstract"
 )
 
+// sampleService stores its targets as every service does: relative to the
+// zone, example.com.
 func sampleService() *abstract.EmailAutoConfig {
 	return &abstract.EmailAutoConfig{
 		DisplayName:      "Example Mail",
@@ -41,19 +43,19 @@ func sampleService() *abstract.EmailAutoConfig {
 			Hdr:    dns.RR_Header{Name: "_imaps._tcp", Rrtype: dns.TypeSRV, Class: dns.ClassINET, Ttl: 3600},
 			Weight: 1,
 			Port:   993,
-			Target: "imap.example.com.",
+			Target: "imap",
 		},
 		OutgoingSRV: &dns.SRV{
 			Hdr:    dns.RR_Header{Name: "_submission._tcp", Rrtype: dns.TypeSRV, Class: dns.ClassINET, Ttl: 3600},
 			Weight: 1,
 			Port:   587,
-			Target: "smtp.example.com.",
+			Target: "smtp",
 		},
 	}
 }
 
 func TestRenderMozillaXML(t *testing.T) {
-	body, err := RenderMozillaXML(sampleService(), "example.com", "user@example.com")
+	body, err := RenderMozillaXML(sampleService(), "example.com.", "example.com", "user@example.com")
 	if err != nil {
 		t.Fatalf("RenderMozillaXML: %v", err)
 	}
@@ -80,7 +82,7 @@ func TestRenderMozillaXML(t *testing.T) {
 }
 
 func TestRenderAutodiscoverXML(t *testing.T) {
-	body, err := RenderAutodiscoverXML(sampleService(), "example.com", "user@example.com")
+	body, err := RenderAutodiscoverXML(sampleService(), "example.com.", "example.com", "user@example.com")
 	if err != nil {
 		t.Fatalf("RenderAutodiscoverXML: %v", err)
 	}
@@ -100,6 +102,31 @@ func TestRenderAutodiscoverXML(t *testing.T) {
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("Autodiscover XML missing %q\nOutput:\n%s", want, out)
+		}
+	}
+}
+
+// A target outside the zone, or one stored as a full name, is given as is.
+func TestRender_AbsoluteTarget(t *testing.T) {
+	s := sampleService()
+	s.IncomingSRV.Target = "imap.example.net."
+	s.OutgoingSRV.Target = "smtp.example.com."
+
+	mozilla, err := RenderMozillaXML(s, "example.com.", "example.com", "user@example.com")
+	if err != nil {
+		t.Fatalf("RenderMozillaXML: %v", err)
+	}
+	autodiscover, err := RenderAutodiscoverXML(s, "example.com.", "example.com", "user@example.com")
+	if err != nil {
+		t.Fatalf("RenderAutodiscoverXML: %v", err)
+	}
+
+	for _, want := range []string{"imap.example.net<", "smtp.example.com<"} {
+		if !strings.Contains(string(mozilla), want) {
+			t.Errorf("Mozilla XML missing %q\nOutput:\n%s", want, mozilla)
+		}
+		if !strings.Contains(string(autodiscover), want) {
+			t.Errorf("Autodiscover XML missing %q\nOutput:\n%s", want, autodiscover)
 		}
 	}
 }

@@ -23,6 +23,7 @@ package emailautoconfig
 
 import (
 	"errors"
+	"strings"
 	"testing"
 
 	happydns "git.happydns.org/happyDomain/model"
@@ -120,6 +121,38 @@ func TestIsManaged_Subdomain(t *testing.T) {
 		got, err := uc.IsManaged(fqdn)
 		if err != nil || got != want {
 			t.Errorf("IsManaged(%q) = (%v, %v); want (%v, nil)", fqdn, got, err, want)
+		}
+	}
+}
+
+// The targets are relative to the zone, whatever subdomain the service is on:
+// the files give them in full, from the origin of the zone it was found in.
+func TestMozillaConfig_TargetsFromTheOriginOfTheZone(t *testing.T) {
+	zoneID := happydns.Identifier{0x42}
+	zone := &happydns.Zone{
+		ZoneMeta: happydns.ZoneMeta{Id: zoneID},
+		Services: map[happydns.Subdomain][]*happydns.Service{
+			"sub": {{Service: sampleService()}},
+		},
+	}
+	uc := NewUsecase(
+		&hostedservicetest.FakeDomains{ByName: map[string][]*happydns.Domain{
+			"example.com.": {{DomainName: "example.com.", ZoneHistory: []happydns.Identifier{zoneID}}},
+		}},
+		&hostedservicetest.FakeZones{ByID: map[string]*happydns.Zone{zoneID.String(): zone}},
+	)
+
+	body, err := uc.MozillaConfig("autoconfig.sub.example.com.", "user@sub.example.com")
+	if err != nil {
+		t.Fatalf("MozillaConfig: %v", err)
+	}
+	for _, want := range []string{
+		"<domain>sub.example.com</domain>",
+		"<hostname>imap.example.com</hostname>",
+		"<hostname>smtp.example.com</hostname>",
+	} {
+		if !strings.Contains(string(body), want) {
+			t.Errorf("Mozilla XML missing %q\nOutput:\n%s", want, body)
 		}
 	}
 }

@@ -46,16 +46,18 @@ func NewUsecase(domains hostedservice.DomainFinder, zones hostedservice.ZoneGett
 }
 
 // findService returns the EmailAutoConfig service of the domain behind the
-// given FQDN, whose autoconfig./autodiscover. prefix is stripped if present.
-func (uc *Usecase) findService(fqdn string) (*abstract.EmailAutoConfig, string, error) {
+// given FQDN, whose autoconfig./autodiscover. prefix is stripped if present,
+// the origin of the zone it was found in, and the domain without its final
+// dot.
+func (uc *Usecase) findService(fqdn string) (*abstract.EmailAutoConfig, string, string, error) {
 	parent, _ := hostedservice.StripPrefix(fqdn, discoveryPrefixes...)
 
-	svc, err := hostedservice.FindService[*abstract.EmailAutoConfig](uc.store, parent)
+	svc, loc, err := hostedservice.FindService[*abstract.EmailAutoConfig](uc.store, parent)
 	if err != nil {
-		return nil, "", err
+		return nil, "", "", err
 	}
 
-	return svc, strings.TrimSuffix(parent, "."), nil
+	return svc, loc.Origin, strings.TrimSuffix(parent, "."), nil
 }
 
 // IsManaged reports whether happyDomain hosts the email auto-configuration
@@ -68,20 +70,20 @@ func (uc *Usecase) IsManaged(fqdn string) (bool, error) {
 // emailAddress is optional and only used for the <emailProvider id=...>
 // attribute when the domain itself isn't enough.
 func (uc *Usecase) MozillaConfig(domainFQDN, emailAddress string) ([]byte, error) {
-	svc, bareDomain, err := uc.findService(domainFQDN)
+	svc, origin, bareDomain, err := uc.findService(domainFQDN)
 	if err != nil {
 		return nil, err
 	}
 
-	return RenderMozillaXML(svc, bareDomain, emailAddress)
+	return RenderMozillaXML(svc, origin, bareDomain, emailAddress)
 }
 
 // AutodiscoverConfig renders the Outlook-style XML for the given FQDN.
 func (uc *Usecase) AutodiscoverConfig(domainFQDN, emailAddress string) ([]byte, error) {
-	svc, bareDomain, err := uc.findService(domainFQDN)
+	svc, origin, bareDomain, err := uc.findService(domainFQDN)
 	if err != nil {
 		return nil, err
 	}
 
-	return RenderAutodiscoverXML(svc, bareDomain, emailAddress)
+	return RenderAutodiscoverXML(svc, origin, bareDomain, emailAddress)
 }

@@ -67,30 +67,38 @@ func StripPrefix(fqdn string, prefixes ...string) (string, bool) {
 	return fqdn, false
 }
 
-// FindService returns the first service of type T configured at fqdn itself.
-// See FindServices for how fqdn is looked up.
+// Location tells where a hosted service was found: the names its records
+// store are relative to it.
+type Location struct {
+	// Origin is the domain owning the zone of the service, fully qualified.
+	Origin string
+}
+
+// FindService returns the first service of type T configured at fqdn itself,
+// and where it was found. See FindServices for how fqdn is looked up.
 //
 // Returns happydns.ErrNotFound if no domain matches or none has the service.
-func FindService[T happydns.ServiceBody](s Store, fqdn string) (T, error) {
+func FindService[T happydns.ServiceBody](s Store, fqdn string) (T, Location, error) {
 	var zero T
 
-	svcs, err := FindServices[T](s, fqdn)
+	svcs, loc, err := FindServices[T](s, fqdn)
 	if err != nil {
-		return zero, err
+		return zero, Location{}, err
 	}
-	return svcs[0], nil
+	return svcs[0], loc, nil
 }
 
 // FindServices returns the services of type T configured at fqdn itself: the
 // one of the zone being edited first, then the one of the last published zone,
-// which the live DNS records still refer to until the first is applied.
+// which the live DNS records still refer to until the first is applied. Both
+// come from the same domain, the Location returned.
 //
 // fqdn is looked up as a registered domain, then as a subdomain of each of its
 // parents, closest first: the service must never come from another subdomain
 // of the same zone.
 //
 // Returns happydns.ErrNotFound if no domain matches or none has the service.
-func FindServices[T happydns.ServiceBody](s Store, fqdn string) ([]T, error) {
+func FindServices[T happydns.ServiceBody](s Store, fqdn string) ([]T, Location, error) {
 	labels := dns.SplitDomainName(strings.ToLower(dns.Fqdn(fqdn)))
 	for i := range labels {
 		parent := dns.Fqdn(strings.Join(labels[i:], "."))
@@ -100,7 +108,7 @@ func FindServices[T happydns.ServiceBody](s Store, fqdn string) ([]T, error) {
 		if errors.Is(err, happydns.ErrNotFound) {
 			continue
 		} else if err != nil {
-			return nil, err
+			return nil, Location{}, err
 		}
 
 		for _, d := range domains {
@@ -120,12 +128,12 @@ func FindServices[T happydns.ServiceBody](s Store, fqdn string) ([]T, error) {
 				}
 			}
 			if len(found) > 0 {
-				return found, nil
+				return found, Location{Origin: dns.Fqdn(d.DomainName)}, nil
 			}
 		}
 	}
 
-	return nil, happydns.ErrNotFound
+	return nil, Location{}, happydns.ErrNotFound
 }
 
 // hosted is implemented by service bodies that can be configured for the DNS
@@ -148,7 +156,7 @@ func IsManaged[T happydns.ServiceBody](s Store, fqdn string, prefixes ...string)
 		return false, nil
 	}
 
-	svc, err := FindService[T](s, domain)
+	svc, _, err := FindService[T](s, domain)
 	if err != nil {
 		if errors.Is(err, happydns.ErrNotFound) {
 			return false, nil

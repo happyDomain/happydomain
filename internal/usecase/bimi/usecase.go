@@ -63,7 +63,7 @@ func (uc *Usecase) file(hostFQDN string, get func(*abstract.BIMI) []byte) ([]byt
 		return nil, happydns.ErrNotFound
 	}
 
-	svcs, err := hostedservice.FindServices[*abstract.BIMI](uc.store, domain)
+	svcs, _, err := hostedservice.FindServices[*abstract.BIMI](uc.store, domain)
 	if err != nil {
 		return nil, err
 	}

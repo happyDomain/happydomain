@@ -35,17 +35,26 @@ beforeAll(async () => {
 const origin = { domain: "example.com." } as Domain;
 
 describe("E-mail autoconfiguration editor", () => {
-    it("stores the hostnames in full, whatever the zone", async () => {
+    it("stores the hostnames relative to the zone, as every target", async () => {
         const user = userEvent.setup();
         const value = $state({} as AbstractEmailAutoConfigBody);
         const { container } = render(Editor, { dn: "", origin, value });
 
         const host = container.querySelector<HTMLInputElement>("#spec-incomingHost-incomingHost")!;
-        await user.type(host, "imap.example.com");
+        await user.type(host, "imap");
 
-        expect(value.incomingSRV?.Target).toBe("imap.example.com.");
-        // No zone to append: the name is not shown with a suffix.
-        expect(screen.queryByText(".example.com")).toBeNull();
+        expect(value.incomingSRV?.Target).toBe("imap");
+    });
+
+    it("keeps a hostname outside of the zone in full", async () => {
+        const user = userEvent.setup();
+        const value = $state({} as AbstractEmailAutoConfigBody);
+        const { container } = render(Editor, { dn: "", origin, value });
+
+        const host = container.querySelector<HTMLInputElement>("#spec-outgoingHost-outgoingHost")!;
+        await user.type(host, "smtp.example.net.");
+
+        expect(value.outgoingSRV?.Target).toBe("smtp.example.net.");
     });
 
     it("explains why a hostname cannot exist", async () => {

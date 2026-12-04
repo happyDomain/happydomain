@@ -50,7 +50,7 @@ func (uc *Usecase) IsManaged(fqdn string) (bool, error) {
 func (uc *Usecase) Policy(domainFQDN string) ([]byte, error) {
 	domain, _ := hostedservice.StripPrefix(domainFQDN, abstract.MTASTSPolicyHostPrefix)
 
-	svc, err := hostedservice.FindService[*abstract.MTASTS](uc.store, domain)
+	svc, _, err := hostedservice.FindService[*abstract.MTASTS](uc.store, domain)
 	if err != nil {
 		return nil, err
 	}

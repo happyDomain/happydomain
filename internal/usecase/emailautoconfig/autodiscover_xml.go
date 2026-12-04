@@ -104,8 +104,8 @@ func msLoginName(s *abstract.EmailAutoConfig) string {
 }
 
 // RenderAutodiscoverXML returns a serialised Microsoft Autodiscover response
-// for the given EmailAutoConfig service.
-func RenderAutodiscoverXML(s *abstract.EmailAutoConfig, domainName, emailAddress string) ([]byte, error) {
+// for the given EmailAutoConfig service, found in the zone of origin.
+func RenderAutodiscoverXML(s *abstract.EmailAutoConfig, origin, domainName, emailAddress string) ([]byte, error) {
 	loginName := msLoginName(s)
 
 	resp := msAutodiscover{
@@ -121,7 +121,7 @@ func RenderAutodiscoverXML(s *abstract.EmailAutoConfig, domainName, emailAddress
 		resp.Response.User = &msUser{DisplayName: s.DisplayName}
 	}
 
-	if host := s.IncomingHost(); host != "" {
+	if host := s.IncomingHost(origin); host != "" {
 		proto := s.IncomingType()
 		resp.Response.Account.Protocols = append(resp.Response.Account.Protocols, msProtocol{
 			Type:         msAutodiscoverIncomingType(proto),
@@ -135,7 +135,7 @@ func RenderAutodiscoverXML(s *abstract.EmailAutoConfig, domainName, emailAddress
 		})
 	}
 
-	if host := s.OutgoingHost(); host != "" {
+	if host := s.OutgoingHost(origin); host != "" {
 		proto := s.OutgoingType()
 		resp.Response.Account.Protocols = append(resp.Response.Account.Protocols, msProtocol{
 			Type:         "SMTP",
