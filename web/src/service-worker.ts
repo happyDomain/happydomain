@@ -1,17 +1,26 @@
+/// <reference types="@sveltejs/kit" />
+/// <reference no-default-lib="true"/>
+/// <reference lib="esnext" />
+/// <reference lib="webworker" />
+
 import { build, files, version } from '$service-worker';
+
+// The global scope of a service worker, that TypeScript only knows as a
+// worker: checked on its own, see tsconfig.sw.json.
+const sw = self as unknown as ServiceWorkerGlobalScope;
 
 // Create a unique cache name for this deployment
 const CACHE = `cache-${version}`;
 
 // Derive base path from SW scope (e.g. "https://example.com/subpath/" → "/subpath")
-const BASE = new URL(self.registration.scope).pathname.replace(/\/$/, '');
+const BASE = new URL(sw.registration.scope).pathname.replace(/\/$/, '');
 
 const ASSETS = [
     ...build, // the app itself
     ...files  // everything in `static`
 ];
 
-self.addEventListener('install', (event) => {
+sw.addEventListener('install', (event) => {
     // Create a new cache and add all files to it
     async function addFilesToCache() {
         const cache = await caches.open(CACHE);
@@ -21,14 +30,14 @@ self.addEventListener('install', (event) => {
     event.waitUntil(addFilesToCache());
 });
 
-self.addEventListener('message', (event) => {
+sw.addEventListener('message', (event) => {
     if (event.data === 'SKIP_WAITING') {
         console.log("SKIP_WAITING");
-        self.skipWaiting();
+        sw.skipWaiting();
     }
 });
 
-self.addEventListener('activate', (event) => {
+sw.addEventListener('activate', (event) => {
     console.log(`%c SW ${version} `, 'background: #ddd; color: #0000ff')
 
     // Remove previous cached data from disk
@@ -46,7 +55,7 @@ self.addEventListener('activate', (event) => {
     }
 });
 
-self.addEventListener('fetch', (event) => {
+sw.addEventListener('fetch', (event) => {
     // ignore POST requests etc
     if (event.request.method !== 'GET') return;
 
@@ -100,7 +109,7 @@ self.addEventListener('fetch', (event) => {
 
             return response;
         } catch {
-            return cache.match(event.request);
+            return (await cache.match(event.request)) ?? Response.error();
         }
     }
 

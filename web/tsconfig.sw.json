@@ -1,0 +1,10 @@
+{
+	"extends": "./.svelte-kit/tsconfig.json",
+	"compilerOptions": {
+		"lib": ["esnext", "webworker"],
+		"skipLibCheck": true,
+		"strict": true
+	},
+	"include": ["src/service-worker.ts"],
+	"exclude": []
+}
