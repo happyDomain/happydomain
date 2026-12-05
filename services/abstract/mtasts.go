@@ -77,6 +77,24 @@ func (s *MTASTS) IsHosted() bool {
 	return cnameConfigured(s.PolicyCNAME)
 }
 
+// EnrichFromPrevious restores the policy, which DNS does not publish: an
+// analysis only gives the records.
+func (s *MTASTS) EnrichFromPrevious(old happydns.ServiceBody) {
+	prev, ok := old.(*MTASTS)
+	if !ok {
+		return
+	}
+	if s.Mode == "" {
+		s.Mode = prev.Mode
+	}
+	if s.MaxAge == 0 {
+		s.MaxAge = prev.MaxAge
+	}
+	if len(s.MX) == 0 {
+		s.MX = prev.MX
+	}
+}
+
 func (s *MTASTS) GetNbResources() int {
 	n := 0
 	if txtConfigured(s.Record) {

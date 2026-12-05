@@ -162,6 +162,30 @@ func (s *BIMI) CertificateFile(name string) []byte {
 	return s.Certificate
 }
 
+// EnrichFromPrevious restores the files, which DNS does not publish, while
+// the TXT still points at them.
+func (s *BIMI) EnrichFromPrevious(old happydns.ServiceBody) {
+	prev, ok := old.(*BIMI)
+	if !ok || len(s.Logo) > 0 || !txtConfigured(s.Record) {
+		return
+	}
+
+	var fields svcs.BIMIFields
+	if err := fields.Analyze(s.Record.Txt); err != nil || !servesFile(fields.Location, prev.LogoName()) {
+		return
+	}
+	s.Logo = prev.Logo
+
+	if len(s.Certificate) == 0 && servesFile(fields.Authority, prev.CertificateName()) {
+		s.Certificate = prev.Certificate
+	}
+}
+
+// servesFile tells whether url is where the file name is served.
+func servesFile(url, name string) bool {
+	return name != "" && strings.HasSuffix(url, BIMIPathPrefix+name)
+}
+
 func fileURL(fqdn, name string) string {
 	return "https://" + BIMIHostPrefix + strings.TrimSuffix(fqdn, ".") + BIMIPathPrefix + name
 }

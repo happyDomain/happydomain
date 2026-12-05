@@ -211,3 +211,38 @@ func TestEmailAutoConfig_Analyze_NoHostConfigured(t *testing.T) {
 		t.Error("CNAMEs were claimed although no hosting host is configured")
 	}
 }
+
+func TestEmailAutoConfig_EnrichFromPrevious(t *testing.T) {
+	previous := &abstract.EmailAutoConfig{
+		DisplayName:      "Example Mail",
+		DisplayShortName: "Example",
+		IncomingAuth:     "password-encrypted",
+		OutgoingAuth:     "OAuth2",
+		UsernameFormat:   "%EMAILLOCALPART%",
+		ExchangeServer:   "exchange.example.com",
+	}
+
+	// As an analysis gives it: the records only.
+	analyzed := &abstract.EmailAutoConfig{
+		IncomingSRV: mkSRV("_imaps._tcp", 993, "mail"),
+		OutgoingSRV: mkSRV("_submission._tcp", 587, "mail"),
+	}
+	analyzed.EnrichFromPrevious(previous)
+	want := *previous
+	want.IncomingSRV, want.OutgoingSRV = analyzed.IncomingSRV, analyzed.OutgoingSRV
+	if *analyzed != want {
+		t.Errorf("settings not restored: %+v", analyzed)
+	}
+
+	own := &abstract.EmailAutoConfig{DisplayName: "Other", IncomingAuth: "NTLM"}
+	own.EnrichFromPrevious(previous)
+	if own.DisplayName != "Other" || own.IncomingAuth != "NTLM" || own.OutgoingAuth != "OAuth2" {
+		t.Errorf("own settings overwritten: %+v", own)
+	}
+
+	other := &abstract.EmailAutoConfig{}
+	other.EnrichFromPrevious(&abstract.MTASTS{Mode: "enforce"})
+	if *other != (abstract.EmailAutoConfig{}) {
+		t.Errorf("enriched from another type: %+v", other)
+	}
+}

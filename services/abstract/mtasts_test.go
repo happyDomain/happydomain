@@ -416,3 +416,35 @@ func TestMTASTS_Analyze_NoHostConfigured(t *testing.T) {
 		t.Errorf("found %d abstract.MTASTS with no hosting host configured; want 0", n)
 	}
 }
+
+func TestMTASTS_EnrichFromPrevious(t *testing.T) {
+	previous := &abstract.MTASTS{
+		Mode:        "enforce",
+		MaxAge:      86400,
+		MX:          []string{"mx.example.com"},
+		Record:      mkTXT("_mta-sts", "v=STSv1; id=1"),
+		PolicyCNAME: mkCNAME("mta-sts", "happydomain.example.com."),
+	}
+
+	// As an analysis gives it: the records only.
+	analyzed := &abstract.MTASTS{
+		Record:      mkTXT("_mta-sts", "v=STSv1; id=1"),
+		PolicyCNAME: mkCNAME("mta-sts", "happydomain.example.com."),
+	}
+	analyzed.EnrichFromPrevious(previous)
+	if analyzed.Mode != "enforce" || analyzed.MaxAge != 86400 || len(analyzed.MX) != 1 || analyzed.MX[0] != "mx.example.com" {
+		t.Errorf("policy not restored: %+v", analyzed)
+	}
+
+	edited := &abstract.MTASTS{Mode: "testing", MaxAge: 600, MX: []string{"other.example.com"}}
+	edited.EnrichFromPrevious(previous)
+	if edited.Mode != "testing" || edited.MaxAge != 600 || edited.MX[0] != "other.example.com" {
+		t.Errorf("own policy overwritten: %+v", edited)
+	}
+
+	other := &abstract.MTASTS{}
+	other.EnrichFromPrevious(&svcs.MTA_STS{})
+	if other.Mode != "" || other.MaxAge != 0 || other.MX != nil {
+		t.Errorf("enriched from another type: %+v", other)
+	}
+}

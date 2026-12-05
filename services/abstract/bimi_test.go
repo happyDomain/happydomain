@@ -498,3 +498,58 @@ func TestBIMI_GetRecords_KeepsEvidence(t *testing.T) {
 		t.Errorf("TXT = %q; want the evidence tag kept", got)
 	}
 }
+
+func withTXT(s *abstract.BIMI, txt string) *abstract.BIMI {
+	s.Record.Txt = txt
+	return s
+}
+
+func TestBIMI_EnrichFromPrevious(t *testing.T) {
+	logo := []byte(testLogo)
+	cert := testCertificate(t)
+	logoURL := "https://bimi.example.com/bimi/" + contentName(logo, ".svg")
+	certURL := "https://bimi.example.com/bimi/" + contentName(cert, ".pem")
+
+	previous := hostedBIMI(logo, cert)
+
+	// As an analysis gives it: the records only, the files are not in DNS.
+	analyzed := func(txt string) *abstract.BIMI {
+		return withTXT(hostedBIMI(nil, nil), txt)
+	}
+
+	for name, tc := range map[string]struct {
+		txt      string
+		wantLogo bool
+		wantCert bool
+	}{
+		"logo and certificate": {"v=BIMI1; l=" + logoURL + "; a=" + certURL, true, true},
+		"logo only":            {"v=BIMI1; l=" + logoURL, true, false},
+		"another logo":         {"v=BIMI1; l=https://bimi.example.com/bimi/0123456789abcdef.svg; a=" + certURL, false, false},
+		"another certificate":  {"v=BIMI1; l=" + logoURL + "; a=https://bimi.example.com/bimi/0123456789abcdef.pem", true, false},
+		"not a BIMI record":    {"hello", false, false},
+	} {
+		s := analyzed(tc.txt)
+		s.EnrichFromPrevious(previous)
+		if got := len(s.Logo) > 0; got != tc.wantLogo {
+			t.Errorf("%s: logo restored = %v; want %v", name, got, tc.wantLogo)
+		}
+		if got := len(s.Certificate) > 0; got != tc.wantCert {
+			t.Errorf("%s: certificate restored = %v; want %v", name, got, tc.wantCert)
+		}
+	}
+
+	// A logo of its own is kept.
+	own := []byte(strings.Replace(testLogo, "#123456", "#654321", 1))
+	s := withTXT(hostedBIMI(own, nil), "v=BIMI1; l="+logoURL)
+	s.EnrichFromPrevious(previous)
+	if string(s.Logo) != string(own) || s.Certificate != nil {
+		t.Errorf("own logo overwritten")
+	}
+
+	// Nothing comes from another type.
+	s = analyzed("v=BIMI1; l=" + logoURL)
+	s.EnrichFromPrevious(&svcs.BIMI{})
+	if s.Logo != nil {
+		t.Errorf("enriched from another type")
+	}
+}

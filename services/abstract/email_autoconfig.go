@@ -22,6 +22,7 @@
 package abstract
 
 import (
+	"cmp"
 	"fmt"
 	"strings"
 
@@ -60,6 +61,21 @@ type EmailAutoConfig struct {
 	AutoconfigCNAME   *dns.CNAME `json:"autoconfigCNAME,omitempty"`
 	AutodiscoverCNAME *dns.CNAME `json:"autodiscoverCNAME,omitempty"`
 	AutodiscoverSRV   *dns.SRV   `json:"autodiscoverSRV,omitempty"`
+}
+
+// EnrichFromPrevious restores the settings of the files served, which DNS
+// does not publish: an analysis only gives the records.
+func (s *EmailAutoConfig) EnrichFromPrevious(old happydns.ServiceBody) {
+	prev, ok := old.(*EmailAutoConfig)
+	if !ok {
+		return
+	}
+	s.DisplayName = cmp.Or(s.DisplayName, prev.DisplayName)
+	s.DisplayShortName = cmp.Or(s.DisplayShortName, prev.DisplayShortName)
+	s.IncomingAuth = cmp.Or(s.IncomingAuth, prev.IncomingAuth)
+	s.OutgoingAuth = cmp.Or(s.OutgoingAuth, prev.OutgoingAuth)
+	s.UsernameFormat = cmp.Or(s.UsernameFormat, prev.UsernameFormat)
+	s.ExchangeServer = cmp.Or(s.ExchangeServer, prev.ExchangeServer)
 }
 
 // srvProtocol pulls the protocol identifier (e.g. "imaps", "submission") out
