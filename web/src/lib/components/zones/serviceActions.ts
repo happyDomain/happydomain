@@ -24,6 +24,7 @@ import { invalidateAll } from "$app/navigation";
 
 import type { ZoneEditor } from "./editor";
 import type { HappydnsService } from "$lib/api-base/types.gen";
+import type { Zone } from "$lib/model/zone";
 import { refreshDomains } from "$lib/stores/domains";
 import { thisZone } from "$lib/stores/thiszone";
 import { notifyServiceChange, zoneWasForked } from "$lib/stores/zonefeedback";
@@ -62,17 +63,37 @@ export async function deleteService(
     }
 }
 
+/**
+ * Shows the zone z a change answered with, in place of previousZone.
+ *
+ * When the change derived a new zone of the domain, the page still points at
+ * the former one: the zone gate would wait for it forever. The domains are
+ * refreshed so that the page loads the new head of the history instead.
+ */
+export async function showChangedZone(
+    editor: ZoneEditor,
+    previousZone: Zone,
+    z: Zone,
+): Promise<void> {
+    if (editor.isDomain && zoneWasForked(previousZone, z)) {
+        await refreshDomains();
+        await invalidateAll();
+    } else {
+        thisZone.set(z);
+    }
+}
+
 /** Saves the service, as changed in place (its TTL), to the zone in thisZone. */
 export async function saveService(editor: ZoneEditor, service: HappydnsService): Promise<void> {
     const previousZone = get(thisZone);
     if (!previousZone) return;
 
     const z = await editor.updateService(previousZone.id, service);
-    thisZone.set(z);
     notifyServiceChange("updated", {
         svctype: service._svctype,
         dn: service._domain,
         serviceId: service._id,
         forked: zoneWasForked(previousZone, z),
     });
+    await showChangedZone(editor, previousZone, z);
 }

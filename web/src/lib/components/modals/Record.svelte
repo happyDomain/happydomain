@@ -44,10 +44,11 @@
 
     import RecordEditor from "$lib/components/records/Editor.svelte";
     import { useZoneEditor } from "$lib/components/zones/editor";
+    import { showChangedZone } from "$lib/components/zones/serviceActions";
     import type { Domain } from "$lib/model/domain";
     import type { Zone } from "$lib/model/zone";
     import { isReadOnlyProvider, providers_idx } from "$lib/stores/providers";
-    import { thisZone } from "$lib/stores/thiszone";
+    import { notifyZoneDerived, zoneWasForked } from "$lib/stores/zonefeedback";
     import { emptyRR } from "$lib/dns";
     import { t } from "$lib/translations";
 
@@ -73,14 +74,21 @@
     let addRecordInProgress = $state(false);
     let deleteRecordInProgress = $state(false);
 
+    // Closes the modal and shows the zone the change answered with, which is
+    // a new one when the edited zone was already committed or published.
+    function recordChanged(z: Zone): Promise<void> {
+        toggle();
+        if (zoneWasForked(zone, z)) notifyZoneDerived();
+        return showChangedZone(editor, zone, z);
+    }
+
     function deleteRecord() {
         if (!record) return;
         deleteRecordInProgress = true;
         editor.deleteRecord(zone.id, dn, record).then(
             (z: Zone) => {
-                thisZone.set(z);
                 deleteRecordInProgress = false;
-                toggle();
+                return recordChanged(z);
             },
             (err: Error) => {
                 deleteRecordInProgress = false;
@@ -105,9 +113,8 @@
 
         promise.then(
             (z: Zone) => {
-                thisZone.set(z);
                 addRecordInProgress = false;
-                toggle();
+                return recordChanged(z);
             },
             (err: Error) => {
                 addRecordInProgress = false;

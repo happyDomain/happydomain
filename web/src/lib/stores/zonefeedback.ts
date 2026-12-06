@@ -167,6 +167,17 @@ export function notifyServiceChange(
     if (kind !== "deleted") highlightZoneTarget(dn, serviceId, { scroll });
 }
 
+/** Tells the user a record change went into a new revision of the zone. */
+export function notifyZoneDerived() {
+    const translate = get(t) as Translate;
+
+    toasts.addToast({
+        message: translate("zones.feedback.derived"),
+        type: "success",
+        timeout: 5000,
+    });
+}
+
 /** Tells the user the staged changes reached the provider. */
 export function notifyZonePublished(nbChanges: number) {
     const translate = get(t) as Translate;

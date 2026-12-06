@@ -20,6 +20,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 import { fireEvent, render, screen } from "@testing-library/svelte";
+import { get } from "svelte/store";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 // The network lives here: the tests decide what the backend answers.
@@ -30,9 +31,17 @@ const api = vi.hoisted(() => ({
 }));
 vi.mock("$lib/api/zone", () => api);
 
+const nav = vi.hoisted(() => ({ invalidateAll: vi.fn(), refreshDomains: vi.fn() }));
+vi.mock("$app/navigation", () => ({ invalidateAll: nav.invalidateAll }));
+vi.mock("$lib/stores/domains", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("$lib/stores/domains")>()),
+    refreshDomains: nav.refreshDomains,
+}));
+
 import type { Domain } from "$lib/model/domain";
 import type { Provider } from "$lib/model/provider";
 import { providers } from "$lib/stores/providers";
+import { thisZone } from "$lib/stores/thiszone";
 import { makeZone } from "$lib/test-utils/fixtures";
 import { loadTranslations } from "$lib/translations";
 import Record, { controls } from "./Record.svelte";
@@ -43,10 +52,13 @@ beforeAll(async () => {
 
 beforeEach(() => {
     Object.values(api).forEach((f) => f.mockReset());
+    Object.values(nav).forEach((f) => f.mockReset());
+    nav.refreshDomains.mockResolvedValue(undefined);
 });
 
 afterEach(() => {
     providers.set(undefined);
+    thisZone.set(null);
 });
 
 function open(readonly: boolean) {
@@ -90,5 +102,29 @@ describe("Record modal", () => {
 
         expect(api.updateZoneRecord).not.toHaveBeenCalled();
         expect(api.addZoneRecord).not.toHaveBeenCalled();
+    });
+
+    it("reloads the history when the backend derived a draft from a published zone", async () => {
+        open(false);
+        const draft = makeZone({ id: "draft" });
+        api.updateZoneRecord.mockResolvedValue(draft);
+
+        await screen.findByRole("button", { name: /Update/ });
+        await fireEvent.submit(document.getElementById("addRRForm") as HTMLFormElement);
+
+        await vi.waitFor(() => expect(nav.invalidateAll).toHaveBeenCalled());
+        expect(nav.refreshDomains).toHaveBeenCalled();
+    });
+
+    it("does not reload the history when the zone changed is a draft", async () => {
+        open(false);
+        const zone = makeZone();
+        api.updateZoneRecord.mockResolvedValue(zone);
+
+        await screen.findByRole("button", { name: /Update/ });
+        await fireEvent.submit(document.getElementById("addRRForm") as HTMLFormElement);
+
+        await vi.waitFor(() => expect(get(thisZone)?.id).toBe(zone.id));
+        expect(nav.refreshDomains).not.toHaveBeenCalled();
     });
 });

@@ -43,6 +43,7 @@
     import Modal from "$lib/components/Modal.svelte";
 
     import { useZoneEditor } from "$lib/components/zones/editor";
+    import { showChangedZone } from "$lib/components/zones/serviceActions";
     import {
         newServiceIdIn,
         notifyServiceChange,
@@ -118,7 +119,6 @@
                 Service: { record: { Hdr: { Rrtype: 5, Class: 1 }, Target: dn ? dn : "@" } },
             })).then(
                 (z) => {
-                    thisZone.set(z);
                     addAliasInProgress = false;
                     notifyServiceChange("added", {
                         svctype: "svcs.Alias",
@@ -128,6 +128,8 @@
                         forked: zoneWasForked(previousZone, z),
                     });
                     toggle();
+                    if (previousZone) return showChangedZone(editor, previousZone, z);
+                    thisZone.set(z);
                 },
                 (err) => {
                     addAliasInProgress = false;
