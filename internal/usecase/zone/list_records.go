@@ -108,13 +108,13 @@ func (uc *ListRecordsUsecase) List(domain *happydns.Domain, zone *happydns.Zone)
 		for _, svc := range services {
 			rrs = append(rrs, service.ListRecords(svc, domain.DomainName, zone.DefaultTTL)...)
 		}
+	}
 
-		// Ensure SOA is the first record
-		for i, rr := range rrs {
-			if rr.Header().Rrtype == dns.TypeSOA {
-				rrs[0], rrs[i] = rrs[i], rrs[0]
-				break
-			}
+	// Ensure SOA is the first record
+	for i, rr := range rrs {
+		if rr.Header().Rrtype == dns.TypeSOA {
+			rrs[0], rrs[i] = rrs[i], rrs[0]
+			break
 		}
 	}
 
