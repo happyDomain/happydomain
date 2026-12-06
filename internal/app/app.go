@@ -88,6 +88,7 @@ type Usecases struct {
 	checkerScheduler *checkerUC.Scheduler
 	checkerJanitor   *checkerUC.Janitor
 	checkerUserGater *checkerUC.UserGater
+	checkerTriggerUC *checkerUC.ManualTriggerUsecase
 
 	notificationDispatcher *notifUC.Dispatcher
 	notificationRegistry   *notifPkg.Registry

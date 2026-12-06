@@ -52,7 +52,9 @@ successful execution and must be accurate.
 - **Manual API triggers are counted by default**, and refused with
   `HTTP 429 Too Many Requests` once the user is over budget. This applies
   to "Run now" in the UI and to `POST
-  /api/domains/.../checkers/.../executions`. The behaviour is controlled
+  /api/domains/.../checkers/.../executions`. A manual trigger is counted
+  as soon as it is accepted, in the same step as the budget check, so
+  parallel requests cannot go over the limit. The behaviour is controlled
   by `--checker-count-manual-triggers` (default `true`); set it to
   `false` to restore the legacy bypass — in that mode, manual triggers
   are neither checked nor incremented.

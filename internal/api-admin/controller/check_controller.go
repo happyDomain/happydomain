@@ -41,9 +41,9 @@ type AdminCheckerController struct {
 // NewAdminCheckerController creates a new AdminCheckerController.
 func NewAdminCheckerController(optionsUC *checkerUC.CheckerOptionsUsecase) *AdminCheckerController {
 	return &AdminCheckerController{
-		// countManualTriggers=false because admin has no budgetChecker (nil),
-		// which means the flag is inert on this path — value is for clarity.
-		CheckerController: apicontroller.NewCheckerController(nil, optionsUC, nil, nil, nil, nil, false),
+		// The admin controller only serves checker options: it runs no
+		// checks, so it needs neither an engine nor the other usecases.
+		CheckerController: apicontroller.NewCheckerController(nil, optionsUC, nil, nil, nil, nil, nil),
 	}
 }
 

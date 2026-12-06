@@ -119,6 +119,24 @@ func (g *UserGater) AllowWithInterval(target happydns.CheckTarget, interval time
 	return allow
 }
 
+// Consume takes one check from the user's daily budget if one is left. The
+// check and the count happen under one lock, so parallel callers cannot all
+// pass on the last check. Unlike AllowWithInterval, it ignores the scheduling
+// policy (pause, inactivity): manual runs are only bound by the daily limit.
+func (g *UserGater) Consume(target happydns.CheckTarget) bool {
+	uid := target.UserId
+	if uid == "" || g.resolver == nil {
+		return true
+	}
+	var ok bool
+	g.withState(uid, func(s *userState) {
+		if ok = !budgetDenies(s.used, s.limit, 0); ok {
+			s.used++
+		}
+	})
+	return ok
+}
+
 // budgetDenies is the single budget rule, shared by the scheduler gate and
 // the planned-executions snapshot so both always agree. Short-interval jobs
 // are refused early, near the cap, so they do not starve the rarer ones.

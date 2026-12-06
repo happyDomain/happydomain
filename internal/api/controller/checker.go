@@ -23,6 +23,7 @@ package controller
 
 import (
 	"context"
+	"errors"
 	"io"
 	"log"
 	"net/http"
@@ -37,23 +38,18 @@ import (
 
 // CheckerController handles checker-related API endpoints.
 type CheckerController struct {
-	engine              happydns.CheckerEngine
-	OptionsUC           *checkerUC.CheckerOptionsUsecase
-	planUC              *checkerUC.CheckPlanUsecase
-	statusUC            *checkerUC.CheckStatusUsecase
-	plannedProvider     checkerUC.PlannedJobProvider
-	budgetChecker       checkerUC.BudgetChecker
-	countManualTriggers bool
+	// relatedLookup is nil when the engine does not resolve cross-checker
+	// observations.
+	relatedLookup   checkerPkg.RelatedObservationLookup
+	OptionsUC       *checkerUC.CheckerOptionsUsecase
+	planUC          *checkerUC.CheckPlanUsecase
+	statusUC        *checkerUC.CheckStatusUsecase
+	plannedProvider checkerUC.PlannedJobProvider
+	budgetChecker   checkerUC.BudgetChecker
+	triggerUC       *checkerUC.ManualTriggerUsecase
 }
 
 // NewCheckerController creates a new CheckerController.
-//
-// countManualTriggers controls whether manual (API-triggered) checker runs
-// count against the user's MaxChecksPerDay budget. When true and
-// budgetChecker is non-nil, TriggerCheck refuses the request with HTTP 429
-// once the user is over budget and increments the counter on success.
-// When false, manual triggers bypass the quota entirely (legacy behavior).
-// The value is ignored when budgetChecker is nil.
 func NewCheckerController(
 	engine happydns.CheckerEngine,
 	optionsUC *checkerUC.CheckerOptionsUsecase,
@@ -61,16 +57,22 @@ func NewCheckerController(
 	statusUC *checkerUC.CheckStatusUsecase,
 	plannedProvider checkerUC.PlannedJobProvider,
 	budgetChecker checkerUC.BudgetChecker,
-	countManualTriggers bool,
+	triggerUC *checkerUC.ManualTriggerUsecase,
 ) *CheckerController {
+	var lookup checkerPkg.RelatedObservationLookup
+	if r, ok := engine.(interface {
+		RelatedLookup() checkerPkg.RelatedObservationLookup
+	}); ok {
+		lookup = r.RelatedLookup()
+	}
 	return &CheckerController{
-		engine:              engine,
-		OptionsUC:           optionsUC,
-		planUC:              planUC,
-		statusUC:            statusUC,
-		plannedProvider:     plannedProvider,
-		budgetChecker:       budgetChecker,
-		countManualTriggers: countManualTriggers,
+		relatedLookup:   lookup,
+		OptionsUC:       optionsUC,
+		planUC:          planUC,
+		statusUC:        statusUC,
+		plannedProvider: plannedProvider,
+		budgetChecker:   budgetChecker,
+		triggerUC:       triggerUC,
 	}
 }
 
@@ -206,14 +208,6 @@ func (cc *CheckerController) TriggerCheck(c *gin.Context) {
 		return
 	}
 
-	// Enforce the daily check quota on manual triggers when configured.
-	// Interval=0 means "long-interval" in UserGater terms, so manual triggers
-	// are only denied at the hard limit — never by interval-aware throttling.
-	if cc.countManualTriggers && cc.budgetChecker != nil && !cc.budgetChecker.AllowWithInterval(target, 0) {
-		c.AbortWithStatusJSON(http.StatusTooManyRequests, gin.H{"errmsg": "daily check quota exhausted; try again after 00:00 UTC"})
-		return
-	}
-
 	// Build a temporary plan from enabled rules if provided.
 	var plan *happydns.CheckPlan
 	if len(req.EnabledRules) > 0 {
@@ -224,20 +218,18 @@ func (cc *CheckerController) TriggerCheck(c *gin.Context) {
 		}
 	}
 
-	exec, err := cc.engine.CreateExecution(cname, target, plan)
+	exec, err := cc.triggerUC.CreateExecution(cname, target, plan)
+	if errors.Is(err, checkerUC.ErrCheckQuotaExhausted) {
+		c.AbortWithStatusJSON(http.StatusTooManyRequests, gin.H{"errmsg": err.Error()})
+		return
+	}
 	if err != nil {
 		middleware.ErrorResponse(c, http.StatusInternalServerError, err)
 		return
 	}
-	// Count the manual execution against the user's daily budget. Mirrors
-	// the scheduler's onExecute semantics: increment after CreateExecution
-	// succeeds, regardless of whether RunExecution later fails.
-	if cc.countManualTriggers && cc.budgetChecker != nil {
-		cc.budgetChecker.IncrementUsage(target)
-	}
 
 	if c.Query("sync") == "true" {
-		eval, err := cc.engine.RunExecution(c.Request.Context(), exec, plan, req.Options)
+		eval, err := cc.triggerUC.RunExecution(c.Request.Context(), exec, plan, req.Options)
 		if err != nil {
 			middleware.ErrorResponse(c, http.StatusInternalServerError, err)
 			return
@@ -245,7 +237,7 @@ func (cc *CheckerController) TriggerCheck(c *gin.Context) {
 		c.JSON(http.StatusOK, eval)
 	} else {
 		go func() {
-			if _, err := cc.engine.RunExecution(context.WithoutCancel(c.Request.Context()), exec, plan, req.Options); err != nil {
+			if _, err := cc.triggerUC.RunExecution(context.WithoutCancel(c.Request.Context()), exec, plan, req.Options); err != nil {
 				log.Printf("async RunExecution error for checker %q execution %s: %v", cname, exec.Id.String(), err)
 			}
 		}()

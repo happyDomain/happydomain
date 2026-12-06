@@ -78,6 +78,82 @@ func TestUserGater_SchedulingPaused(t *testing.T) {
 	}
 }
 
+func TestUserGater_ConsumeIgnoresSchedulingPolicy(t *testing.T) {
+	r := newGateResolver()
+	paused := addGateUser(r, happydns.UserQuota{SchedulingPaused: true, MaxChecksPerDay: 2}, time.Now())
+	inactive := addGateUser(r, happydns.UserQuota{MaxChecksPerDay: 2}, time.Now().AddDate(0, 0, -100))
+
+	g := NewUserGater(r, 90, 0)
+	for _, uid := range []string{paused, inactive} {
+		target := happydns.CheckTarget{UserId: uid}
+		for i := 0; i < 2; i++ {
+			if !g.Consume(target) {
+				t.Errorf("user %s: run %d refused despite budget left", uid, i+1)
+			}
+		}
+		if g.Consume(target) {
+			t.Errorf("user %s: expected refusal at the limit", uid)
+		}
+	}
+}
+
+func TestUserGater_ConsumeSharesBudgetWithScheduler(t *testing.T) {
+	r := newGateResolver()
+	uid := addGateUser(r, happydns.UserQuota{MaxChecksPerDay: 2}, time.Now())
+
+	g := NewUserGater(r, 90, 0)
+	target := happydns.CheckTarget{UserId: uid}
+	g.IncrementUsage(target)
+	if !g.Consume(target) {
+		t.Fatal("expected one check left after one scheduled run")
+	}
+	if g.Consume(target) {
+		t.Error("expected refusal once scheduled and manual runs reach the limit")
+	}
+}
+
+func TestUserGater_ConsumeConcurrent(t *testing.T) {
+	const limit, callers = 5, 50
+	r := newGateResolver()
+	uid := addGateUser(r, happydns.UserQuota{MaxChecksPerDay: limit}, time.Now())
+
+	g := NewUserGater(r, 90, 0)
+	target := happydns.CheckTarget{UserId: uid}
+
+	var wg sync.WaitGroup
+	var mu sync.Mutex
+	granted := 0
+	for i := 0; i < callers; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if g.Consume(target) {
+				mu.Lock()
+				granted++
+				mu.Unlock()
+			}
+		}()
+	}
+	wg.Wait()
+
+	if granted != limit {
+		t.Errorf("expected exactly %d runs granted, got %d", limit, granted)
+	}
+}
+
+func TestUserGater_ConsumeWithoutUserOrResolver(t *testing.T) {
+	if !NewUserGater(newGateResolver(), 90, 1).Consume(happydns.CheckTarget{}) {
+		t.Error("expected a target without user to be allowed")
+	}
+	g := NewUserGater(nil, 90, 1)
+	target := happydns.CheckTarget{UserId: "u"}
+	for i := 0; i < 3; i++ {
+		if !g.Consume(target) {
+			t.Fatal("expected no limit without resolver")
+		}
+	}
+}
+
 func TestUserGater_InactiveUser(t *testing.T) {
 	r := newGateResolver()
 	uid := addGateUser(r, happydns.UserQuota{}, time.Now().AddDate(0, 0, -100))

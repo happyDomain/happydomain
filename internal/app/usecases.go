@@ -189,6 +189,7 @@ func (app *App) initUsecases() {
 		app.usecases.checkerUserGater.AllowWithInterval,
 		app.usecases.checkerUserGater.IncrementUsage,
 	)
+	app.usecases.checkerTriggerUC = checkerUC.NewManualTriggerUsecase(app.usecases.checkerEngine, app.usecases.checkerUserGater, app.cfg.CheckerCountManualTriggers)
 
 	// Invalidate the scheduler's user gate cache whenever a user is updated
 	// (e.g. login refreshing LastSeen, admin toggling SchedulingPaused).

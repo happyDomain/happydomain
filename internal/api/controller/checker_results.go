@@ -39,13 +39,7 @@ import (
 // Related(key) against discovery storage; otherwise a static context is
 // returned.
 func (cc *CheckerController) buildReportContext(c *gin.Context, checkerID string, target happydns.CheckTarget, raw json.RawMessage, states []happydns.CheckState) happydns.ReportContext {
-	var lookup checkerPkg.RelatedObservationLookup
-	if r, ok := cc.engine.(interface {
-		RelatedLookup() checkerPkg.RelatedObservationLookup
-	}); ok {
-		lookup = r.RelatedLookup()
-	}
-	return checkerPkg.BuildReportContext(c.Request.Context(), checkerID, target, raw, lookup, states)
+	return checkerPkg.BuildReportContext(c.Request.Context(), checkerID, target, raw, cc.relatedLookup, states)
 }
 
 // ExecutionHandler is a middleware that validates the executionId path parameter,

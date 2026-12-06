@@ -540,14 +540,6 @@ func (f *fakeBudgetChecker) RateLimiterFor(userID string) func(time.Duration) bo
 	}
 }
 
-// AllowWithInterval / IncrementUsage are present so fakeBudgetChecker
-// satisfies BudgetChecker; ListPlannedExecutions never calls them, so the
-// bodies are intentionally minimal.
-func (f *fakeBudgetChecker) AllowWithInterval(_ happydns.CheckTarget, _ time.Duration) bool {
-	return !f.limited
-}
-func (f *fakeBudgetChecker) IncrementUsage(_ happydns.CheckTarget) {}
-
 func TestCheckStatusUsecase_ListPlannedExecutions_StatusPending(t *testing.T) {
 	uid, _ := happydns.NewRandomIdentifier()
 	target := happydns.CheckTarget{UserId: uid.String(), DomainId: "d1"}

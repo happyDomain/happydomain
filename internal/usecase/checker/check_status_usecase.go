@@ -70,16 +70,10 @@ func NewCheckStatusUsecase(planStore CheckPlanStorage, evalStore CheckEvaluation
 // daily budget — either because the hard MaxChecksPerDay cap is reached,
 // or because interval-aware throttling is skipping short-interval jobs to
 // protect rarer ones. The snapshot is resolved once per user so callers
-// can evaluate many intervals without repeated lookups.
-//
-// AllowWithInterval and IncrementUsage let the manual-trigger endpoint
-// enforce the same quota as the scheduler: check before creating the
-// execution, increment on success. All three are implemented by
+// can evaluate many intervals without repeated lookups. It is implemented by
 // *UserGater.
 type BudgetChecker interface {
 	RateLimiterFor(userID string) func(time.Duration) bool
-	AllowWithInterval(target happydns.CheckTarget, interval time.Duration) bool
-	IncrementUsage(target happydns.CheckTarget)
 }
 
 // ListPlannedExecutions returns synthetic Execution records for upcoming scheduled jobs.

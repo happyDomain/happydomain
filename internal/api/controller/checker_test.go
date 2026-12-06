@@ -151,13 +151,13 @@ func newTestControllerWithStorage(engine happydns.CheckerEngine) (*CheckerContro
 	optionsUC := checkerUC.NewCheckerOptionsUsecase(store, nil)
 	planUC := checkerUC.NewCheckPlanUsecase(store)
 	statusUC := checkerUC.NewCheckStatusUsecase(store, store, store, store, optionsUC)
-	return NewCheckerController(engine, optionsUC, planUC, statusUC, nil, nil, false), store
+	return NewCheckerController(engine, optionsUC, planUC, statusUC, nil, nil, checkerUC.NewManualTriggerUsecase(engine, nil, false)), store
 }
 
 // newTestControllerWithBudget creates a CheckerController with a custom
-// BudgetChecker and an explicit countManualTriggers flag, for the
+// BudgetConsumer and an explicit countManualTriggers flag, for the
 // manual-trigger quota tests.
-func newTestControllerWithBudget(engine happydns.CheckerEngine, budget checkerUC.BudgetChecker, countManualTriggers bool) *CheckerController {
+func newTestControllerWithBudget(engine happydns.CheckerEngine, budget checkerUC.BudgetConsumer, countManualTriggers bool) *CheckerController {
 	store, err := inmemory.Instantiate()
 	if err != nil {
 		panic(err)
@@ -165,23 +165,22 @@ func newTestControllerWithBudget(engine happydns.CheckerEngine, budget checkerUC
 	optionsUC := checkerUC.NewCheckerOptionsUsecase(store, nil)
 	planUC := checkerUC.NewCheckPlanUsecase(store)
 	statusUC := checkerUC.NewCheckStatusUsecase(store, store, store, store, optionsUC)
-	return NewCheckerController(engine, optionsUC, planUC, statusUC, nil, budget, countManualTriggers)
+	return NewCheckerController(engine, optionsUC, planUC, statusUC, nil, nil, checkerUC.NewManualTriggerUsecase(engine, budget, countManualTriggers))
 }
 
-// stubBudgetChecker is a minimal BudgetChecker for controller tests.
-// allow controls AllowWithInterval; increments counts IncrementUsage calls.
+// stubBudgetChecker is a minimal BudgetConsumer for controller tests.
+// allow controls Consume; consumed counts the runs it granted.
 type stubBudgetChecker struct {
-	allow      bool
-	increments int
+	allow    bool
+	consumed int
 }
 
-func (s *stubBudgetChecker) RateLimiterFor(_ string) func(time.Duration) bool {
-	return func(time.Duration) bool { return !s.allow }
-}
-func (s *stubBudgetChecker) AllowWithInterval(_ happydns.CheckTarget, _ time.Duration) bool {
+func (s *stubBudgetChecker) Consume(_ happydns.CheckTarget) bool {
+	if s.allow {
+		s.consumed++
+	}
 	return s.allow
 }
-func (s *stubBudgetChecker) IncrementUsage(_ happydns.CheckTarget) { s.increments++ }
 
 // countingCheckerEngine wraps stubCheckerEngine and counts CreateExecution calls.
 type countingCheckerEngine struct {
@@ -504,8 +503,8 @@ func TestTriggerCheck_BudgetBypassWhenDisabled(t *testing.T) {
 	if w.Code != http.StatusAccepted {
 		t.Fatalf("expected 202 (bypass), got %d: %s", w.Code, w.Body.String())
 	}
-	if budget.increments != 0 {
-		t.Errorf("expected no IncrementUsage calls when flag off, got %d", budget.increments)
+	if budget.consumed != 0 {
+		t.Errorf("expected nothing consumed when flag off, got %d", budget.consumed)
 	}
 	if engine.created != 1 {
 		t.Errorf("expected 1 CreateExecution call, got %d", engine.created)
@@ -547,8 +546,8 @@ func TestTriggerCheck_CountsOnSuccess(t *testing.T) {
 	if w.Code != http.StatusAccepted {
 		t.Fatalf("expected 202, got %d: %s", w.Code, w.Body.String())
 	}
-	if budget.increments != 1 {
-		t.Errorf("expected IncrementUsage called once, got %d", budget.increments)
+	if budget.consumed != 1 {
+		t.Errorf("expected one run consumed, got %d", budget.consumed)
 	}
 	if engine.created != 1 {
 		t.Errorf("expected 1 CreateExecution call, got %d", engine.created)
@@ -573,8 +572,8 @@ func TestTriggerCheck_RefusedWhenOverBudget(t *testing.T) {
 	if engine.created != 0 {
 		t.Errorf("expected no CreateExecution call on 429, got %d", engine.created)
 	}
-	if budget.increments != 0 {
-		t.Errorf("expected no IncrementUsage call on 429, got %d", budget.increments)
+	if budget.consumed != 0 {
+		t.Errorf("expected nothing consumed on 429, got %d", budget.consumed)
 	}
 }
 
