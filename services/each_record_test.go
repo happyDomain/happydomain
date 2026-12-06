@@ -92,6 +92,34 @@ func initializedServices(t *testing.T) map[string]any {
 	return ret
 }
 
+// A new service is given no stub for its optional records: the editor adds
+// them when they are filled in.
+func TestInitializedServicesHaveNoOptionalStub(t *testing.T) {
+	for name, body := range initializedServices(t) {
+		if stubs := optionalStubs(body.(happydns.ServiceBody)); len(stubs) > 0 {
+			t.Errorf("%s: InitializeService gives the stubs %v", name, stubs)
+		}
+	}
+}
+
+// A new service is given its required records, the ones its fields not tagged
+// omitempty hold by pointer, for the editor to fill in.
+func TestInitializedServicesHaveTheirRequiredRecords(t *testing.T) {
+	recordType := reflect.TypeFor[happydns.Record]()
+	for name, body := range initializedServices(t) {
+		v := reflect.ValueOf(body).Elem()
+		for i := 0; i < v.NumField(); i++ {
+			sf := v.Type().Field(i)
+			if !sf.IsExported() || sf.Type.Kind() != reflect.Pointer || !sf.Type.Implements(recordType) || happydns.IsOmitEmpty(sf) {
+				continue
+			}
+			if v.Field(i).IsNil() {
+				t.Errorf("%s: InitializeService leaves the required record %s nil", name, sf.Name)
+			}
+		}
+	}
+}
+
 // A service as the editor sends it back with optional records it allocated
 // and left unfilled stores none of them.
 func TestSubmittedServicesStoreNoStub(t *testing.T) {

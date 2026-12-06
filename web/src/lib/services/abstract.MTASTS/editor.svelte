@@ -35,7 +35,7 @@
     import { thisZone } from "$lib/stores/thiszone";
     import { t } from "$lib/translations";
     import { getZoneApexMxHosts, policyURL, stripTrailingDot } from "$lib/services/mta_sts";
-    import { ensureTrailingDot, isStubRecord } from "$lib/services/records";
+    import { ensureTrailingDot } from "$lib/services/records";
     import { DEFAULT_MAX_AGE, policyFingerprint, renderPolicy, updatedPolicyTxt } from "./model";
 
     interface Props {
@@ -45,11 +45,6 @@
     }
 
     let { dn, origin, value = $bindable() }: Props = $props();
-
-    // Drop the stub records the backend allocates, otherwise the unedited form
-    // would round-trip a phantom TXT/CNAME back to the zone.
-    if (isStubRecord(value.txt)) value.txt = undefined;
-    if (isStubRecord(value.policyCNAME)) value.policyCNAME = undefined;
 
     if (!value.mode) value.mode = "testing";
     if (!value.maxAge) value.maxAge = DEFAULT_MAX_AGE;

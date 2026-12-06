@@ -20,24 +20,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { ensureTrailingDot, isStubRecord } from "./records";
-
-describe("isStubRecord", () => {
-    it("recognizes the empty records the backend pre-allocates", () => {
-        expect(isStubRecord({})).toBe(true);
-        expect(isStubRecord({ Hdr: {} })).toBe(true);
-        expect(isStubRecord({ Hdr: { Name: "" } })).toBe(true);
-    });
-
-    it("keeps records that carry an owner name", () => {
-        expect(isStubRecord({ Hdr: { Name: "autoconfig" } })).toBe(false);
-    });
-
-    it("is not a stub when there is no record at all", () => {
-        expect(isStubRecord(undefined)).toBe(false);
-        expect(isStubRecord(null)).toBe(false);
-    });
-});
+import { ensureTrailingDot } from "./records";
 
 describe("ensureTrailingDot", () => {
     it("appends the dot of a fully qualified name", () => {

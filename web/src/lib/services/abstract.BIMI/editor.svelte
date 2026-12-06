@@ -30,7 +30,7 @@
     import BasicInput from "$lib/components/inputs/basic.svelte";
     import { appConfig } from "$lib/stores/config";
     import { t } from "$lib/translations";
-    import { ensureTrailingDot, isStubRecord } from "$lib/services/records";
+    import { ensureTrailingDot } from "$lib/services/records";
     import {
         HOST_CNAME_NAME,
         RECORD_SUFFIX,
@@ -54,11 +54,8 @@
 
     let { dn, origin, value = $bindable(), onbusy }: Props = $props();
 
-    // Drop the stub records the backend allocates, then lay down the two
-    // records this service always publishes: the TXT points at the files,
-    // and the CNAME is what makes them reachable.
-    if (isStubRecord(value.txt)) value.txt = undefined;
-    if (isStubRecord(value.hostCNAME)) value.hostCNAME = undefined;
+    // Lay down the two records this service always publishes: the TXT
+    // points at the files, and the CNAME is what makes them reachable.
 
     if (!value.txt) {
         value.txt = {

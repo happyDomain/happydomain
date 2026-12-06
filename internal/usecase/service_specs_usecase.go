@@ -81,7 +81,8 @@ func (ssu *serviceSpecsUsecase) GetServiceSpecs(svctype reflect.Type) (*happydns
 // sensible default values. If the service implements ServiceInitializer its
 // Initialize method is called; otherwise defaults are derived by reflection:
 // slices of scalar types are pre-populated with one empty element, nested
-// structs and DNS record types are recursively initialized.
+// structs and required DNS records are recursively initialized; optional records
+// (fields tagged omitempty) stay nil.
 func (ssu *serviceSpecsUsecase) InitializeService(svctype reflect.Type) (any, error) {
 	// Create a new instance of the service
 	svcPtr := reflect.New(svctype)
@@ -176,6 +177,11 @@ func (ssu *serviceSpecsUsecase) initializeStructFields(v reflect.Value) {
 			// For pointer types, check if it's a DNS type first
 			elemType := field.Type().Elem()
 			if ssu.isDNSType(elemType) {
+				// An optional record stays nil: the editor adds it
+				// when it is filled in.
+				if happydns.IsOmitEmpty(fieldType) {
+					continue
+				}
 				newVal := reflect.New(elemType)
 				ssu.initializeDNSRecord(newVal.Elem())
 				field.Set(newVal)

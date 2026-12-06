@@ -32,7 +32,7 @@
     import BasicInput from "$lib/components/inputs/basic.svelte";
     import DomainNameInput from "$lib/components/inputs/DomainName.svelte";
     import { appConfig } from "$lib/stores/config";
-    import { ensureTrailingDot, isStubRecord } from "$lib/services/records";
+    import { ensureTrailingDot } from "$lib/services/records";
     import { t } from "$lib/translations";
 
     interface Props {
@@ -55,15 +55,6 @@
     }
 
     // ── Initial form state, derived from raw records ─────────────────────
-
-    // Drop the stub records the backend allocates before reading anything else,
-    // otherwise the unedited form would round-trip a phantom SRV/CNAME back to
-    // the zone.
-    if (isStubRecord(value.incomingSRV)) value.incomingSRV = undefined;
-    if (isStubRecord(value.outgoingSRV)) value.outgoingSRV = undefined;
-    if (isStubRecord(value.autoconfigCNAME)) value.autoconfigCNAME = undefined;
-    if (isStubRecord(value.autodiscoverCNAME)) value.autodiscoverCNAME = undefined;
-    if (isStubRecord(value.autodiscoverSRV)) value.autodiscoverSRV = undefined;
 
     const incomingSRV = value.incomingSRV as dnsTypeSRV | undefined;
     const outgoingSRV = value.outgoingSRV as dnsTypeSRV | undefined;

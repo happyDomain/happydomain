@@ -24,18 +24,6 @@
  */
 
 /**
- * Reports whether a record is one of the empty stubs the backend service-spec
- * usecase auto-allocates for pointer-to-DNS fields when it serves a
- * freshly-created service (`Hdr.Name == ""`).
- *
- * Editors drop those before reading anything else, otherwise an unedited form
- * would round-trip a phantom record back to the zone.
- */
-export function isStubRecord(r: { Hdr?: { Name?: string } } | null | undefined): boolean {
-    return r != null && (!r.Hdr || !r.Hdr.Name);
-}
-
-/**
  * Appends a trailing dot to a hostname if it doesn't already have one.
  */
 export function ensureTrailingDot(host: string): string {
