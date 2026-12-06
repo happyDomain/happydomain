@@ -52,7 +52,7 @@ func (s *Service) ApplyZone(user *happydns.User, domain *happydns.Domain, source
 	}
 
 	// The origin belongs to the source domain and its provider.
-	return s.apply(user, domain, serviceUC.WithoutOrigin(source.Services), source.DefaultTTL, mode, "the zone of "+strings.TrimSuffix(sourceDomain.DomainName, "."))
+	return s.apply(user, domain, happydns.WithoutOrigin(source.Services), source.DefaultTTL, mode, "the zone of "+strings.TrimSuffix(sourceDomain.DomainName, "."))
 }
 
 func (s *Service) ApplyZoneFile(user *happydns.User, domain *happydns.Domain, zoneFile io.Reader, fileName string, mode happydns.ImportMode) (*happydns.Zone, error) {

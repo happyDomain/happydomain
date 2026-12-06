@@ -33,38 +33,6 @@ type Validator interface {
 	Validate(svc happydns.ServiceBody, subdomain happydns.Subdomain, origin happydns.Origin) error
 }
 
-// originTypes are the services holding the SOA and the NS records of the
-// apex of a zone. They belong to the domain and its provider, so a template
-// made from a zone or a zone file leaves them out; one added to a template
-// afterwards replaces the origin of the zones it is applied to.
-var originTypes = []string{"abstract.Origin", "abstract.NSOnlyOrigin"}
-
-// IsOrigin tells whether s, under subdomain, is the origin of a zone.
-func IsOrigin(subdomain happydns.Subdomain, s *happydns.Service) bool {
-	if subdomain.Normalize() != "" {
-		return false
-	}
-	for _, t := range originTypes {
-		if s.Type == t {
-			return true
-		}
-	}
-	return false
-}
-
-// WithoutOrigin is services but for the origin of the zone.
-func WithoutOrigin(services map[happydns.Subdomain][]*happydns.Service) map[happydns.Subdomain][]*happydns.Service {
-	ret := map[happydns.Subdomain][]*happydns.Service{}
-	for subdomain, svcs := range services {
-		for _, s := range svcs {
-			if !IsOrigin(subdomain, s) {
-				ret[subdomain] = append(ret[subdomain], s)
-			}
-		}
-	}
-	return ret
-}
-
 // CopyServices makes a deep copy of services for origin. The names of the
 // services are relative to their origin: copied as they are, they name the
 // domain they are applied to. Each copy is checked to give records under

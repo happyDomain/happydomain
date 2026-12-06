@@ -56,7 +56,7 @@ func (s *Service) ImportZoneTemplate(user *happydns.User, input happydns.ZoneTem
 
 	// An empty template is created without file: a file giving it nothing
 	// is a mistake.
-	services = serviceUC.WithoutOrigin(services)
+	services = happydns.WithoutOrigin(services)
 	if len(services) == 0 {
 		return nil, happydns.ValidationError{Msg: "Your zone file contains only the SOA and NS records of its origin, which a template does not keep."}
 	}

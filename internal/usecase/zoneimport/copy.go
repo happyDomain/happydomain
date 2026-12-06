@@ -24,7 +24,6 @@ package zoneimport
 import (
 	"github.com/miekg/dns"
 
-	serviceUC "git.happydns.org/happyDomain/internal/usecase/service"
 	"git.happydns.org/happyDomain/model"
 	"git.happydns.org/happyDomain/services/abstract"
 )
@@ -35,8 +34,8 @@ import (
 // about the zone, is always the one of the zone. The parts taken are copied,
 // existing may be shared with the published zone.
 func completeOrigin(existing, add *happydns.Service) {
-	soa, ns := originParts(add.Service)
-	zoneSOA, zoneNS := originParts(existing.Service)
+	soa, ns := add.Service.(happydns.ZoneOrigin).OriginRecords()
+	zoneSOA, zoneNS := existing.Service.(happydns.ZoneOrigin).OriginRecords()
 	if soa == nil && zoneSOA != nil {
 		soa = dns.Copy(zoneSOA).(*dns.SOA)
 	} else if soa != nil && zoneSOA != nil {
@@ -55,16 +54,6 @@ func completeOrigin(existing, add *happydns.Service) {
 	}
 }
 
-func originParts(body happydns.ServiceBody) (*dns.SOA, []*dns.NS) {
-	switch o := body.(type) {
-	case *abstract.Origin:
-		return o.SOA, o.NameServers
-	case *abstract.NSOnlyOrigin:
-		return nil, o.NameServers
-	}
-	return nil, nil
-}
-
 // origin is the origin of a zone, with the name it is under: "" or "@".
 type origin struct {
 	subdomain happydns.Subdomain
@@ -79,7 +68,7 @@ func splitOrigin(services map[happydns.Subdomain][]*happydns.Service) (*origin, 
 	others := map[happydns.Subdomain][]*happydns.Service{}
 	for subdomain, svcs := range services {
 		for _, s := range svcs {
-			if !serviceUC.IsOrigin(subdomain, s) {
+			if !happydns.IsOrigin(subdomain, s) {
 				others[subdomain] = append(others[subdomain], s)
 			} else if o == nil {
 				o = &origin{subdomain: subdomain, service: s}

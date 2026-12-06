@@ -243,7 +243,7 @@ func (s *Service) CreateZoneTemplateFromZone(user *happydns.User, input happydns
 
 	// The names of the services are relative to the domain: copied as they
 	// are, they name the origin of the templates.
-	services, err := serviceUC.CopyServices(s.validator, serviceUC.WithoutOrigin(zone.Services), happydns.ZoneTemplateOrigin)
+	services, err := serviceUC.CopyServices(s.validator, happydns.WithoutOrigin(zone.Services), happydns.ZoneTemplateOrigin)
 	if err != nil {
 		return nil, err
 	}

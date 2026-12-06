@@ -44,3 +44,18 @@ func IsOrigin(subdomain Subdomain, s *Service) bool {
 	_, ok := s.Service.(ZoneOrigin)
 	return ok
 }
+
+// WithoutOrigin gives services but for the origin of their zone. The origin
+// belongs to the domain and its provider: a template made from a zone or a
+// zone file leaves it out, and so does a zone applied to another domain.
+func WithoutOrigin(services map[Subdomain][]*Service) map[Subdomain][]*Service {
+	ret := map[Subdomain][]*Service{}
+	for subdomain, svcs := range services {
+		for _, s := range svcs {
+			if !IsOrigin(subdomain, s) {
+				ret[subdomain] = append(ret[subdomain], s)
+			}
+		}
+	}
+	return ret
+}

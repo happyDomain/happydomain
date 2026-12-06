@@ -27,13 +27,14 @@ import (
 	"log"
 	"time"
 
+	"github.com/miekg/dns"
+
 	adapter "git.happydns.org/happyDomain/internal/adapters"
 	providerReg "git.happydns.org/happyDomain/internal/providerregistry"
 	svc "git.happydns.org/happyDomain/internal/serviceanalyzer"
 	domainlogUC "git.happydns.org/happyDomain/internal/usecase/domain_log"
 	zoneUC "git.happydns.org/happyDomain/internal/usecase/zone"
 	"git.happydns.org/happyDomain/model"
-	"git.happydns.org/happyDomain/services/abstract"
 )
 
 // ZoneCorrectionApplierUsecase applies a user-selected subset of zone
@@ -257,14 +258,8 @@ func (uc *ZoneCorrectionApplierUsecase) Apply(
 	if refetched {
 		if newSerial, ok := extractOriginSOASerial(snapshot); ok {
 			if updateErr := uc.zoneUpdater.Update(zone.Id, func(z *happydns.Zone) {
-				if services, exists := z.Services[""]; exists {
-					for _, s := range services {
-						if s.Type == "abstract.Origin" {
-							if origin, ok := s.Service.(*abstract.Origin); ok && origin.SOA != nil {
-								origin.SOA.Serial = newSerial
-							}
-						}
-					}
+				if soa := originSOA(z); soa != nil {
+					soa.Serial = newSerial
 				}
 			}); updateErr != nil {
 				log.Printf("%s: unable to update WIP zone SOA serial: %s", domain.DomainName, updateErr)
@@ -305,17 +300,23 @@ func (uc *ZoneCorrectionApplierUsecase) Apply(
 	return snapshot, nil
 }
 
-// extractOriginSOASerial extracts the SOA serial from the Origin service
-// at the zone apex, if present.
+// extractOriginSOASerial extracts the SOA serial from the origin of the
+// zone, if it has a SOA.
 func extractOriginSOASerial(zone *happydns.Zone) (uint32, bool) {
-	if services, exists := zone.Services[""]; exists {
-		for _, s := range services {
-			if s.Type == "abstract.Origin" {
-				if origin, ok := s.Service.(*abstract.Origin); ok && origin.SOA != nil {
-					return origin.SOA.Serial, true
-				}
+	if soa := originSOA(zone); soa != nil {
+		return soa.Serial, true
+	}
+	return 0, false
+}
+
+// originSOA gives the SOA of the origin of zone, nil when it has none.
+func originSOA(zone *happydns.Zone) *dns.SOA {
+	for _, s := range zone.Services[""] {
+		if origin, ok := s.Service.(happydns.ZoneOrigin); ok {
+			if soa, _ := origin.OriginRecords(); soa != nil {
+				return soa
 			}
 		}
 	}
-	return 0, false
+	return nil
 }
