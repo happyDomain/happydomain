@@ -807,7 +807,9 @@
     },
     "upgrade": {
         "title": "Une mise à jour est disponible !",
-        "content": "Une nouvelle version d'HappyDomain est disponible. Pour l'activer, vous pouvez cliquer ici pour rafraîchir la page."
+        "content": "Une nouvelle version d'HappyDomain est disponible. Pour l'activer, vous pouvez cliquer ici pour rafraîchir la page.",
+        "pending": "Mise à jour d'HappyDomain…",
+        "pending-long": "La mise à jour attend la fin d'une opération en cours, peut-être dans un autre onglet. La page se rechargera d'elle-même."
     },
     "wait": {
         "asking-domains": "Demande en cours chez l'hébergeur des domaines existants ...",

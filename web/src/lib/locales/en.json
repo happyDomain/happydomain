@@ -801,7 +801,9 @@
     },
     "upgrade": {
         "title": "An update is available!",
-        "content": "A new version of HappyDomain is already available. To enable it, please click here to refresh the page."
+        "content": "A new version of HappyDomain is already available. To enable it, please click here to refresh the page.",
+        "pending": "Updating HappyDomain…",
+        "pending-long": "The update is waiting for an operation in progress to finish, maybe in another tab. The page will reload by itself."
     },
     "wait": {
         "asking-domains": "Asking provider for the existing domains...",

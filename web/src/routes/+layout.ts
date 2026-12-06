@@ -33,12 +33,33 @@ export const trailingSlash = "always";
 
 const sw_state = { triedUpdate: false, hasUpdate: false };
 
+// The new worker only takes over once the current one has handled every
+// request under way, in any tab: until the page reloads, it tells the click
+// was heard, and why it takes long.
+const UPGRADE_SLOW_AFTER = 5000;
+
+function startUpgrade(installingWorker: ServiceWorker) {
+    const pending = toasts.addToast({
+        title: get(t)("upgrade.title"),
+        message: get(t)("upgrade.pending"),
+        pending: true,
+    });
+    setTimeout(
+        () => toasts.setMessage(pending.id, get(t)("upgrade.pending-long")),
+        UPGRADE_SLOW_AFTER,
+    );
+    installingWorker.postMessage("SKIP_WAITING");
+}
+
 function onSWupdate(sw_state: { hasUpdate: boolean }, installingWorker: ServiceWorker) {
     if (!sw_state.hasUpdate) {
-        toasts.addToast({
+        const offer = toasts.addToast({
             title: get(t)("upgrade.title"),
             message: get(t)("upgrade.content"),
-            onclick: () => installingWorker.postMessage("SKIP_WAITING"),
+            onclick: () => {
+                offer.dismiss();
+                startUpgrade(installingWorker);
+            },
         });
     }
     sw_state.hasUpdate = true;

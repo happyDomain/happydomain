@@ -23,7 +23,7 @@
 
 <script lang="ts">
     import { onMount } from "svelte";
-    import { Icon, Toast, ToastHeader } from "@sveltestrap/sveltestrap";
+    import { Icon, Spinner, Toast, ToastHeader } from "@sveltestrap/sveltestrap";
 
     import { openReportModal } from "$lib/stores/report";
     import { toasts } from "$lib/stores/toasts";
@@ -87,6 +87,7 @@
                     }
                 }}
             >
+                {#if toast.pending}<Spinner size="sm" class="me-2" />{/if}
                 {toast.message}
             </div>
             {#if toast.reportable}

@@ -33,6 +33,17 @@ function createToastsStore() {
             all.unshift(toast);
             return all;
         });
+
+        return toast;
+    };
+
+    // setMessage changes what an already displayed toast says.
+    const setMessage = (id: string, message: string) => {
+        update((all: Toast[]) => {
+            const toast = all.find((t: Toast) => t.id === id);
+            if (toast) toast.message = message;
+            return all;
+        });
     };
 
     const addErrorToast = (o: NewToast) => {
@@ -56,6 +67,7 @@ function createToastsStore() {
 
         addToast,
         addErrorToast,
+        setMessage,
 
         dismiss,
     };

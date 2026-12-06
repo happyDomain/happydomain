@@ -30,6 +30,8 @@ export interface NewToast {
     href?: string;
     timeout?: number | undefined;
     onclick?: () => void;
+    // Something under way, that the toast follows until it is done.
+    pending?: boolean;
     // An error nobody anticipated, as opposed to the ones we raise ourselves
     // when a provider refuses a change or a form is incomplete: only those are
     // worth offering to report.
@@ -47,6 +49,7 @@ export class Toast implements NewToast {
     startTime: number | undefined = undefined;
     dismissFunc: (id: string) => void;
     onclick: undefined | (() => void) = undefined;
+    pending: boolean = false;
     reportable: boolean = false;
 
     constructor(obj: NewToast, dismiss: (id: string) => void) {
@@ -55,6 +58,7 @@ export class Toast implements NewToast {
         if (obj.title !== undefined) this.title = obj.title;
         if (obj.message !== undefined) this.message = obj.message;
         if (obj.onclick !== undefined) this.onclick = obj.onclick;
+        if (obj.pending !== undefined) this.pending = obj.pending;
         if (obj.href !== undefined && this.onclick === undefined) {
             const href = obj.href;
             this.onclick = () => {
