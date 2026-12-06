@@ -40,23 +40,22 @@ import (
 type CheckerController struct {
 	// relatedLookup is nil when the engine does not resolve cross-checker
 	// observations.
-	relatedLookup   checkerPkg.RelatedObservationLookup
-	OptionsUC       *checkerUC.CheckerOptionsUsecase
-	planUC          *checkerUC.CheckPlanUsecase
-	statusUC        *checkerUC.CheckStatusUsecase
-	plannedProvider checkerUC.PlannedJobProvider
-	budgetChecker   checkerUC.BudgetChecker
-	triggerUC       *checkerUC.ManualTriggerUsecase
+	relatedLookup checkerPkg.RelatedObservationLookup
+	OptionsUC     *checkerUC.CheckerOptionsUsecase
+	planUC        *checkerUC.CheckPlanUsecase
+	statusUC      *checkerUC.CheckStatusUsecase
+	plannedUC     *checkerUC.PlannedExecutionsUsecase
+	triggerUC     *checkerUC.ManualTriggerUsecase
 }
 
-// NewCheckerController creates a new CheckerController.
+// NewCheckerController creates a new CheckerController. plannedUC may be nil
+// when no scheduler runs.
 func NewCheckerController(
 	engine happydns.CheckerEngine,
 	optionsUC *checkerUC.CheckerOptionsUsecase,
 	planUC *checkerUC.CheckPlanUsecase,
 	statusUC *checkerUC.CheckStatusUsecase,
-	plannedProvider checkerUC.PlannedJobProvider,
-	budgetChecker checkerUC.BudgetChecker,
+	plannedUC *checkerUC.PlannedExecutionsUsecase,
 	triggerUC *checkerUC.ManualTriggerUsecase,
 ) *CheckerController {
 	var lookup checkerPkg.RelatedObservationLookup
@@ -66,13 +65,12 @@ func NewCheckerController(
 		lookup = r.RelatedLookup()
 	}
 	return &CheckerController{
-		relatedLookup:   lookup,
-		OptionsUC:       optionsUC,
-		planUC:          planUC,
-		statusUC:        statusUC,
-		plannedProvider: plannedProvider,
-		budgetChecker:   budgetChecker,
-		triggerUC:       triggerUC,
+		relatedLookup: lookup,
+		OptionsUC:     optionsUC,
+		planUC:        planUC,
+		statusUC:      statusUC,
+		plannedUC:     plannedUC,
+		triggerUC:     triggerUC,
 	}
 }
 

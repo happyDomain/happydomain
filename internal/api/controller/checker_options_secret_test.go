@@ -64,7 +64,7 @@ func TestCheckerOptionsResponsesRedactSecrets(t *testing.T) {
 		t.Fatal(err)
 	}
 	optionsUC := checkerUC.NewCheckerOptionsUsecase(db, db).WithSecrets(secrets)
-	cc := NewCheckerController(nil, optionsUC, nil, nil, nil, nil, nil)
+	cc := NewCheckerController(nil, optionsUC, nil, nil, nil, nil)
 	user := &happydns.User{Id: happydns.Identifier("0123456789abcdef")}
 
 	call := func(method string, handler func(*gin.Context), body string, params gin.Params) *httptest.ResponseRecorder {

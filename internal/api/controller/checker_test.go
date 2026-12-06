@@ -151,7 +151,7 @@ func newTestControllerWithStorage(engine happydns.CheckerEngine) (*CheckerContro
 	optionsUC := checkerUC.NewCheckerOptionsUsecase(store, nil)
 	planUC := checkerUC.NewCheckPlanUsecase(store)
 	statusUC := checkerUC.NewCheckStatusUsecase(store, store, store, store, optionsUC)
-	return NewCheckerController(engine, optionsUC, planUC, statusUC, nil, nil, checkerUC.NewManualTriggerUsecase(engine, nil, false)), store
+	return NewCheckerController(engine, optionsUC, planUC, statusUC, nil, checkerUC.NewManualTriggerUsecase(engine, nil, false)), store
 }
 
 // newTestControllerWithBudget creates a CheckerController with a custom
@@ -165,7 +165,7 @@ func newTestControllerWithBudget(engine happydns.CheckerEngine, budget checkerUC
 	optionsUC := checkerUC.NewCheckerOptionsUsecase(store, nil)
 	planUC := checkerUC.NewCheckPlanUsecase(store)
 	statusUC := checkerUC.NewCheckStatusUsecase(store, store, store, store, optionsUC)
-	return NewCheckerController(engine, optionsUC, planUC, statusUC, nil, nil, checkerUC.NewManualTriggerUsecase(engine, budget, countManualTriggers))
+	return NewCheckerController(engine, optionsUC, planUC, statusUC, nil, checkerUC.NewManualTriggerUsecase(engine, budget, countManualTriggers))
 }
 
 // stubBudgetChecker is a minimal BudgetConsumer for controller tests.

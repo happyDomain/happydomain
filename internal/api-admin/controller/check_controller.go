@@ -43,7 +43,7 @@ func NewAdminCheckerController(optionsUC *checkerUC.CheckerOptionsUsecase) *Admi
 	return &AdminCheckerController{
 		// The admin controller only serves checker options: it runs no
 		// checks, so it needs neither an engine nor the other usecases.
-		CheckerController: apicontroller.NewCheckerController(nil, optionsUC, nil, nil, nil, nil, nil),
+		CheckerController: apicontroller.NewCheckerController(nil, optionsUC, nil, nil, nil, nil),
 	}
 }
 

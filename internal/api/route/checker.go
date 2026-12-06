@@ -46,11 +46,10 @@ func DeclareCheckerRoutes(
 	optionsUC *checkerUC.CheckerOptionsUsecase,
 	planUC *checkerUC.CheckPlanUsecase,
 	statusUC *checkerUC.CheckStatusUsecase,
-	plannedProvider checkerUC.PlannedJobProvider,
-	budgetChecker checkerUC.BudgetChecker,
+	plannedUC *checkerUC.PlannedExecutionsUsecase,
 	triggerUC *checkerUC.ManualTriggerUsecase,
 ) *controller.CheckerController {
-	cc := controller.NewCheckerController(engine, optionsUC, planUC, statusUC, plannedProvider, budgetChecker, triggerUC)
+	cc := controller.NewCheckerController(engine, optionsUC, planUC, statusUC, plannedUC, triggerUC)
 
 	// Global: /api/checkers
 	checkers := apiRoutes.Group("/checkers")

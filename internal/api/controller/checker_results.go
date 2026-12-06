@@ -30,7 +30,6 @@ import (
 
 	"git.happydns.org/happyDomain/internal/api/middleware"
 	checkerPkg "git.happydns.org/happyDomain/internal/dnschecker"
-	checkerUC "git.happydns.org/happyDomain/internal/usecase/checker"
 	"git.happydns.org/happyDomain/model"
 )
 
@@ -91,8 +90,8 @@ func (cc *CheckerController) ListExecutions(c *gin.Context) {
 		execs = []*happydns.Execution{}
 	}
 
-	if c.Query("include_planned") == "true" || c.Query("include_planned") == "1" {
-		planned := checkerUC.ListPlannedExecutions(cc.plannedProvider, cc.budgetChecker, cname, target)
+	if cc.plannedUC != nil && (c.Query("include_planned") == "true" || c.Query("include_planned") == "1") {
+		planned := cc.plannedUC.ListPlannedExecutions(cname, target)
 		execs = append(planned, execs...)
 	}
 

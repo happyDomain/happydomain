@@ -71,13 +71,12 @@ type Dependencies struct {
 	ZoneService           happydns.ZoneServiceUsecase
 	ZoneTemplate          happydns.ZoneTemplateUsecase
 
-	CheckerEngine    happydns.CheckerEngine
-	CheckerOptionsUC *checkerUC.CheckerOptionsUsecase
-	CheckPlanUC      *checkerUC.CheckPlanUsecase
-	CheckStatusUC    *checkerUC.CheckStatusUsecase
-	PlannedProvider  checkerUC.PlannedJobProvider
-	BudgetChecker    checkerUC.BudgetChecker
-	ManualTriggerUC  *checkerUC.ManualTriggerUsecase
+	CheckerEngine       happydns.CheckerEngine
+	CheckerOptionsUC    *checkerUC.CheckerOptionsUsecase
+	CheckPlanUC         *checkerUC.CheckPlanUsecase
+	CheckStatusUC       *checkerUC.CheckStatusUsecase
+	PlannedExecutionsUC *checkerUC.PlannedExecutionsUsecase
+	ManualTriggerUC     *checkerUC.ManualTriggerUsecase
 
 	Keystores *usecase.KeystoreUsecase
 
@@ -188,8 +187,7 @@ func DeclareRoutes(cfg *happydns.Options, router *gin.RouterGroup, dep Dependenc
 			dep.CheckerOptionsUC,
 			dep.CheckPlanUC,
 			dep.CheckStatusUC,
-			dep.PlannedProvider,
-			dep.BudgetChecker,
+			dep.PlannedExecutionsUC,
 			dep.ManualTriggerUC,
 		)
 	}
