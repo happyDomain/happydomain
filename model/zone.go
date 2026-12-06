@@ -88,8 +88,7 @@ func (z *Zone) DerivateNew() *Zone {
 
 func (zone *Zone) eraseService(subdomain Subdomain, old *Service, idx int, new *Service) error {
 	if new == nil {
-		// Disallow removing SOA
-		if subdomain == "" && old.Type == "abstract.Origin" {
+		if IsOrigin(subdomain, old) {
 			return fmt.Errorf("You cannot delete this service. It is mandatory.")
 		}
 

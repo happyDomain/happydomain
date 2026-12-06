@@ -25,6 +25,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/miekg/dns"
+
 	"git.happydns.org/happyDomain/model"
 )
 
@@ -447,6 +449,15 @@ func TestZoneEraseServiceWithoutMeta(t *testing.T) {
 	}
 }
 
+// mockOriginBody stands for the origin of a zone.
+type mockOriginBody struct {
+	mockServiceBody
+}
+
+func (m *mockOriginBody) OriginRecords() (*dns.SOA, []*dns.NS) {
+	return nil, nil
+}
+
 func TestZoneEraseServiceOriginProtection(t *testing.T) {
 	zone := createTestZone()
 
@@ -456,7 +467,7 @@ func TestZoneEraseServiceOriginProtection(t *testing.T) {
 			Id:     happydns.Identifier{0x99, 0x99, 0x99},
 			Domain: "",
 		},
-		Service: &mockServiceBody{nbResources: 1, comment: "origin"},
+		Service: &mockOriginBody{mockServiceBody{nbResources: 1, comment: "origin"}},
 	}
 
 	zone.Services[""] = []*happydns.Service{originService}

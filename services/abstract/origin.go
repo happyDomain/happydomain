@@ -35,6 +35,10 @@ type NSOnlyOrigin struct {
 	NameServers []*dns.NS `json:"ns"`
 }
 
+func (s *NSOnlyOrigin) OriginRecords() (*dns.SOA, []*dns.NS) {
+	return nil, s.NameServers
+}
+
 func (s *NSOnlyOrigin) GetNbResources() int {
 	return len(s.NameServers)
 }
@@ -55,6 +59,10 @@ func (s *NSOnlyOrigin) GetRecords(domain string, ttl uint32, origin string) ([]h
 type Origin struct {
 	SOA         *dns.SOA  `json:"soa"`
 	NameServers []*dns.NS `json:"ns"`
+}
+
+func (s *Origin) OriginRecords() (*dns.SOA, []*dns.NS) {
+	return s.SOA, s.NameServers
 }
 
 func (s *Origin) GetNbResources() int {
