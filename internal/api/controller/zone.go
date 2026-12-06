@@ -306,7 +306,7 @@ func (zc *ZoneController) ExportZone(c *gin.Context) {
 //
 //	@Summary	Add a given record in the zone.
 //	@Schemes
-//	@Description	Add a given record in the zone. A published zone is not changed: an editable zone is derived from it first.
+//	@Description	Add records, given as text relative to the domain, to the zone. A published zone is not changed: an editable zone is derived from it first, and returned.
 //	@Tags			zones
 //	@Accept			json
 //	@Produce		json
@@ -315,22 +315,17 @@ func (zc *ZoneController) ExportZone(c *gin.Context) {
 //	@Param			zoneId		path		string			true	"Zone identifier"
 //	@Param			body		body		[]string		true	"Records to add as text, one record per line array"
 //	@Success		200			{object}	happydns.Zone		"The zone changed, which may be a new zone derived from the one given"
+//	@Failure		400			{object}	happydns.ErrorResponse	"Invalid record, or out of the domain"
 //	@Failure		401			{object}	happydns.ErrorResponse	"Authentication failure"
 //	@Failure		404			{object}	happydns.ErrorResponse	"Domain or Zone not found"
 //	@Router			/domains/{domainId}/zone/{zoneId}/records [post]
 func (zc *ZoneController) AddRecords(c *gin.Context) {
-	domain := c.MustGet("domain").(*happydns.Domain)
-	zone := c.MustGet("zone").(*happydns.Zone)
-
-	var records []string
-	err := c.ShouldBindJSON(&records)
-	if err != nil {
-		log.Printf("%s sends invalid JSON record: %s", c.ClientIP(), err.Error())
-		c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"errmsg": fmt.Sprintf("Something is wrong in received data: %s", err.Error())})
+	records, ok := bindRecords(c)
+	if !ok {
 		return
 	}
 
-	zone, err = zc.zoneServiceService.AddRecordsToZone(middleware.MyUser(c), domain, zone, records)
+	zone, err := zc.zoneServiceService.AddRecordsToZone(middleware.MyUser(c), c.MustGet("domain").(*happydns.Domain), c.MustGet("zone").(*happydns.Zone), records)
 	if err != nil {
 		middleware.ErrorResponse(c, http.StatusInternalServerError, err)
 		return
@@ -343,7 +338,7 @@ func (zc *ZoneController) AddRecords(c *gin.Context) {
 //
 //	@Summary	Delete a given record in the zone.
 //	@Schemes
-//	@Description	Delete a given record in the zone. A published zone is not changed: an editable zone is derived from it first.
+//	@Description	Delete records, given as text relative to the domain, from the zone. A published zone is not changed: an editable zone is derived from it first, and returned.
 //	@Tags			zones
 //	@Accept			json
 //	@Produce		json
@@ -352,22 +347,17 @@ func (zc *ZoneController) AddRecords(c *gin.Context) {
 //	@Param			zoneId		path		string			true	"Zone identifier"
 //	@Param			body		body		[]string		true	"Records to delete as text, one record per line array"
 //	@Success		200			{object}	happydns.Zone		"The zone changed, which may be a new zone derived from the one given"
+//	@Failure		400			{object}	happydns.ErrorResponse	"Invalid record, or out of the domain"
 //	@Failure		401			{object}	happydns.ErrorResponse	"Authentication failure"
-//	@Failure		404			{object}	happydns.ErrorResponse	"Domain or Zone not found"
+//	@Failure		404			{object}	happydns.ErrorResponse	"Domain, zone or record not found"
 //	@Router			/domains/{domainId}/zone/{zoneId}/records/delete [post]
 func (zc *ZoneController) DeleteRecords(c *gin.Context) {
-	domain := c.MustGet("domain").(*happydns.Domain)
-	zone := c.MustGet("zone").(*happydns.Zone)
-
-	var records []string
-	err := c.ShouldBindJSON(&records)
-	if err != nil {
-		log.Printf("%s sends invalid JSON record: %s", c.ClientIP(), err.Error())
-		c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"errmsg": fmt.Sprintf("Something is wrong in received data: %s", err.Error())})
+	records, ok := bindRecords(c)
+	if !ok {
 		return
 	}
 
-	zone, err = zc.zoneServiceService.DeleteRecordsFromZone(middleware.MyUser(c), domain, zone, records)
+	zone, err := zc.zoneServiceService.DeleteRecordsFromZone(middleware.MyUser(c), c.MustGet("domain").(*happydns.Domain), c.MustGet("zone").(*happydns.Zone), records)
 	if err != nil {
 		middleware.ErrorResponse(c, http.StatusInternalServerError, err)
 		return
@@ -380,7 +370,7 @@ func (zc *ZoneController) DeleteRecords(c *gin.Context) {
 //
 //	@Summary	Update a given record in the zone.
 //	@Schemes
-//	@Description	Update a given record in the zone. A published zone is not changed: an editable zone is derived from it first.
+//	@Description	Replace a record of the zone, both given as text relative to the domain. A published zone is not changed: an editable zone is derived from it first, and returned.
 //	@Tags			zones
 //	@Accept			json
 //	@Produce		json
@@ -389,22 +379,19 @@ func (zc *ZoneController) DeleteRecords(c *gin.Context) {
 //	@Param			zoneId		path		string			true	"Zone identifier"
 //	@Param			body		body		happydns.UpdateRecordForm	true	"Record to update as text"
 //	@Success		200			{object}	happydns.Zone		"The zone changed, which may be a new zone derived from the one given"
+//	@Failure		400			{object}	happydns.ErrorResponse	"Invalid record, or out of the domain"
 //	@Failure		401			{object}	happydns.ErrorResponse	"Authentication failure"
-//	@Failure		404			{object}	happydns.ErrorResponse	"Domain or Zone not found"
+//	@Failure		404			{object}	happydns.ErrorResponse	"Domain, zone or record not found"
 //	@Router			/domains/{domainId}/zone/{zoneId}/records [patch]
 func (zc *ZoneController) UpdateRecord(c *gin.Context) {
-	domain := c.MustGet("domain").(*happydns.Domain)
-	zone := c.MustGet("zone").(*happydns.Zone)
-
 	var form happydns.UpdateRecordForm
-	err := c.ShouldBindJSON(&form)
-	if err != nil {
+	if err := c.ShouldBindJSON(&form); err != nil {
 		log.Printf("%s sends invalid JSON record: %s", c.ClientIP(), err.Error())
 		c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"errmsg": fmt.Sprintf("Something is wrong in received data: %s", err.Error())})
 		return
 	}
 
-	zone, err = zc.zoneServiceService.UpdateZoneRecord(middleware.MyUser(c), domain, zone, form)
+	zone, err := zc.zoneServiceService.UpdateZoneRecord(middleware.MyUser(c), c.MustGet("domain").(*happydns.Domain), c.MustGet("zone").(*happydns.Zone), form)
 	if err != nil {
 		middleware.ErrorResponse(c, http.StatusInternalServerError, err)
 		return

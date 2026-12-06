@@ -23,6 +23,7 @@ package controller
 
 import (
 	"fmt"
+	"log"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -489,6 +490,7 @@ func (tc *ZoneTemplateController) DeleteZoneTemplateService(c *gin.Context) {
 func bindRecords(c *gin.Context) ([]string, bool) {
 	var records []string
 	if err := c.ShouldBindJSON(&records); err != nil {
+		log.Printf("%s sends invalid JSON records: %s", c.ClientIP(), err.Error())
 		c.AbortWithStatusJSON(http.StatusBadRequest, happydns.ErrorResponse{Message: fmt.Sprintf("Something is wrong in received data: %s", err.Error())})
 		return nil, false
 	}
