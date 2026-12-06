@@ -22,7 +22,7 @@
 -->
 
 <script lang="ts">
-    import { Button } from "@sveltestrap/sveltestrap";
+    import { Alert, Button } from "@sveltestrap/sveltestrap";
     import hljs from "highlight.js/lib/core";
     import dns from "highlight.js/lib/languages/dns";
     import "highlight.js/styles/github.css";
@@ -44,13 +44,24 @@
     let { domain, zoneId }: Props = $props();
 
     let zoneContent = $state<string | null>(null);
+    let loadError = $state<Error | null>(null);
     let copied = $state(false);
 
     $effect(() => {
         zoneContent = null;
-        APIViewZone(domain, zoneId).then((content) => {
-            zoneContent = content;
-        });
+        loadError = null;
+        let current = true;
+        APIViewZone(domain, zoneId).then(
+            (content) => {
+                if (current) zoneContent = content;
+            },
+            (error) => {
+                if (current) loadError = error;
+            },
+        );
+        return () => {
+            current = false;
+        };
     });
 
     function copyToClipboard(content: string): void {
@@ -99,7 +110,9 @@
             </Button>
         </div>
     </PageTitle>
-    {#if zoneContent === null}
+    {#if loadError}
+        <Alert color="danger" class="mt-3">{loadError.message}</Alert>
+    {:else if zoneContent === null}
         <div class="mt-5 text-center">
             <TileLoader class="mb-2" />
             <p>{$t("wait.formating")}</p>
