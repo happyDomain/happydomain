@@ -104,6 +104,8 @@
     });
 
     let addServiceInProgress = $state(false);
+    // The editor is still filling the body in.
+    let editorBusy = $state(false);
 
     function goBack(historyid?: string) {
         // The editor resolves the path.
@@ -113,7 +115,7 @@
 
     function submitServiceForm(e: SubmitEvent) {
         e.preventDefault();
-        if (!service || !$thisZone || addServiceInProgress || readOnly) return;
+        if (!service || !$thisZone || addServiceInProgress || editorBusy || readOnly) return;
 
         addServiceInProgress = true;
         const isNew = !service._id;
@@ -202,6 +204,7 @@
                         {origin}
                         type={service._svctype}
                         serviceId={service._id}
+                        bind:busy={editorBusy}
                         bind:value={service.Service}
                     />
                 {/key}
@@ -219,7 +222,7 @@
                 <!-- Nothing can be saved to the zone of a read-only provider. -->
             {:else if service._id}
                 <Button
-                    disabled={addServiceInProgress}
+                    disabled={addServiceInProgress || editorBusy}
                     form="addSvcForm"
                     type="submit"
                     color="success"
@@ -231,7 +234,7 @@
                 </Button>
             {:else}
                 <Button
-                    disabled={addServiceInProgress}
+                    disabled={addServiceInProgress || editorBusy}
                     form="addSvcForm"
                     type="submit"
                     color="primary"

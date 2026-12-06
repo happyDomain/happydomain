@@ -49,9 +49,10 @@
         dn: string;
         origin: Domain;
         value: AbstractBIMIBody;
+        onbusy?: (busy: boolean) => void;
     }
 
-    let { dn, origin, value = $bindable() }: Props = $props();
+    let { dn, origin, value = $bindable(), onbusy }: Props = $props();
 
     // Drop the stub records the backend allocates, then lay down the two
     // records this service always publishes: the TXT points at the files,
@@ -130,6 +131,8 @@
     // Fill the TXT in from the files: the backend publishes it as it is, once
     // checked it points at what it serves. "no-hash" when the browser cannot
     // name the files (no secure context): the record cannot be filled in.
+    // The service is busy until the TXT is filled in: saved before, it would
+    // have no record pointing at the logo.
     let recordState = $state<"no-logo" | "no-hash" | "ready">("no-logo");
     $effect(() => {
         let logo: Uint8Array<ArrayBuffer>;
@@ -139,14 +142,16 @@
             certificate = decodeBase64(value.vmc);
         } catch {
             recordState = "no-logo";
+            onbusy?.(false);
             return;
         }
         const forDomain = domain;
+        onbusy?.(true);
 
         // A newer run supersedes this one, whatever order they settle in.
         let stale = false;
-        Promise.all([contentName(logo, ".svg"), contentName(certificate, ".pem")]).then(
-            ([logoName, certificateName]) => {
+        Promise.all([contentName(logo, ".svg"), contentName(certificate, ".pem")])
+            .then(([logoName, certificateName]) => {
                 if (stale) return;
                 if (logoName === "") {
                     recordState = "no-logo";
@@ -160,10 +165,17 @@
                     value.txt.Txt = updatedRecord(value.txt.Txt, forDomain, logoName, certificateName);
                 }
                 recordState = "ready";
-            },
-        );
+            })
+            .catch(() => {
+                if (!stale) recordState = "no-hash";
+            })
+            .finally(() => {
+                if (!stale) onbusy?.(false);
+            });
+        // Superseded or unmounted, this run no longer holds the service.
         return () => {
             stale = true;
+            onbusy?.(false);
         };
     });
 </script>

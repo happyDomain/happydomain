@@ -36,15 +36,23 @@
         type: string;
         value: ServiceBody;
         serviceId?: string;
+        // Whether the editor is still filling the body in: it must not be
+        // saved meanwhile.
+        busy?: boolean;
     }
 
-    let { dn, origin, type, value = $bindable({}), serviceId }: Props = $props();
+    let { dn, origin, type, value = $bindable({}), serviceId, busy = $bindable(false) }: Props = $props();
 
     // Every editor takes these props, but the body it expects depends on the
     // service type, which is only known here as a string: the pairing of a
     // type with its body is what each editor declares for itself.
     type ServiceEditorComponent = Component<
-        Props & { readonly?: boolean; issues?: ComplianceIssue[] }
+        Omit<Props, "busy"> & {
+            readonly?: boolean;
+            issues?: ComplianceIssue[];
+            // Called by an editor filling the body in asynchronously.
+            onbusy?: (busy: boolean) => void;
+        }
     >;
 
     // Reported by EditorCompliance, for editors to mark the fields at fault.
@@ -92,6 +100,7 @@
             {origin}
             {type}
             {issues}
+            onbusy={(b: boolean) => (busy = b)}
             bind:value={value}
         />
     {/key}
