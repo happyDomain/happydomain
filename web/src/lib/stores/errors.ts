@@ -26,17 +26,24 @@ import { NotAuthorizedError } from "$lib/hey-api";
 import { toasts } from "$lib/stores/toasts";
 import { t } from "$lib/translations";
 
+export interface ShowErrorOptions {
+    title?: string;
+    // Puts the message of the error in a sentence telling what failed.
+    message?: (error: string) => string;
+}
+
 /**
  * Shows an error in a toast, offering to report it when nobody planned for
  * it. A lost session is not the toast's to show: it is thrown again, for the
  * whole app to send the user to the login page.
  */
-export function showError(e: unknown, title?: string): void {
+export function showError(e: unknown, { title, message }: ShowErrorOptions = {}): void {
     if (e instanceof NotAuthorizedError) throw e;
     const reportable = isReportable(e);
+    const text = errorMessage(e, get(t) as (key: string) => string);
     toasts.addErrorToast({
         title,
-        message: errorMessage(e, get(t) as (key: string) => string),
+        message: message ? message(text) : text,
         timeout: reportable ? 30000 : 10000,
         reportable,
     });

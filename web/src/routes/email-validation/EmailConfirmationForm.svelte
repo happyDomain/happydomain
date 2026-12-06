@@ -29,6 +29,7 @@
 
     import { resendValidationEmail } from "$lib/api/user";
     import { t } from "$lib/translations";
+    import { showError } from "$lib/stores/errors";
     import { toasts } from "$lib/stores/toasts";
 
     interface Props {
@@ -64,11 +65,7 @@
                 },
                 (error) => {
                     formSent = false;
-                    toasts.addErrorToast({
-                        title: $t("errors.registration"),
-                        message: error,
-                        timeout: 20000,
-                    });
+                    showError(error, { title: $t("errors.registration") });
                 },
             );
         }

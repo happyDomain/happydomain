@@ -37,6 +37,7 @@
     } from "$lib/components/modals/NewProvider.svelte";
     import type { Domain } from "$lib/model/domain";
     import type { Provider } from "$lib/model/provider";
+    import { showError } from "$lib/stores/errors";
     import { toasts } from "$lib/stores/toasts";
     import { domains, refreshDomains } from "$lib/stores/domains";
     import {
@@ -117,10 +118,7 @@
                 timeout: 5000,
             });
         } catch (error) {
-            toasts.addErrorToast({
-                message: $t("provider.delete-failed", { name: providerName, error: String(error) }),
-                timeout: 10000,
-            });
+            showError(error, { message: (error) => $t("provider.delete-failed", { name: providerName, error }) });
         }
         refreshProviders();
     }

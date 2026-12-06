@@ -32,6 +32,7 @@
         upsertWatch,
         watchlist,
     } from "$lib/stores/watchlist";
+    import { showError } from "$lib/stores/errors";
     import { toasts } from "$lib/stores/toasts";
     import { userSession } from "$lib/stores/usersession";
     import { t } from "$lib/translations";
@@ -69,11 +70,7 @@
                 timeout: 6000,
             });
         } catch (err) {
-            toasts.addErrorToast({
-                title: $t("watchlist.errors.add"),
-                message: String(err),
-                timeout: 8000,
-            });
+            showError(err, { title: $t("watchlist.errors.add") });
         } finally {
             pending = false;
         }

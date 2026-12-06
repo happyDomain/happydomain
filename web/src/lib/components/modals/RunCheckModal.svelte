@@ -56,6 +56,7 @@
         HappydnsCheckPlan,
     } from "$lib/api-base/types.gen";
     import Resource from "$lib/components/inputs/Resource.svelte";
+    import { showError } from "$lib/stores/errors";
     import { toasts } from "$lib/stores/toasts";
     import { t } from "$lib/translations";
 
@@ -205,9 +206,8 @@
                 onCheckTriggered(result.id);
             }
         } catch (error) {
-            toasts.addErrorToast({
-                message: $t("checkers.run-check.trigger-failed", { error: String(error) }),
-                timeout: 10000,
+            showError(error, {
+                message: (error) => $t("checkers.run-check.trigger-failed", { error }),
             });
         } finally {
             triggering = false;

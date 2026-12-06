@@ -37,6 +37,8 @@
     import type { Field } from "$lib/model/custom_form.svelte";
     import { refreshKeystores } from "$lib/stores/keystores";
     import { settleUnlock, unlockRequest } from "$lib/stores/unlock";
+    import { errorMessage } from "$lib/api/errors";
+    import { localError } from "$lib/stores/errors";
     import { t } from "$lib/translations";
 
     let material: Record<string, unknown> = $state({});
@@ -61,7 +63,7 @@
             refreshKeystores().catch(() => {});
             settleUnlock(true);
         } catch (e) {
-            error = e instanceof Error ? e.message : String(e);
+            error = errorMessage(localError(e), $t);
         } finally {
             unlocking = false;
         }

@@ -49,6 +49,8 @@
     import type { Domain } from "$lib/model/domain";
     import { toasts } from "$lib/stores/toasts";
     import { upsertZoneTemplate } from "$lib/stores/zone_templates";
+    import { errorMessage } from "$lib/api/errors";
+    import { localError } from "$lib/stores/errors";
     import { t } from "$lib/translations";
 
     interface Props {
@@ -88,7 +90,7 @@
                 onclick: () => goto(templateLinks().template(encodeURIComponent(tpl.id))),
             });
         } catch (err) {
-            error = err instanceof Error ? err.message : String(err);
+            error = errorMessage(localError(err), $t);
         } finally {
             inProgress = false;
         }

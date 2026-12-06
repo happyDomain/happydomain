@@ -42,6 +42,8 @@
     import Modal from "$lib/components/Modal.svelte";
 
     import type { ZoneTemplate, ZoneTemplateInput } from "$lib/model/zone_template";
+    import { errorMessage } from "$lib/api/errors";
+    import { localError } from "$lib/stores/errors";
     import { t } from "$lib/translations";
     import TemplateFields from "./TemplateFields.svelte";
 
@@ -69,7 +71,7 @@
             await save({ name: name.trim(), description: description.trim() });
             isOpen = false;
         } catch (err) {
-            error = err instanceof Error ? err.message : String(err);
+            error = errorMessage(localError(err), $t);
         } finally {
             inProgress = false;
         }

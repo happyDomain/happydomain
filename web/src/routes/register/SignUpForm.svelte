@@ -31,6 +31,7 @@
     import type { SignUpForm } from "$lib/model/user";
     import { checkWeakPassword, checkPasswordConfirmation } from "$lib/password";
     import { appConfig } from "$lib/stores/config";
+    import { showError } from "$lib/stores/errors";
     import { toasts } from "$lib/stores/toasts";
     import CaptchaWidget from "$lib/components/CaptchaWidget.svelte";
 
@@ -79,11 +80,7 @@
                     formSent = false;
                     captchaToken = null;
                     if (captchaWidget) captchaWidget.reset();
-                    toasts.addErrorToast({
-                        title: $t("errors.registration"),
-                        message: error,
-                        timeout: 10000,
-                    });
+                    showError(error, { title: $t("errors.registration") });
                 },
             );
         }

@@ -46,6 +46,7 @@
     import { deleteMyUser, deleteUserAccount } from "$lib/api/user";
     import { t } from "$lib/translations";
     import { userSession } from "$lib/stores/usersession";
+    import { showError } from "$lib/stores/errors";
     import { toasts } from "$lib/stores/toasts";
 
     interface Props {
@@ -73,11 +74,7 @@
 
     function deletionError(err: Error): void {
         formSent = false;
-        toasts.addErrorToast({
-            title: $t("errors.account-delete"),
-            message: err.message,
-            timeout: 5000,
-        });
+        showError(err, { title: $t("errors.account-delete") });
     }
 
     function deleteMyAccount() {

@@ -112,9 +112,7 @@ describe("zone templates page", () => {
         api.listZoneTemplates.mockRejectedValueOnce(new Error("unreachable"));
         render(Page);
 
-        expect(
-            await screen.findByText(/Unable to load the templates: Error: unreachable/),
-        ).toBeVisible();
+        expect(await screen.findByText(/Unable to load the templates: unreachable/)).toBeVisible();
 
         api.listZoneTemplates.mockResolvedValue([tpl("1", "Mail")]);
         await user.click(screen.getByText("Try again"));

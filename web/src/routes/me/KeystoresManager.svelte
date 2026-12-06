@@ -51,6 +51,7 @@
     import type { Field } from "$lib/model/custom_form.svelte";
     import { appConfig } from "$lib/stores/config";
     import { keystoreKindLabel, keystores, refreshKeystores } from "$lib/stores/keystores";
+    import { showError } from "$lib/stores/errors";
     import { toasts } from "$lib/stores/toasts";
     import { requestUnlock } from "$lib/stores/unlock";
     import { t } from "$lib/translations";
@@ -75,7 +76,7 @@
         try {
             await fn();
         } catch (err) {
-            toasts.addErrorToast({ message: String(err), timeout: 10000 });
+            showError(err);
         } finally {
             busy.delete(ref);
             busy = busy;
@@ -173,7 +174,7 @@
             createModalOpen = false;
             keystores_req = refreshKeystores();
         } catch (err) {
-            toasts.addErrorToast({ message: String(err), timeout: 10000 });
+            showError(err);
         } finally {
             creating = false;
         }

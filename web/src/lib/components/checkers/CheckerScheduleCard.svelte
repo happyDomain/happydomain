@@ -29,6 +29,7 @@
         HappydnsCheckPlanWritable,
     } from "$lib/api-base/types.gen";
     import { t } from "$lib/translations";
+    import { showError } from "$lib/stores/errors";
     import { toasts } from "$lib/stores/toasts";
     import { appConfig } from "$lib/stores/config";
     import type { CheckerScope } from "$lib/api/checkers";
@@ -111,9 +112,8 @@
                     timeout: 3000,
                 });
             } catch (error) {
-                toasts.addErrorToast({
-                    message: $t("checkers.schedule.save-failed") + ": " + String(error),
-                    timeout: 10000,
+                showError(error, {
+                    message: (error) => $t("checkers.schedule.save-failed") + ": " + error,
                 });
             }
         }, 700);

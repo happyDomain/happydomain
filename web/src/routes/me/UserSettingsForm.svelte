@@ -31,6 +31,7 @@
     import type { UserSettings } from "$lib/model/usersettings";
     import { t, locales, locale } from "$lib/translations";
     import { refreshUserSession, userSession } from "$lib/stores/usersession";
+    import { showError } from "$lib/stores/errors";
     import { toasts } from "$lib/stores/toasts";
 
     interface Props {
@@ -65,11 +66,7 @@
             },
             (error) => {
                 formSent = false;
-                toasts.addErrorToast({
-                    title: $t("errors.settings-change"),
-                    message: error,
-                    timeout: 10000,
-                });
+                showError(error, { title: $t("errors.settings-change") });
             },
         );
     }

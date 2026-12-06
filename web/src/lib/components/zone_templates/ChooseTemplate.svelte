@@ -28,6 +28,8 @@
 
     import { countServices, isGlobalTemplate } from "$lib/model/zone_template";
     import { refreshZoneTemplates, zoneTemplates } from "$lib/stores/zone_templates";
+    import { errorMessage } from "$lib/api/errors";
+    import { localError } from "$lib/stores/errors";
     import { t } from "$lib/translations";
 
     interface Props {
@@ -57,7 +59,7 @@
             .then((list) => {
                 if (!templateId && list.length > 0) templateId = list[0].id;
             })
-            .catch((err) => (error = err instanceof Error ? err.message : String(err)))
+            .catch((err) => (error = errorMessage(localError(err), $t)))
             .finally(() => (loading = false));
     }
 

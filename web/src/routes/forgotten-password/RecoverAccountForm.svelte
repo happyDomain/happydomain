@@ -30,6 +30,7 @@
     import { recoverAccount } from "$lib/api/user";
     import { checkWeakPassword, checkPasswordConfirmation } from "$lib/password";
     import { t } from "$lib/translations";
+    import { showError } from "$lib/stores/errors";
     import { toasts } from "$lib/stores/toasts";
 
     interface Props {
@@ -68,11 +69,7 @@
                 },
                 (error) => {
                     formSent = false;
-                    toasts.addErrorToast({
-                        title: $t("errors.recovery"),
-                        message: error,
-                        timeout: 10000,
-                    });
+                    showError(error, { title: $t("errors.recovery") });
                 },
             );
         }

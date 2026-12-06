@@ -29,6 +29,7 @@
 
     import { t } from "$lib/translations";
     import { forgotAccountPassword } from "$lib/api/user";
+    import { showError } from "$lib/stores/errors";
     import { toasts } from "$lib/stores/toasts";
 
     let value = $state("");
@@ -60,11 +61,7 @@
                 },
                 (error) => {
                     formSent = false;
-                    toasts.addErrorToast({
-                        title: $t("errors.recovery"),
-                        message: error,
-                        timeout: 10000,
-                    });
+                    showError(error, { title: $t("errors.recovery") });
                 },
             );
         }

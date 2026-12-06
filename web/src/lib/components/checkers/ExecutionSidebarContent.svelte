@@ -43,6 +43,7 @@
         cachedHTMLReport,
         disableMetrics,
     } from "$lib/stores/checkers";
+    import { showError } from "$lib/stores/errors";
     import { toasts } from "$lib/stores/toasts";
     import type { CheckerScope } from "$lib/api/checkers";
     import {
@@ -84,10 +85,8 @@
             if (execution.id) {
                 goto(links.execution!(checkerId, execution.id!));
             }
-        } catch (error: any) {
-            toasts.addErrorToast({
-                message: error.message || $t("checkers.result.relaunch-failed"),
-            });
+        } catch (error) {
+            showError(error, { title: $t("checkers.result.relaunch-failed") });
         } finally {
             isRelaunching = false;
         }
@@ -101,11 +100,9 @@
         try {
             await deleteScopedExecution(scope, checkerId, $currentExecution.id);
             goto(links.executions!(checkerId));
-        } catch (error: any) {
-            toasts.addErrorToast({
-                message:
-                    error.message ||
-                    $t("checkers.executions.error-deleting", { error: String(error) }),
+        } catch (error) {
+            showError(error, {
+                message: (error) => $t("checkers.executions.error-deleting", { error }),
             });
         } finally {
             isDeleting = false;
@@ -128,10 +125,8 @@
         try {
             const html = $cachedHTMLReport ?? await getScopedExecutionHTMLReport(scope, checkerId, execId, keys[0]);
             downloadBlob(html, `${checkerId}-${execId}.html`, "text/html");
-        } catch (error: any) {
-            toasts.addErrorToast({
-                message: error.message || "Failed to download HTML report",
-            });
+        } catch (error) {
+            showError(error);
         }
     }
 </script>

@@ -100,9 +100,7 @@ describe("watchlist page", () => {
         api.listDomainWatches.mockRejectedValueOnce(new Error("unreachable"));
         render(Page);
 
-        expect(
-            await screen.findByText(/Unable to load your watchlist: Error: unreachable/),
-        ).toBeVisible();
+        expect(await screen.findByText(/Unable to load your watchlist: unreachable/)).toBeVisible();
 
         api.listDomainWatches.mockResolvedValue([held]);
         await user.click(screen.getByText("Try again"));

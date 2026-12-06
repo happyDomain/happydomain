@@ -34,6 +34,7 @@
     } from "@sveltestrap/sveltestrap";
     import type { CheckerCheckRuleInfo, HappydnsCheckPlan, HappydnsCheckPlanWritable } from "$lib/api-base/types.gen";
     import { t } from "$lib/translations";
+    import { showError } from "$lib/stores/errors";
     import { toasts } from "$lib/stores/toasts";
     import { withInheritedPlaceholders } from "$lib/utils/checkers";
     import ResourceInput from "$lib/components/inputs/Resource.svelte";
@@ -61,10 +62,7 @@
                 timeout: 5000,
             });
         } catch (error) {
-            toasts.addErrorToast({
-                message: $t("checkers.messages.rules-update-failed", { error: String(error) }),
-                timeout: 10000,
-            });
+            showError(error, { message: (error) => $t("checkers.messages.rules-update-failed", { error }) });
         }
     }
 
@@ -77,10 +75,7 @@
                 timeout: 5000,
             });
         } catch (error) {
-            toasts.addErrorToast({
-                message: $t("checkers.messages.update-failed", { error: String(error) }),
-                timeout: 10000,
-            });
+            showError(error, { message: (error) => $t("checkers.messages.update-failed", { error }) });
         }
     }
 

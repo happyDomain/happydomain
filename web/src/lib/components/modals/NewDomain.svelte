@@ -59,7 +59,7 @@
     import { updateProvider } from "$lib/api/provider";
     import type { ProviderForm } from "$lib/model/provider_form.svelte.ts";
     import { providers, refreshProviders } from "$lib/stores/providers";
-    import { toasts } from "$lib/stores/toasts";
+    import { showError } from "$lib/stores/errors";
     import { t } from "$lib/translations";
 
     // The read-only provider recomposing the zone of domains hosted where
@@ -129,9 +129,7 @@
             }
             onProviderSelected(provider);
         } catch (err) {
-            toasts.addErrorToast({
-                message: err instanceof Error ? err.message : String(err),
-            });
+            showError(err);
         } finally {
             pickingDiscovery = false;
         }

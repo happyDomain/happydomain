@@ -36,6 +36,7 @@
         notificationChannelTypes,
         refreshNotificationChannelTypes,
     } from "$lib/stores/notificationTypes";
+    import { showError } from "$lib/stores/errors";
     import { toasts } from "$lib/stores/toasts";
     import { t } from "$lib/translations";
 
@@ -52,11 +53,7 @@
         try {
             channels = await listChannels();
         } catch (e) {
-            toasts.addErrorToast({
-                title: $t("settings.notifications.channels.loadError"),
-                message: String(e),
-                timeout: 8000,
-            });
+            showError(e, { title: $t("settings.notifications.channels.loadError") });
         } finally {
             loading = false;
         }
@@ -65,11 +62,7 @@
     onMount(() => {
         refresh();
         refreshNotificationChannelTypes().catch((e) =>
-            toasts.addErrorToast({
-                title: $t("settings.notifications.channels.typesError"),
-                message: String(e),
-                timeout: 8000,
-            }),
+            showError(e, { title: $t("settings.notifications.channels.typesError") }),
         );
     });
 
@@ -94,11 +87,7 @@
                 type: "success",
             });
         } catch (e) {
-            toasts.addErrorToast({
-                title: $t("settings.notifications.channels.testError"),
-                message: String(e),
-                timeout: 8000,
-            });
+            showError(e, { title: $t("settings.notifications.channels.testError") });
         } finally {
             const next = { ...busy };
             delete next[channel.id];
@@ -119,11 +108,7 @@
                 type: "success",
             });
         } catch (e) {
-            toasts.addErrorToast({
-                title: $t("settings.notifications.channels.deleteError"),
-                message: String(e),
-                timeout: 8000,
-            });
+            showError(e, { title: $t("settings.notifications.channels.deleteError") });
         } finally {
             const next = { ...busy };
             delete next[channel.id];

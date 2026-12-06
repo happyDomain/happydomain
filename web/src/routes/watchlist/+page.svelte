@@ -44,12 +44,13 @@
         Spinner,
     } from "@sveltestrap/sveltestrap";
 
+    import { errorMessage } from "$lib/api/errors";
     import { addDomainWatch } from "$lib/api/watchlist";
     import PageTitle from "$lib/components/PageTitle.svelte";
     import { validateDomain } from "$lib/dns";
     import WatchCard from "$lib/components/watchlist/WatchCard.svelte";
     import { refreshWatchlist, upsertWatch, watchlist } from "$lib/stores/watchlist";
-    import { toasts } from "$lib/stores/toasts";
+    import { localError, showError } from "$lib/stores/errors";
     import { t } from "$lib/translations";
     import { WATCH_SORTS, watchComparator, type WatchSort } from "$lib/utils/watchlist";
 
@@ -88,15 +89,13 @@
         refreshWatchlist().then(
             () => (loadError = null),
             (err) => {
-                loadError = String(err);
                 // The list shown may be outdated: tell it.
                 if ($watchlist !== undefined) {
-                    toasts.addErrorToast({
-                        title: $t("watchlist.errors.load"),
-                        message: String(err),
-                        timeout: 8000,
-                    });
+                    showError(err, { title: $t("watchlist.errors.load") });
+                } else {
+                    localError(err);
                 }
+                loadError = errorMessage(err, $t);
             },
         );
     });
@@ -116,7 +115,7 @@
             note = "";
             showNote = false;
         } catch (err) {
-            addError = err instanceof Error ? err.message : String(err);
+            addError = errorMessage(localError(err), $t);
         } finally {
             adding = false;
         }
@@ -125,12 +124,8 @@
     function retry() {
         loadError = null;
         refreshWatchlist().catch((err) => {
-            loadError = String(err);
-            toasts.addErrorToast({
-                title: $t("watchlist.errors.load"),
-                message: String(err),
-                timeout: 8000,
-            });
+            showError(err, { title: $t("watchlist.errors.load") });
+            loadError = errorMessage(err, $t);
         });
     }
 </script>

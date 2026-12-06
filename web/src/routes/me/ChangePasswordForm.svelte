@@ -31,6 +31,7 @@
     import { checkWeakPassword, checkPasswordConfirmation } from "$lib/password";
     import { changeUserPassword } from "$lib/api/user";
     import { userSession } from "$lib/stores/usersession";
+    import { showError } from "$lib/stores/errors";
     import { toasts } from "$lib/stores/toasts";
 
     let form = $state({
@@ -66,11 +67,7 @@
                 },
                 (error) => {
                     formSent = false;
-                    toasts.addErrorToast({
-                        title: $t("errors.password-change"),
-                        message: error,
-                        timeout: 10000,
-                    });
+                    showError(error, { title: $t("errors.password-change") });
                 },
             );
         }

@@ -26,6 +26,8 @@
 
     import { exportUserData } from "$lib/api/user";
     import { userSession } from "$lib/stores/usersession";
+    import { errorMessage } from "$lib/api/errors";
+    import { localError } from "$lib/stores/errors";
     import { t } from "$lib/translations";
     import { downloadBlob } from "$lib/utils/checkers";
 
@@ -42,7 +44,7 @@
             partialErrors = errors;
             downloadBlob(text, "happydomain-export.json", "application/json");
         } catch (e) {
-            error = e instanceof Error ? e.message : String(e);
+            error = errorMessage(localError(e), $t);
         } finally {
             loading = false;
         }

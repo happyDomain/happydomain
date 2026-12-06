@@ -36,7 +36,7 @@
     import type { dnsRR } from "$lib/dns_rr";
     import type { ResolverForm as ResolverFormT } from "$lib/model/resolver";
     import { recordsFields } from "$lib/resolver";
-    import { toasts } from "$lib/stores/toasts";
+    import { showError } from "$lib/stores/errors";
     import { t } from "$lib/translations";
     import LookupLayout, { MORPH_DURATION } from "$lib/components/LookupLayout.svelte";
     import TileLoader from "$lib/components/TileLoader.svelte";
@@ -78,11 +78,7 @@
             (error) => {
                 responses = null;
                 error_response = error;
-                toasts.addErrorToast({
-                    title: $t("errors.resolve"),
-                    message: error,
-                    timeout: 5000,
-                });
+                showError(error, { title: $t("errors.resolve") });
                 request_pending = false;
             },
         );

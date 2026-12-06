@@ -41,6 +41,7 @@
         provideKeystoreChoice,
     } from "$lib/components/inputs/keystoreChoice.svelte";
     import { createChannel, updateChannel, type NotificationChannel } from "$lib/api/notifications";
+    import { showError } from "$lib/stores/errors";
     import { toasts } from "$lib/stores/toasts";
     import { t } from "$lib/translations";
 
@@ -194,11 +195,7 @@
             });
             onSave();
         } catch (e) {
-            toasts.addErrorToast({
-                title: $t("settings.notifications.channels.saveError"),
-                message: String(e),
-                timeout: 8000,
-            });
+            showError(e, { title: $t("settings.notifications.channels.saveError") });
         } finally {
             saving = false;
         }

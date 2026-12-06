@@ -58,6 +58,8 @@
     import { domains_by_groups, groups } from "$lib/stores/domains";
     import { toasts } from "$lib/stores/toasts";
     import { zoneTemplates } from "$lib/stores/zone_templates";
+    import { errorMessage } from "$lib/api/errors";
+    import { localError } from "$lib/stores/errors";
     import { t } from "$lib/translations";
     import ImportModeChooser from "./ImportModeChooser.svelte";
     import { controls as ctrlDiffZone } from "./ModalDiffZone.svelte";
@@ -159,7 +161,7 @@
             }
             onimported(zone);
         } catch (err) {
-            error = err instanceof Error ? err.message : String(err);
+            error = errorMessage(localError(err), $t);
         } finally {
             inProgress = false;
         }

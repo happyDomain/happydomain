@@ -32,6 +32,8 @@
         InputGroupText,
         Spinner,
     } from "@sveltestrap/sveltestrap";
+    import { errorMessage } from "$lib/api/errors";
+    import { localError } from "$lib/stores/errors";
     import { t } from "$lib/translations";
     import { fetchSSHHostKeys } from "$lib/api/resolver";
     import type { dnsTypeSSHFP } from "$lib/dns_rr";
@@ -132,7 +134,7 @@
                     : $t("sshfp.retrieve.nothing-new");
         } catch (err) {
             if (controller.signal.aborted) return;
-            retrieveError = (err as Error).message;
+            retrieveError = errorMessage(localError(err), $t);
         } finally {
             // An aborted run was superseded by a newer one, which owns the spinner.
             if (!controller.signal.aborted) retrieving = false;

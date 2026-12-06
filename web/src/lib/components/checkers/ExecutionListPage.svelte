@@ -28,6 +28,7 @@
 
     import { t } from "$lib/translations";
     import { appConfig } from "$lib/stores/config";
+    import { showError } from "$lib/stores/errors";
     import { toasts } from "$lib/stores/toasts";
     import type { HappydnsExecution } from "$lib/api-base/types.gen";
     import type { CheckerScope, CheckMetric } from "$lib/api/checkers";
@@ -81,10 +82,7 @@
             executions = await listScopedExecutions(scope, checkerId, { includePlanned: true });
             return executions;
         } catch (error) {
-            toasts.addErrorToast({
-                message: $t("checkers.executions.error-loading", { error: String(error) }),
-                timeout: 10000,
-            });
+            showError(error, { message: (error) => $t("checkers.executions.error-loading", { error }) });
             throw error;
         }
     }
@@ -94,10 +92,7 @@
             await deleteScopedExecution(scope, checkerId, executionId);
             executions = executions.filter((e) => e.id !== executionId);
         } catch (error) {
-            toasts.addErrorToast({
-                message: $t("checkers.executions.error-deleting", { error: String(error) }),
-                timeout: 10000,
-            });
+            showError(error, { message: (error) => $t("checkers.executions.error-deleting", { error }) });
         }
     }
 
@@ -114,10 +109,7 @@
                 type: "success",
             });
         } catch (error) {
-            toasts.addErrorToast({
-                message: $t("checkers.executions.error-deleting", { error: String(error) }),
-                timeout: 10000,
-            });
+            showError(error, { message: (error) => $t("checkers.executions.error-deleting", { error }) });
         }
     }
 

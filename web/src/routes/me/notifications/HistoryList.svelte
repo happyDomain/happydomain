@@ -27,7 +27,7 @@
     import { Badge, Button, Spinner, Table } from "@sveltestrap/sveltestrap";
 
     import { listHistory, type NotificationRecord } from "$lib/api/notifications";
-    import { toasts } from "$lib/stores/toasts";
+    import { showError } from "$lib/stores/errors";
     import { t } from "$lib/translations";
     import {
         getStatusColor,
@@ -48,11 +48,7 @@
             records = await listHistory(lim);
             limit = lim;
         } catch (e) {
-            toasts.addErrorToast({
-                title: $t("settings.notifications.history.loadError"),
-                message: String(e),
-                timeout: 8000,
-            });
+            showError(e, { title: $t("settings.notifications.history.loadError") });
         } finally {
             loading = false;
             loadingMore = false;

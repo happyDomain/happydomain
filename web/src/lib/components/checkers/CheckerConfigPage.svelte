@@ -28,6 +28,7 @@
     import { t } from "$lib/translations";
     import { base } from "$app/paths";
     import { checkers } from "$lib/stores/checkers";
+    import { showError } from "$lib/stores/errors";
     import { toasts } from "$lib/stores/toasts";
     import type {
         CheckerCheckerOptionDocumentation,
@@ -150,10 +151,7 @@
                 timeout: 5000,
             });
         } catch (error) {
-            toasts.addErrorToast({
-                message: $t("checkers.messages.clean-failed", { error: String(error) }),
-                timeout: 10000,
-            });
+            showError(error, { message: (error) => $t("checkers.messages.clean-failed", { error }) });
         } finally {
             savingOptions = false;
         }

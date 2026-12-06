@@ -43,6 +43,7 @@
     } from "$lib/api/notifications";
     import type { HappydnsDomainWithCheckStatus, HappydnsStatus } from "$lib/api-base/types.gen";
     import { domains } from "$lib/stores/domains";
+    import { showError } from "$lib/stores/errors";
     import { toasts } from "$lib/stores/toasts";
     import { t } from "$lib/translations";
     import {
@@ -172,11 +173,7 @@
             });
             onSave();
         } catch (e) {
-            toasts.addErrorToast({
-                title: $t("settings.notifications.preferences.saveError"),
-                message: String(e),
-                timeout: 8000,
-            });
+            showError(e, { title: $t("settings.notifications.preferences.saveError") });
         } finally {
             saving = false;
         }

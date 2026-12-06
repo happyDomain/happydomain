@@ -42,6 +42,7 @@
         type ZoneTemplateInput,
     } from "$lib/model/zone_template";
     import { thisZone } from "$lib/stores/thiszone";
+    import { showError } from "$lib/stores/errors";
     import { toasts } from "$lib/stores/toasts";
     import {
         removeZoneTemplate,
@@ -128,11 +129,7 @@
             });
             goto(templateLinks().list);
         } catch (err) {
-            toasts.addErrorToast({
-                title: $t("zone-templates.errors.delete"),
-                message: err instanceof Error ? err.message : String(err),
-                timeout: 8000,
-            });
+            showError(err, { title: $t("zone-templates.errors.delete") });
         } finally {
             deleteInProgress = false;
         }

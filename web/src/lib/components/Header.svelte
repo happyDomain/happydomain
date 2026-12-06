@@ -45,7 +45,7 @@
     import { openReportModal } from "$lib/stores/report";
     import type { User } from "$lib/model/user";
     import { userSession, refreshUserSession } from "$lib/stores/usersession";
-    import { toasts } from "$lib/stores/toasts";
+    import { showError } from "$lib/stores/errors";
     import { t, locales, locale } from "$lib/translations";
 
     interface Props {
@@ -74,11 +74,7 @@
                 // The server keeps the session, but this device forgets
                 // what it had kept of it. The work in progress stays.
                 forgetOfflineData();
-                toasts.addErrorToast({
-                    title: $t("errors.logout"),
-                    message: error,
-                    timeout: 20000,
-                });
+                showError(error, { title: $t("errors.logout") });
             },
         );
     }

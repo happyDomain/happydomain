@@ -43,7 +43,7 @@ beforeEach(() => {
 
 describe("showError", () => {
     it("offers to report an error nobody planned for", () => {
-        showError(new ApiError("storage is down", 500), "Cannot delete");
+        showError(new ApiError("storage is down", 500), { title: "Cannot delete" });
         expect(toasted).toEqual([
             expect.objectContaining({
                 title: "Cannot delete",
@@ -57,6 +57,15 @@ describe("showError", () => {
         showError(new ServerUnreachableError("Failed to fetch"));
         expect(toasted).toEqual([
             expect.objectContaining({ message: "[errors.unreachable]", reportable: false }),
+        ]);
+    });
+
+    it("puts the message of the error in the sentence given", () => {
+        showError(new ServerUnreachableError("Failed to fetch"), {
+            message: (error) => `Cannot delete: ${error}`,
+        });
+        expect(toasted).toEqual([
+            expect.objectContaining({ message: "Cannot delete: [errors.unreachable]" }),
         ]);
     });
 

@@ -47,6 +47,8 @@
         type ZoneTemplateImportInput,
         type ZoneTemplateInput,
     } from "$lib/model/zone_template";
+    import { errorMessage } from "$lib/api/errors";
+    import { localError, showError } from "$lib/stores/errors";
     import { toasts } from "$lib/stores/toasts";
     import {
         refreshZoneTemplates,
@@ -66,15 +68,13 @@
         refreshZoneTemplates().then(
             () => (loadError = null),
             (err) => {
-                loadError = String(err);
                 // The list shown may be outdated: tell it.
                 if ($zoneTemplates !== undefined) {
-                    toasts.addErrorToast({
-                        title: $t("zone-templates.errors.load"),
-                        message: String(err),
-                        timeout: 8000,
-                    });
+                    showError(err, { title: $t("zone-templates.errors.load") });
+                } else {
+                    localError(err);
                 }
+                loadError = errorMessage(err, $t);
             },
         );
     }
@@ -117,11 +117,7 @@
                 timeout: 5000,
             });
         } catch (err) {
-            toasts.addErrorToast({
-                title: $t("zone-templates.errors.delete"),
-                message: err instanceof Error ? err.message : String(err),
-                timeout: 8000,
-            });
+            showError(err, { title: $t("zone-templates.errors.delete") });
         }
     }
 </script>

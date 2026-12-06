@@ -36,6 +36,7 @@
     import { safeNext } from "$lib/next";
     import { appConfig } from "$lib/stores/config";
     import { providers } from "$lib/stores/providers";
+    import { showError } from "$lib/stores/errors";
     import { toasts } from "$lib/stores/toasts";
     import { refreshUserSession } from "$lib/stores/usersession";
     import CaptchaWidget from "$lib/components/CaptchaWidget.svelte";
@@ -117,9 +118,10 @@
                         captchaRequired = true;
                         captchaToken = null;
                         if (captchaWidget) captchaWidget.reset();
+                        // A captcha to solve, not a lost session: shown here.
                         toasts.addErrorToast({
                             title: $t("errors.login"),
-                            message: error instanceof Error ? error.message : String(error),
+                            message: error.message,
                             timeout: 10000,
                         });
                     } else {
@@ -127,11 +129,7 @@
                             captchaToken = null;
                             captchaWidget.reset();
                         }
-                        toasts.addErrorToast({
-                            title: $t("errors.login"),
-                            message: error instanceof Error ? error.message : String(error),
-                            timeout: 20000,
-                        });
+                        showError(error, { title: $t("errors.login") });
                     }
                 },
             );

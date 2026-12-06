@@ -34,6 +34,7 @@
         type NotificationPreference,
     } from "$lib/api/notifications";
     import { domains, refreshDomains } from "$lib/stores/domains";
+    import { showError } from "$lib/stores/errors";
     import { toasts } from "$lib/stores/toasts";
     import { t } from "$lib/translations";
     import { getStatusColor, getStatusI18nKey } from "$lib/utils/checkers";
@@ -54,11 +55,7 @@
             preferences = p;
             channels = c;
         } catch (e) {
-            toasts.addErrorToast({
-                title: $t("settings.notifications.preferences.loadError"),
-                message: String(e),
-                timeout: 8000,
-            });
+            showError(e, { title: $t("settings.notifications.preferences.loadError") });
         } finally {
             loading = false;
         }
@@ -92,11 +89,7 @@
                 type: "success",
             });
         } catch (e) {
-            toasts.addErrorToast({
-                title: $t("settings.notifications.preferences.deleteError"),
-                message: String(e),
-                timeout: 8000,
-            });
+            showError(e, { title: $t("settings.notifications.preferences.deleteError") });
         } finally {
             const next = { ...deleting };
             delete next[pref.id];

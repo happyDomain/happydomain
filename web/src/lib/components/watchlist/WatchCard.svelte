@@ -31,7 +31,7 @@
     import WatchDomainButton from "$lib/components/watchlist/WatchDomainButton.svelte";
     import type { DomainWatch } from "$lib/model/watchlist";
     import { removeWatch, upsertWatch } from "$lib/stores/watchlist";
-    import { toasts } from "$lib/stores/toasts";
+    import { showError } from "$lib/stores/errors";
     import { locale, t } from "$lib/translations";
     import { formatRelativeTime } from "$lib/utils/datetime";
     import { formatDate } from "$lib/utils/domaininfo";
@@ -77,11 +77,7 @@
         try {
             upsertWatch(await checkDomainWatch(watch.id!));
         } catch (err) {
-            toasts.addErrorToast({
-                title: $t("watchlist.errors.check"),
-                message: String(err),
-                timeout: 8000,
-            });
+            showError(err, { title: $t("watchlist.errors.check") });
         } finally {
             checking = false;
         }
@@ -94,11 +90,7 @@
             await deleteDomainWatch(watch.id!);
             removeWatch(watch.id!);
         } catch (err) {
-            toasts.addErrorToast({
-                title: $t("watchlist.errors.remove"),
-                message: String(err),
-                timeout: 8000,
-            });
+            showError(err, { title: $t("watchlist.errors.remove") });
             removing = false;
         }
     }
@@ -115,11 +107,7 @@
             upsertWatch(await updateDomainWatch(watch.id!, note.trim()));
             editingNote = false;
         } catch (err) {
-            toasts.addErrorToast({
-                title: $t("watchlist.errors.note"),
-                message: String(err),
-                timeout: 8000,
-            });
+            showError(err, { title: $t("watchlist.errors.note") });
         } finally {
             savingNote = false;
         }
