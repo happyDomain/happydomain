@@ -362,9 +362,8 @@ func TestBIMI_IsHosted(t *testing.T) {
 		service *abstract.BIMI
 		want    bool
 	}{
-		"empty":      {&abstract.BIMI{}, false},
-		"stub cname": {&abstract.BIMI{HostCNAME: &dns.CNAME{}}, false},
-		"hosted":     {&abstract.BIMI{HostCNAME: mkCNAME("bimi", "happydomain.example.com.")}, true},
+		"empty":  {&abstract.BIMI{}, false},
+		"hosted": {&abstract.BIMI{HostCNAME: mkCNAME("bimi", "happydomain.example.com.")}, true},
 	} {
 		if got := tc.service.IsHosted(); got != tc.want {
 			t.Errorf("%s: IsHosted() = %v; want %v", name, got, tc.want)

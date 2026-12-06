@@ -294,7 +294,6 @@ func TestMTASTS_IsHosted(t *testing.T) {
 	}{
 		"empty":         {&abstract.MTASTS{}, false},
 		"txt only":      {&abstract.MTASTS{Record: mkTXT("_mta-sts", "v=STSv1; id=1")}, false},
-		"stub cname":    {&abstract.MTASTS{PolicyCNAME: &dns.CNAME{}}, false},
 		"hosted policy": {&abstract.MTASTS{PolicyCNAME: mkCNAME("mta-sts", "happydomain.example.com.")}, true},
 	} {
 		if got := tc.service.IsHosted(); got != tc.want {

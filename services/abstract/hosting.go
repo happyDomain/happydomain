@@ -22,8 +22,13 @@
 package abstract
 
 import (
+	"fmt"
 	"strings"
 	"sync"
+
+	"github.com/miekg/dns"
+
+	happydns "git.happydns.org/happyDomain/model"
 )
 
 // The services that publish a CNAME toward happyDomain (email
@@ -63,4 +68,16 @@ func GetServiceHostingHost() string {
 func hostingTargetMatches(target string) bool {
 	host := GetServiceHostingHost()
 	return host != "" && strings.EqualFold(strings.TrimSuffix(target, "."), strings.TrimSuffix(host, "."))
+}
+
+// checkRecordsNamed refuses a record of body with no owner name, or named
+// "@". The records of the hosted services sit under the subdomain of their
+// service, never on it: one named so would be published in the wrong place.
+func checkRecordsNamed(body happydns.ServiceBody) (err error) {
+	happydns.EachRecord(body, func(rr happydns.Record) {
+		if name := rr.Header().Name; err == nil && (name == "" || name == "@") {
+			err = fmt.Errorf("the %s record has no name", dns.TypeToString[rr.Header().Rrtype])
+		}
+	})
+	return
 }

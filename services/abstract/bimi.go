@@ -77,13 +77,13 @@ type BIMI struct {
 // IsHosted reports whether the bimi. CNAME is configured, without which nothing
 // can reach the files.
 func (s *BIMI) IsHosted() bool {
-	return cnameConfigured(s.HostCNAME)
+	return s.HostCNAME != nil
 }
 
 // selector cuts the relative name by hand: SplitBIMIName expects the trailing
 // domain, which a relative record name does not have.
 func (s *BIMI) selector() string {
-	if !txtConfigured(s.Record) {
+	if s.Record == nil {
 		return ""
 	}
 	selector, _, _ := strings.Cut(s.Record.Hdr.Name, "._bimi")
@@ -92,10 +92,10 @@ func (s *BIMI) selector() string {
 
 func (s *BIMI) GetNbResources() int {
 	n := 0
-	if txtConfigured(s.Record) {
+	if s.Record != nil {
 		n++
 	}
-	if cnameConfigured(s.HostCNAME) {
+	if s.HostCNAME != nil {
 		n++
 	}
 	return n
@@ -162,7 +162,7 @@ func (s *BIMI) CertificateFile(name string) []byte {
 // the TXT still points at them.
 func (s *BIMI) EnrichFromPrevious(old happydns.ServiceBody) {
 	prev, ok := old.(*BIMI)
-	if !ok || len(s.Logo) > 0 || !txtConfigured(s.Record) {
+	if !ok || len(s.Logo) > 0 || s.Record == nil {
 		return
 	}
 
@@ -204,17 +204,21 @@ func sameFileURL(got, want string) bool {
 	return strings.EqualFold(g.Scheme, w.Scheme) && strings.EqualFold(g.Host, w.Host) && g.Path == w.Path
 }
 
-// Validate checks the TXT points at the files served. Without a logo the TXT
-// is not checked: after a zone import, the files cannot be recovered from
-// DNS, and the record stands until the user uploads them again.
+// Validate checks each record has a name, and the TXT points at the files
+// served. Without a logo the content of the TXT is not checked: after a zone
+// import, the files cannot be recovered from DNS, and the record stands until
+// the user uploads them again.
 func (s *BIMI) Validate(domain, origin string) error {
+	if err := checkRecordsNamed(s); err != nil {
+		return err
+	}
 	if len(s.Logo) == 0 && len(s.Certificate) > 0 {
 		return errors.New("BIMI certificate: a certificate is only served along with a logo")
 	}
 	if len(s.Logo) == 0 {
 		return nil
 	}
-	if !txtConfigured(s.Record) {
+	if s.Record == nil {
 		return errors.New("BIMI record: no TXT record points at the logo")
 	}
 	return s.checkRecord(helpers.DomainFQDN(domain, origin))

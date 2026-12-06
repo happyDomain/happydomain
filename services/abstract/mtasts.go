@@ -63,17 +63,10 @@ type MTASTS struct {
 	PolicyCNAME *dns.CNAME    `json:"policyCNAME,omitempty"`
 }
 
-// txtConfigured reports whether the TXT pointer was actually filled in, as
-// opposed to being a zero stub left over from the service-spec
-// auto-initializer (which pre-allocates pointer-to-DNS fields).
-func txtConfigured(txt *happydns.TXT) bool {
-	return txt != nil && txt.Hdr.Name != ""
-}
-
 // IsHosted reports whether the user asked happyDomain to serve the policy
 // file, as opposed to self-hosting it.
 func (s *MTASTS) IsHosted() bool {
-	return cnameConfigured(s.PolicyCNAME)
+	return s.PolicyCNAME != nil
 }
 
 // EnrichFromPrevious restores the policy, which DNS does not publish: an
@@ -94,12 +87,17 @@ func (s *MTASTS) EnrichFromPrevious(old happydns.ServiceBody) {
 	}
 }
 
+// Validate checks each record has a name.
+func (s *MTASTS) Validate(domain, origin string) error {
+	return checkRecordsNamed(s)
+}
+
 func (s *MTASTS) GetNbResources() int {
 	n := 0
-	if txtConfigured(s.Record) {
+	if s.Record != nil {
 		n++
 	}
-	if cnameConfigured(s.PolicyCNAME) {
+	if s.PolicyCNAME != nil {
 		n++
 	}
 	return n
@@ -117,7 +115,7 @@ func (s *MTASTS) GenComment() string {
 		}
 		fmt.Fprintf(&b, "%d MX", len(s.MX))
 	}
-	if cnameConfigured(s.PolicyCNAME) {
+	if s.PolicyCNAME != nil {
 		if b.Len() > 0 {
 			b.WriteString(" + ")
 		}
@@ -135,7 +133,7 @@ func (s *MTASTS) GenComment() string {
 // would tell senders no MX is authorized and lock mail out of the domain.
 func (s *MTASTS) PolicyFile() []byte {
 	// Without the CNAME the user self-hosts the file: nothing for us to serve.
-	if !cnameConfigured(s.PolicyCNAME) {
+	if s.PolicyCNAME == nil {
 		return nil
 	}
 

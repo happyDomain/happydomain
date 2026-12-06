@@ -146,21 +146,26 @@ func (s *EmailAutoConfig) OutgoingPort() uint16 {
 	return s.OutgoingSRV.Port
 }
 
+// Validate checks each record has a name.
+func (s *EmailAutoConfig) Validate(domain, origin string) error {
+	return checkRecordsNamed(s)
+}
+
 func (s *EmailAutoConfig) GetNbResources() int {
 	n := 0
-	if srvConfigured(s.IncomingSRV) {
+	if s.IncomingSRV != nil {
 		n++
 	}
-	if srvConfigured(s.OutgoingSRV) {
+	if s.OutgoingSRV != nil {
 		n++
 	}
-	if cnameConfigured(s.AutoconfigCNAME) {
+	if s.AutoconfigCNAME != nil {
 		n++
 	}
-	if cnameConfigured(s.AutodiscoverCNAME) {
+	if s.AutodiscoverCNAME != nil {
 		n++
 	}
-	if srvConfigured(s.AutodiscoverSRV) {
+	if s.AutodiscoverSRV != nil {
 		n++
 	}
 	return n
@@ -169,16 +174,16 @@ func (s *EmailAutoConfig) GetNbResources() int {
 func (s *EmailAutoConfig) GenComment() string {
 	var b strings.Builder
 
-	if srvConfigured(s.IncomingSRV) {
+	if s.IncomingSRV != nil {
 		fmt.Fprintf(&b, "%s %s:%d", strings.ToUpper(s.IncomingType()), srvTarget(s.IncomingSRV), s.IncomingPort())
 	}
-	if srvConfigured(s.OutgoingSRV) {
+	if s.OutgoingSRV != nil {
 		if b.Len() > 0 {
 			b.WriteString(" + ")
 		}
 		fmt.Fprintf(&b, "%s %s:%d", s.OutgoingType(), srvTarget(s.OutgoingSRV), s.OutgoingPort())
 	}
-	if cnameConfigured(s.AutoconfigCNAME) || cnameConfigured(s.AutodiscoverCNAME) {
+	if s.AutoconfigCNAME != nil || s.AutodiscoverCNAME != nil {
 		if b.Len() > 0 {
 			b.WriteString(" + ")
 		}
@@ -186,18 +191,6 @@ func (s *EmailAutoConfig) GenComment() string {
 	}
 
 	return b.String()
-}
-
-// srvConfigured reports whether the SRV pointer was actually filled in by the
-// frontend, as opposed to being a zero stub left over from the service-spec
-// auto-initializer (which pre-allocates pointer-to-DNS fields with an empty
-// Hdr.Name and Target).
-func srvConfigured(srv *dns.SRV) bool {
-	return srv != nil && srv.Hdr.Name != ""
-}
-
-func cnameConfigured(c *dns.CNAME) bool {
-	return c != nil && c.Hdr.Name != ""
 }
 
 // emailautoconfig_analyze reconstructs an EmailAutoConfig from a zone import.
