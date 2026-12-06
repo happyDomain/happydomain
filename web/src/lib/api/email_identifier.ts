@@ -19,7 +19,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-import { customFetch } from "$lib/hey-api";
+import { ApiError, customFetch } from "$lib/hey-api";
 import { base } from "$app/paths";
 
 /**
@@ -40,7 +40,7 @@ export async function getEmailIdentifier(domainId: string, username: string): Pr
 
     if (!res.ok) {
         const body = await res.json().catch(() => ({}));
-        throw new Error(body.errmsg || `HTTP ${res.status}`);
+        throw new ApiError(body.errmsg || `HTTP ${res.status}`, res.status);
     }
 
     return (await res.json()).identifier;

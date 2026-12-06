@@ -36,7 +36,7 @@ import {
 import type { UserSettings } from "$lib/model/usersettings";
 import type { User, SignUpForm, LoginForm } from "$lib/model/user";
 import { purgeApiCaches } from "$lib/offline-cache";
-import { unwrapSdkResponse, unwrapEmptyResponse } from "./errors";
+import { ApiError, unwrapSdkResponse, unwrapEmptyResponse } from "./errors";
 
 export async function registerUser(form: SignUpForm): Promise<boolean> {
     return unwrapEmptyResponse(await postUsers({ body: form }));
@@ -171,7 +171,7 @@ export async function exportUserData(user: User): Promise<{ text: string; errors
     const res = await fetch(`/api/users/${user.id}/export.json`, { credentials: "include" });
     if (!res.ok) {
         const body = await res.json().catch(() => ({}));
-        throw new Error(body.errmsg ?? "Export failed");
+        throw new ApiError(body.errmsg ?? "Export failed", res.status);
     }
     const text = await res.text();
     // The export is streamed, so the status is always 200: partial failures are
