@@ -32,12 +32,15 @@ vi.mock("$lib/api/zone", () => ({
         { id: "c3", msg: "note", kind: 99 },
     ]),
 }));
+const toasts = vi.hoisted(() => ({ addErrorToast: vi.fn(), addToast: vi.fn() }));
+vi.mock("$lib/stores/toasts", () => ({ toasts }));
 vi.mock("$lib/api/domains", () => ({
     getDomain: vi.fn(async () => ({ id: "d1", zone_meta: {} })),
     listDomains: vi.fn(async () => []),
 }));
 
 import { diffZone } from "$lib/api/zone";
+import { ApiError, ServerUnreachableError } from "$lib/hey-api";
 import type { Domain } from "$lib/model/domain";
 import type { Provider } from "$lib/model/provider";
 import type { Zone } from "$lib/model/zone";
@@ -125,5 +128,23 @@ describe("ButtonZonePublish", () => {
         await userEvent.click(await screen.findByRole("button", { name: /View the differences/ }));
 
         expect(open).toHaveBeenCalledTimes(1);
+    });
+
+    it("offers to report a comparison the server failed", async () => {
+        vi.mocked(diffZone).mockRejectedValueOnce(new ApiError("storage is down", 500));
+        render(ButtonZonePublish, { domain: setup(false), history: "z2" });
+
+        expect(await screen.findByText("storage is down")).toBeInTheDocument();
+        expect(toasts.addErrorToast).toHaveBeenCalledWith(
+            expect.objectContaining({ message: "storage is down", reportable: true }),
+        );
+    });
+
+    it("tells, translated, why the comparison could not be made, without a report", async () => {
+        vi.mocked(diffZone).mockRejectedValueOnce(new ServerUnreachableError("Failed to fetch"));
+        render(ButtonZonePublish, { domain: setup(false), history: "z2" });
+
+        expect(await screen.findByText(/The server cannot be reached/)).toBeInTheDocument();
+        expect(toasts.addErrorToast).not.toHaveBeenCalled();
     });
 });

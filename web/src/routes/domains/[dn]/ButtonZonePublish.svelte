@@ -27,9 +27,11 @@
     import { Button, Icon, Spinner } from "@sveltestrap/sveltestrap";
 
     import { getDomain as APIGetDomain } from "$lib/api/domains";
+    import { errorMessage } from "$lib/api/errors";
     import type { Domain } from "$lib/model/domain";
     import { domains_idx } from "$lib/stores/domains";
     import { isReadOnlyProvider, providers_idx } from "$lib/stores/providers";
+    import { localError } from "$lib/stores/errors";
     import { thisZone } from "$lib/stores/thiszone";
     import { getCachedDiffZoneSummary, zoneDiffVersion } from "$lib/stores/zonediff";
     import { t } from "$lib/translations";
@@ -56,6 +58,14 @@
         return await APIGetDomain(id);
     }
 
+    // The summary of the differences with the provider. A failure is shown in
+    // place of the button, and offered to report when nobody planned for it.
+    function diffSummary(zoneId: string): Promise<{ nbDiffs: number }> {
+        return getCachedDiffZoneSummary(domain, "@", zoneId).catch((err) => {
+            throw localError(err);
+        });
+    }
+
     function showDiff(): void {
         if (!history) {
             return;
@@ -77,7 +87,7 @@
                 </Button>
             {:else}
                 {#key $zoneDiffVersion}
-                    {#await getCachedDiffZoneSummary(domain, "@", $thisZone.id)}
+                    {#await diffSummary($thisZone.id)}
                         <Button color="primary" outline title={publishLabel} on:click={showDiff}>
                             <Spinner size="sm" />
                             {publishLabel}
@@ -98,7 +108,7 @@
                     {:catch err}
                         <p class="mb-0 text-center">
                             <Icon name="exclamation-triangle" class="text-danger" />
-                            {err}
+                            {errorMessage(err, $t)}
                         </p>
                         <Button
                             color="danger"
