@@ -27,10 +27,11 @@ import (
 	"git.happydns.org/happyDomain/model"
 )
 
-// RateLimitSnapshotter resolves a user's budget once, so listing many planned
-// jobs does not take the budget lock for each of them.
+// RateLimitSnapshotter resolves a user's state once, so listing many planned
+// jobs does not take the budget lock for each of them. scheduled is false
+// when the user's scheduled runs are stopped (pause, inactivity).
 type RateLimitSnapshotter interface {
-	RateLimiterFor(userID string) func(time.Duration) bool
+	RateLimiterFor(userID string) (isLimited func(time.Duration) bool, scheduled bool)
 }
 
 // PlannedExecutionsUsecase shows the upcoming scheduled runs, flagging those
@@ -52,14 +53,19 @@ func NewPlannedExecutionsUsecase(provider PlannedJobProvider, limiter RateLimitS
 
 // ListPlannedExecutions returns synthetic Execution records for upcoming
 // scheduled jobs, with status ExecutionRateLimited instead of
-// ExecutionPending when the budget would deny the job right now.
+// ExecutionPending when the budget would deny the job right now. It lists
+// nothing when the user's scheduled runs are stopped; manual runs remain
+// possible.
 func (u *PlannedExecutionsUsecase) ListPlannedExecutions(checkerID string, target happydns.CheckTarget) []*happydns.Execution {
 	if u.provider == nil {
 		return nil
 	}
 	isLimited := func(time.Duration) bool { return false }
 	if u.limiter != nil {
-		isLimited = u.limiter.RateLimiterFor(target.UserId)
+		var scheduled bool
+		if isLimited, scheduled = u.limiter.RateLimiterFor(target.UserId); !scheduled {
+			return []*happydns.Execution{}
+		}
 	}
 
 	jobs := u.provider.GetPlannedJobsForChecker(checkerID, target)

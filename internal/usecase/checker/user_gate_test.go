@@ -49,7 +49,8 @@ func addGateUser(r *mockUserResolver, quota happydns.UserQuota, lastSeen time.Ti
 // rateLimited reports whether the planned-run snapshot of uid flags a job
 // of the given interval.
 func rateLimited(g *UserGater, uid string, interval time.Duration) bool {
-	return g.RateLimiterFor(uid)(interval)
+	isLimited, _ := g.RateLimiterFor(uid)
+	return isLimited(interval)
 }
 
 // --- Allow tests ---
@@ -568,7 +569,7 @@ func TestUserGater_RateLimiterForSnapshot(t *testing.T) {
 	g := NewUserGater(r, 90, 0)
 
 	// At used=0, nothing is throttled.
-	snapshot := g.RateLimiterFor(uid)
+	snapshot, _ := g.RateLimiterFor(uid)
 	if snapshot(time.Minute) {
 		t.Fatal("expected fresh snapshot to allow short interval")
 	}
@@ -870,5 +871,40 @@ func TestUserGater_LookupDoesNotMoveDayBackwards(t *testing.T) {
 	defer g.mu.Unlock()
 	if s := g.users[uid]; !s.day.Equal(tomorrow) || s.used != 5 {
 		t.Errorf("expected day %v with 5 used, got day %v with %d used", tomorrow, s.day, s.used)
+	}
+}
+
+func TestUserGater_RateLimiterForSchedulingStopped(t *testing.T) {
+	r := newGateResolver()
+	active := addGateUser(r, happydns.UserQuota{}, time.Now())
+	paused := addGateUser(r, happydns.UserQuota{SchedulingPaused: true}, time.Now())
+	inactive := addGateUser(r, happydns.UserQuota{}, time.Now().AddDate(0, 0, -100))
+	g := NewUserGater(r, 90, 0)
+
+	if _, scheduled := g.RateLimiterFor(active); !scheduled {
+		t.Error("expected scheduling to run for an active user")
+	}
+	if _, scheduled := g.RateLimiterFor(paused); scheduled {
+		t.Error("expected scheduling to be stopped for a paused user")
+	}
+	if _, scheduled := g.RateLimiterFor(inactive); scheduled {
+		t.Error("expected scheduling to be stopped for an inactive user")
+	}
+}
+
+func TestUserGater_RateLimiterForNilResolver(t *testing.T) {
+	// Without a resolver the gate allows everything: the snapshot must agree
+	// even once the default cap is reached by the counter.
+	g := NewUserGater(nil, 90, 5)
+	uid, _ := happydns.NewRandomIdentifier()
+	for range 10 {
+		g.IncrementUsage(happydns.CheckTarget{UserId: uid.String()})
+	}
+	isLimited, scheduled := g.RateLimiterFor(uid.String())
+	if !scheduled {
+		t.Error("expected scheduling to run without a resolver")
+	}
+	if isLimited(0) || isLimited(time.Minute) {
+		t.Error("expected no rate limit without a resolver")
 	}
 }

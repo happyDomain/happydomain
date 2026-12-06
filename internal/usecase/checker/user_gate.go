@@ -271,20 +271,22 @@ func (g *UserGater) IncrementUsage(target happydns.CheckTarget) {
 	s.used++
 }
 
-// RateLimiterFor returns a closure that reports whether a scheduled execution
-// of the given interval would be denied by the user's daily budget right now.
-// The budget is read once, so many planned jobs of one user cost a single
-// lookup; later executions do not change the answer of the closure, which is
-// fine for the best-effort list of planned executions.
-func (g *UserGater) RateLimiterFor(userID string) func(time.Duration) bool {
-	if userID == "" {
-		return func(time.Duration) bool { return false }
+// RateLimiterFor snapshots the user's state for the list of planned
+// executions. scheduled is false when the scheduling policy stops the user's
+// runs (pause, inactivity); otherwise isLimited reports whether a run of the
+// given interval would be denied by the daily budget right now. The state is
+// read once, so many planned jobs of one user cost a single lookup; later
+// executions do not change the answer, which is fine for a best-effort list.
+// It agrees with AllowWithInterval, which combines both answers.
+func (g *UserGater) RateLimiterFor(userID string) (isLimited func(time.Duration) bool, scheduled bool) {
+	if userID == "" || g.resolver == nil {
+		return func(time.Duration) bool { return false }, true
 	}
 	var used, limit int64
-	g.withState(userID, func(s *userState) { used, limit = s.used, s.limit })
+	g.withState(userID, func(s *userState) { scheduled, used, limit = s.allow, s.used, s.limit })
 	return func(interval time.Duration) bool {
 		return budgetDenies(used, limit, interval)
-	}
+	}, scheduled
 }
 
 // Invalidate makes the next call resolve the user again. Call it when a

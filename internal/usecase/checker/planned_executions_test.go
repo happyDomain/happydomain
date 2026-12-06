@@ -52,11 +52,12 @@ func (f *fakePlannedProvider) GetPlannedJobsForChecker(checkerID string, target 
 // limited, or the jobs shorter than denyBelow, as UserGater throttles them.
 type fakeBudgetChecker struct {
 	limited   bool
+	stopped   bool // scheduling paused or user inactive
 	denyBelow time.Duration
 	calls     int // number of RateLimiterFor invocations, for fanout assertions
 }
 
-func (f *fakeBudgetChecker) RateLimiterFor(userID string) func(time.Duration) bool {
+func (f *fakeBudgetChecker) RateLimiterFor(userID string) (func(time.Duration) bool, bool) {
 	f.calls++
 	return func(interval time.Duration) bool {
 		if f.limited {
@@ -66,7 +67,7 @@ func (f *fakeBudgetChecker) RateLimiterFor(userID string) func(time.Duration) bo
 			return true
 		}
 		return false
-	}
+	}, !f.stopped
 }
 
 func TestPlannedExecutionsUsecase_StatusPending(t *testing.T) {
@@ -173,5 +174,22 @@ func TestPlannedExecutionsUsecase_SnapshotsBudgetOnce(t *testing.T) {
 	_ = checkerUC.NewPlannedExecutionsUsecase(provider, bc).ListPlannedExecutions("c1", target)
 	if bc.calls != 1 {
 		t.Errorf("RateLimiterFor called %d times; want 1 (one snapshot per call)", bc.calls)
+	}
+}
+
+func TestPlannedExecutionsUsecase_SchedulingStopped(t *testing.T) {
+	// A paused or inactive user has no scheduled run: none is listed.
+	uid, _ := happydns.NewRandomIdentifier()
+	target := happydns.CheckTarget{UserId: uid.String(), DomainId: "d1"}
+	provider := &fakePlannedProvider{jobs: []*checkerUC.SchedulerJob{
+		{CheckerID: "c1", Target: target, Interval: time.Hour, NextRun: time.Now().Add(time.Hour)},
+	}}
+
+	result := checkerUC.NewPlannedExecutionsUsecase(provider, &fakeBudgetChecker{stopped: true}).ListPlannedExecutions("c1", target)
+	if result == nil {
+		t.Fatal("expected non-nil (empty) slice, got nil")
+	}
+	if len(result) != 0 {
+		t.Errorf("expected 0 planned executions, got %d", len(result))
 	}
 }
