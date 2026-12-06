@@ -23,6 +23,17 @@ import { base } from "$app/paths";
 import type { CreateClientConfig } from "./api-base/client.gen";
 import type { HappydnsKeystoreLock } from "./api-base/types.gen";
 
+/** A request the server answered with an error: its status tells a refusal (4xx) from a bug (5xx). */
+export class ApiError extends Error {
+    constructor(
+        message: string,
+        readonly status: number,
+    ) {
+        super(message);
+        this.name = "ApiError";
+    }
+}
+
 export class NotAuthorizedError extends Error {
     constructor(message: string) {
         super(message);
@@ -197,7 +208,7 @@ export async function customFetch(
         // If the server returned an explicit error message, it's an application-level error
         // (e.g. wrong credentials), not a session expiry — throw it directly.
         if (errmsg !== null) {
-            throw new Error(errmsg);
+            throw new ApiError(errmsg, response.status);
         }
         // Avoid infinite loop: if refreshUserSession is already in progress (either called
         // directly by the app or by a previous retry), just fail immediately.

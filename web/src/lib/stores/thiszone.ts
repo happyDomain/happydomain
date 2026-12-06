@@ -22,7 +22,7 @@
 import { derived, get, writable, type Writable } from "svelte/store";
 import { domainCompare } from "$lib/dns";
 import { retrieveZone as APIRetrieveZone, getZone as APIGetZone } from "$lib/api/zone";
-import { localError } from "$lib/api/errors";
+import { localError } from "$lib/stores/errors";
 import type { Domain } from "$lib/model/domain";
 import type { Zone } from "$lib/model/zone";
 import { refreshDomains } from "$lib/stores/domains";

@@ -38,7 +38,9 @@
     import UnlockKeystore from "$lib/components/modals/UnlockKeystore.svelte";
     import Toaster from "$lib/components/Toaster.svelte";
     import VoxPeople from "$lib/components/VoxPeople.svelte";
+    import { NotAuthorizedError } from "$lib/hey-api";
     import { appConfig } from "$lib/stores/config";
+    import { showError } from "$lib/stores/errors";
     import { providers } from "$lib/stores/providers";
     import { registerReportModal } from "$lib/stores/report";
     import { toasts } from "$lib/stores/toasts";
@@ -68,7 +70,7 @@
         document.getElementById("app-splash")?.remove();
 
         window.onunhandledrejection = (e) => {
-            if (e.reason.name == "NotAuthorizedError") {
+            if (e.reason instanceof NotAuthorizedError) {
                 goto(resolve("/login"));
                 providers.set(undefined);
                 toasts.addErrorToast({
@@ -76,26 +78,10 @@
                     message: $t("errors.session.content"),
                     timeout: 10000,
                 });
-            } else if (e.reason.name == "ServerUnreachableError") {
-                // The session is kept: nothing to do but wait for the server.
-                toasts.addErrorToast({
-                    message: $t("errors.unreachable"),
-                    timeout: 10000,
-                });
-            } else if (e.reason.name == "KeystoreLockedError") {
-                // The user chose not to unlock it: no bug to report.
-                toasts.addErrorToast({
-                    message: $t("keystores.still-locked"),
-                    timeout: 10000,
-                });
             } else {
-                // Nothing caught this one: whatever it is, we didn't plan for
-                // it, so let the user hand it over to us.
-                toasts.addErrorToast({
-                    message: e.reason.message,
-                    timeout: 30000,
-                    reportable: true,
-                });
+                // Nothing caught this one: showError tells whether it is worth
+                // reporting to us.
+                showError(e.reason);
             }
         };
     });

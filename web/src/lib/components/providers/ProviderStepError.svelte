@@ -24,6 +24,7 @@
 <script lang="ts">
     import { Alert, Button, Icon } from "@sveltestrap/sveltestrap";
 
+    import { errorMessage } from "$lib/api/errors";
     import { t } from "$lib/translations";
 
     interface Props {
@@ -39,7 +40,7 @@
     <Icon name="exclamation-triangle-fill" />
     <div class="flex-fill">
         <strong>{$t("provider.step-error")}</strong>
-        <div class="small">{error.message}</div>
+        <div class="small">{errorMessage(error, $t)}</div>
     </div>
     {#if onretry}
         <Button color="danger" outline size="sm" onclick={onretry}>

@@ -27,6 +27,7 @@
 
     import type { Domain } from "$lib/model/domain";
     import { showZone, thisZoneError } from "$lib/stores/thiszone";
+    import { errorMessage } from "$lib/api/errors";
     import { t } from "$lib/translations";
 
     interface Props {
@@ -45,7 +46,7 @@
         <Icon name="exclamation-triangle-fill" />
         <div class="flex-fill">
             <strong>{$t("zones.load-error")}</strong>
-            <div class="small">{$thisZoneError.error.message}</div>
+            <div class="small">{errorMessage($thisZoneError.error, $t)}</div>
         </div>
         <Button color="danger" outline size="sm" onclick={() => showZone(domain, zoneId)}>
             <Icon name="arrow-clockwise" />

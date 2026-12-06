@@ -20,7 +20,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 import { getProviderSettings } from "$lib/api/provider_settings";
-import { localError } from "$lib/api/errors";
+import { localError } from "$lib/stores/errors";
 import type { CustomForm } from "$lib/model/custom_form.svelte";
 import { isProvider, type Provider } from "$lib/model/provider";
 import type { ProviderSettingsState } from "$lib/model/provider_settings";

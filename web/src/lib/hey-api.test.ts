@@ -35,6 +35,7 @@ vi.mock("$lib/stores/usersession", () => ({
 }));
 
 import {
+    ApiError,
     customFetch,
     KeystoreLockedError,
     NotAuthorizedError,
@@ -144,6 +145,23 @@ describe("customFetch on a 401", () => {
         );
 
         await expect(customFetch("http://x/api/domains")).rejects.toBe(unreachable);
+    });
+
+    it("keeps the status of a refusal the server explains", async () => {
+        vi.stubGlobal(
+            "fetch",
+            vi.fn(
+                async () =>
+                    new Response(JSON.stringify({ errmsg: "wrong password" }), {
+                        status: 401,
+                        headers: { "content-type": "application/json" },
+                    }),
+            ),
+        );
+
+        const err = await customFetch("http://x/api/users/me/password").catch((e) => e);
+        expect(err).toBeInstanceOf(ApiError);
+        expect(err).toMatchObject({ message: "wrong password", status: 401 });
     });
 });
 

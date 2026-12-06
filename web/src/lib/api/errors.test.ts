@@ -20,8 +20,21 @@
 
 import { describe, expect, it } from "vitest";
 
-import { KeystoreLockedError, NotAuthorizedError } from "$lib/hey-api";
-import { localError, unwrapEmptyResponse, unwrapSdkResponse } from "./errors";
+import {
+    ApiError,
+    CaptchaRequiredError,
+    KeystoreLockedError,
+    NotAuthorizedError,
+    ProviderNoDomainListingSupport,
+    RateLimitedError,
+    ServerUnreachableError,
+} from "$lib/hey-api";
+import {
+    errorMessage,
+    isReportable,
+    unwrapEmptyResponse,
+    unwrapSdkResponse,
+} from "./errors";
 
 describe("unwrapSdkResponse", () => {
     it("returns the data on success", () => {
@@ -60,6 +73,21 @@ describe("unwrapSdkResponse", () => {
     it("throws when there is neither data nor error", () => {
         expect(() => unwrapSdkResponse({})).toThrow("SDK response contains neither data nor error");
     });
+
+    it("keeps the status of the response the error came with", () => {
+        const err = (() => {
+            try {
+                unwrapSdkResponse({
+                    error: { errmsg: "domain not found" },
+                    response: { status: 404 } as Response,
+                });
+            } catch (e) {
+                return e;
+            }
+        })();
+        expect(err).toBeInstanceOf(ApiError);
+        expect(err).toMatchObject({ message: "domain not found", status: 404 });
+    });
 });
 
 describe("unwrapEmptyResponse", () => {
@@ -95,25 +123,62 @@ describe("unwrapEmptyResponse", () => {
             "SDK response contains neither data nor error",
         );
     });
+
+    it("keeps the status of the response the error came with", () => {
+        expect(() =>
+            unwrapEmptyResponse({
+                error: { errmsg: "storage is down" },
+                response: { status: 500, ok: false } as Response,
+            }),
+        ).toThrow(new ApiError("storage is down", 500));
+    });
 });
 
-describe("localError", () => {
-    it("keeps an Error as it is", () => {
-        const err = new TypeError("NetworkError when attempting to fetch resource.");
-        expect(localError(err)).toBe(err);
+describe("isReportable", () => {
+    it.each([
+        ["a server error", new ApiError("storage is down", 500)],
+        ["an error in our own code", new TypeError("x is undefined")],
+        ["something thrown that is not an Error", "boom"],
+    ])("reports %s", (_, err) => {
+        expect(isReportable(err)).toBe(true);
     });
 
-    it("turns anything else into an Error", () => {
-        expect(localError("boom")).toEqual(new Error("boom"));
+    it.each([
+        ["a refusal the user can act on", new ApiError("invalid credentials", 400)],
+        ["something not found", new ApiError("zone not found", 404)],
+        ["a lost session", new NotAuthorizedError("gone")],
+        ["a captcha to solve", new CaptchaRequiredError("captcha")],
+        ["a server out of reach", new ServerUnreachableError("Failed to fetch")],
+        ["a keystore left locked", new KeystoreLockedError("locked", { ref: "ks" } as any)],
+        ["too many attempts", new RateLimitedError("wait")],
+        ["a provider unable to list domains", new ProviderNoDomainListingSupport("no")],
+        ["an aborted request", new DOMException("aborted", "AbortError")],
+    ])("does not report %s", (_, err) => {
+        expect(isReportable(err)).toBe(false);
+    });
+});
+
+describe("errorMessage", () => {
+    const translate = (key: string) => `[${key}]`;
+
+    it("translates a server out of reach", () => {
+        expect(errorMessage(new ServerUnreachableError("Failed to fetch"), translate)).toBe(
+            "[errors.unreachable]",
+        );
     });
 
-    it("keeps a keystore left locked for the page to show", () => {
+    it("translates a keystore left locked", () => {
         const err = new KeystoreLockedError("This keystore is locked.", { ref: "ks" } as any);
-        expect(localError(err)).toBe(err);
+        expect(errorMessage(err, translate)).toBe("[keystores.still-locked]");
     });
 
-    it("throws a lost session again, for the whole app", () => {
-        const err = new NotAuthorizedError("gone");
-        expect(() => localError(err)).toThrow(err);
+    it("keeps the message of any other error", () => {
+        expect(errorMessage(new ApiError("zone not found", 404), translate)).toBe(
+            "zone not found",
+        );
+    });
+
+    it("turns anything else into text", () => {
+        expect(errorMessage("boom", translate)).toBe("boom");
     });
 });

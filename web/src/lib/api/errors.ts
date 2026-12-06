@@ -20,17 +20,55 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 // Re-export error classes from hey-api.ts
-export { NotAuthorizedError, ProviderNoDomainListingSupport } from "$lib/hey-api";
-import { NotAuthorizedError } from "$lib/hey-api";
+export {
+    ApiError,
+    NotAuthorizedError,
+    ProviderNoDomainListingSupport,
+} from "$lib/hey-api";
+import {
+    ApiError,
+    KeystoreLockedError,
+    NotAuthorizedError,
+    ProviderNoDomainListingSupport,
+    RateLimitedError,
+    ServerUnreachableError,
+} from "$lib/hey-api";
 
 /**
- * Turns what a request threw into the error a page shows in place of what it
- * could not load. A lost session is not the page's to show: it is thrown
- * again, for the whole app to send the user to the login page.
+ * Tells an error worth reporting to us, one nobody planned for (a server
+ * error, a bug in our own code), from one the user can act on or wait out.
  */
-export function localError(e: unknown): Error {
-    if (e instanceof NotAuthorizedError) throw e;
-    return e instanceof Error ? e : new Error(String(e));
+export function isReportable(e: unknown): boolean {
+    if (e instanceof ApiError) return e.status >= 500;
+    return !(
+        e instanceof NotAuthorizedError ||
+        e instanceof ServerUnreachableError ||
+        e instanceof KeystoreLockedError ||
+        e instanceof RateLimitedError ||
+        e instanceof ProviderNoDomainListingSupport ||
+        (e instanceof DOMException && e.name === "AbortError")
+    );
+}
+
+/** The message to show the user for an error, translated when we know what it means. */
+export function errorMessage(e: unknown, translate: (key: string) => string): string {
+    if (e instanceof ServerUnreachableError) return translate("errors.unreachable");
+    if (e instanceof KeystoreLockedError) return translate("keystores.still-locked");
+    return e instanceof Error ? e.message : String(e);
+}
+
+/**
+ * The error an SDK result carries, as an ApiError when its response tells
+ * the status.
+ */
+function sdkError(result: SdkResponse<unknown>): Error {
+    if (result.error instanceof Error) return result.error;
+    const message =
+        typeof result.error === "object" && result.error !== null && "errmsg" in result.error
+            ? (result.error as { errmsg: string }).errmsg
+            : String(result.error);
+    const status = result.response?.status;
+    return status ? new ApiError(message, status) : new Error(message);
 }
 
 /**
@@ -54,16 +92,7 @@ interface SdkResponse<T> {
 export function unwrapSdkResponse<T>(result: SdkResponse<T>): T {
     // Check for errors first
     if (result.error !== undefined) {
-        // If the error is an Error object, throw it
-        if (result.error instanceof Error) {
-            throw result.error;
-        }
-        // If the error has an errmsg field, throw an Error with that message
-        if (typeof result.error === 'object' && result.error !== null && 'errmsg' in result.error) {
-            throw new Error((result.error as { errmsg: string }).errmsg);
-        }
-        // Otherwise, throw a generic error
-        throw new Error(String(result.error));
+        throw sdkError(result);
     }
 
     // Handle 204 No Content - return the data (which might be an empty object)
@@ -91,16 +120,7 @@ export function unwrapSdkResponse<T>(result: SdkResponse<T>): T {
 export function unwrapEmptyResponse(result: SdkResponse<unknown>): boolean {
     // Check for errors first
     if (result.error !== undefined) {
-        // If the error is an Error object, throw it
-        if (result.error instanceof Error) {
-            throw result.error;
-        }
-        // If the error has an errmsg field, throw an Error with that message
-        if (typeof result.error === 'object' && result.error !== null && 'errmsg' in result.error) {
-            throw new Error((result.error as { errmsg: string }).errmsg);
-        }
-        // Otherwise, throw a generic error
-        throw new Error(String(result.error));
+        throw sdkError(result);
     }
 
     // Handle 204 No Content or any successful response
