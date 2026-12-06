@@ -416,6 +416,58 @@ func TestUserGater_IncrementUsageEmptyUID(t *testing.T) {
 	g.IncrementUsage(happydns.CheckTarget{}) // must not panic
 }
 
+func TestUserGater_IncrementUsageSkipsLookup(t *testing.T) {
+	r := newGateResolver()
+	uid := addGateUser(r, happydns.UserQuota{MaxChecksPerDay: 2}, time.Now())
+	calls := 0
+	g := NewUserGater(&countingUserResolver{inner: r, calls: &calls}, 90, 0)
+	target := happydns.CheckTarget{UserId: uid}
+
+	// Unknown entry, then an invalidated one: counting needs no lookup.
+	g.IncrementUsage(target)
+	g.AllowWithInterval(target, 0)
+	g.Invalidate(uid)
+	before := calls
+	g.IncrementUsage(target)
+	if calls != before {
+		t.Fatalf("expected no lookup on IncrementUsage, got %d", calls-before)
+	}
+	if g.AllowWithInterval(target, 0) {
+		t.Error("expected both increments counted against the limit of 2")
+	}
+	if calls != before+1 {
+		t.Errorf("expected the next AllowWithInterval to resolve the user, got %d lookups", calls-before)
+	}
+}
+
+func TestUserGater_IncrementUsageFirstDoesNotSkipPolicy(t *testing.T) {
+	r := newGateResolver()
+	uid := addGateUser(r, happydns.UserQuota{SchedulingPaused: true}, time.Now())
+	g := NewUserGater(r, 90, 0)
+	target := happydns.CheckTarget{UserId: uid}
+
+	g.IncrementUsage(target)
+	if g.AllowWithInterval(target, 0) {
+		t.Error("expected the entry created by IncrementUsage to be resolved before use")
+	}
+}
+
+func TestUserGater_IncrementUsageResetsStaleDay(t *testing.T) {
+	r := newGateResolver()
+	uid := addGateUser(r, happydns.UserQuota{MaxChecksPerDay: 2}, time.Now())
+	g := NewUserGater(r, 90, 0)
+	target := happydns.CheckTarget{UserId: uid}
+
+	g.IncrementUsage(target)
+	g.IncrementUsage(target)
+	backdateUserState(g, uid)
+
+	g.IncrementUsage(target)
+	if !g.AllowWithInterval(target, 0) {
+		t.Error("expected yesterday's usage dropped: 1 check used today out of 2")
+	}
+}
+
 func TestUserGater_RateLimiterForUnknownUser(t *testing.T) {
 	g := NewUserGater(nil, 90, 5)
 	if rateLimited(g, "nonexistent", 0) {
@@ -470,11 +522,7 @@ func TestUserGater_MidnightReset(t *testing.T) {
 		t.Fatal("expected user to be over budget after 1 check with limit 1")
 	}
 
-	// Simulate crossing a day boundary by rewriting the stored date.
-	g.budgetMu.Lock()
-	b := g.budgets[uid]
-	b.date = b.date.AddDate(0, 0, -1) // pretend stored budget is from yesterday
-	g.budgetMu.Unlock()
+	backdateUserState(g, uid)
 
 	// Next call should reset the counter and allow.
 	if !g.AllowWithInterval(target, 0) {
@@ -489,31 +537,28 @@ func TestUserGater_InvalidatePreservesUsage(t *testing.T) {
 	r := newGateResolver()
 	uid := addGateUser(r, happydns.UserQuota{MaxChecksPerDay: 5}, time.Now())
 	g := NewUserGater(r, 90, 0)
+	target := happydns.CheckTarget{UserId: uid}
 
-	g.IncrementUsage(happydns.CheckTarget{UserId: uid})
-	g.IncrementUsage(happydns.CheckTarget{UserId: uid})
-	g.IncrementUsage(happydns.CheckTarget{UserId: uid})
+	for range 5 {
+		g.IncrementUsage(target)
+	}
+	if g.AllowWithInterval(target, 0) {
+		t.Fatal("expected user to be over budget after 5 checks with limit 5")
+	}
 
 	// Admin raises the quota; invalidate is called.
 	r.users[uid].Quota.MaxChecksPerDay = 10
 	g.Invalidate(uid)
 
-	// Counter should be preserved, not reset.
-	g.budgetMu.Lock()
-	b := g.budgets[uid]
-	g.budgetMu.Unlock()
-	used := int64(0)
-	limit := int64(0)
-	if b != nil {
-		used = b.used.Load()
-		limit = b.limit.Load()
+	if !g.AllowWithInterval(target, 0) {
+		t.Fatal("expected the raised limit to apply right after invalidate")
 	}
-
-	if used != 3 {
-		t.Errorf("expected usage counter preserved at 3, got %d", used)
+	// The 5 checks already run must still count against the new limit.
+	for range 5 {
+		g.IncrementUsage(target)
 	}
-	if limit != 10 {
-		t.Errorf("expected new limit 10 after invalidate, got %d", limit)
+	if g.AllowWithInterval(target, 0) {
+		t.Error("expected usage counter preserved across invalidate")
 	}
 }
 
@@ -559,56 +604,34 @@ func TestUserGater_InvalidateDoesNotLoseIncrements(t *testing.T) {
 
 	wg.Wait()
 
-	g.budgetMu.Lock()
-	b := g.budgets[uid]
-	g.budgetMu.Unlock()
-	if b == nil {
-		t.Fatal("expected budget entry to exist after concurrent run")
+	s, ok := userStateOf(g, uid)
+	if !ok {
+		t.Fatal("expected user entry to exist after concurrent run")
 	}
-	if got := b.used.Load(); got != increments {
+	if got := s.used; got != increments {
 		t.Errorf("lost increments under concurrent Invalidate: got used=%d, want %d", got, increments)
 	}
 }
 
 // --- Sweep tests ---
 
-func TestUserGater_SweepExpiredCacheEntries(t *testing.T) {
+func TestUserGater_SweepKeepsTodayWhenPolicyExpired(t *testing.T) {
 	r := newGateResolver()
-	liveUID := addGateUser(r, happydns.UserQuota{}, time.Now())
-	staleUID := addGateUser(r, happydns.UserQuota{}, time.Now())
-
+	uid := addGateUser(r, happydns.UserQuota{MaxChecksPerDay: 5}, time.Now())
 	g := NewUserGater(r, 90, 0)
 
-	// Populate the cache for both users.
-	g.AllowWithInterval(happydns.CheckTarget{UserId: liveUID}, 0)
-	g.AllowWithInterval(happydns.CheckTarget{UserId: staleUID}, 0)
+	g.IncrementUsage(happydns.CheckTarget{UserId: uid})
+	g.Invalidate(uid) // the policy is now expired, the counter still matters
 
-	// Expire the stale entry by rewriting its expiry time.
-	g.mu.Lock()
-	e := g.cache[staleUID]
-	e.expires = time.Now().Add(-time.Second)
-	g.cache[staleUID] = e
-	g.mu.Unlock()
-
-	cachePruned, _ := g.Sweep()
-	if cachePruned != 1 {
-		t.Errorf("expected 1 cache entry pruned, got %d", cachePruned)
+	if pruned := g.Sweep(); pruned != 0 {
+		t.Errorf("expected no entry pruned, got %d", pruned)
 	}
-
-	g.mu.Lock()
-	_, staleStillThere := g.cache[staleUID]
-	_, liveStillThere := g.cache[liveUID]
-	g.mu.Unlock()
-
-	if staleStillThere {
-		t.Error("expected stale cache entry to be evicted")
-	}
-	if !liveStillThere {
-		t.Error("expected live cache entry to be preserved")
+	if s, ok := userStateOf(g, uid); !ok || s.used != 1 {
+		t.Errorf("expected today's entry kept with used=1, got %+v (present=%v)", s, ok)
 	}
 }
 
-func TestUserGater_SweepStaleBudgets(t *testing.T) {
+func TestUserGater_SweepStaleDays(t *testing.T) {
 	r := newGateResolver()
 	todayUID := addGateUser(r, happydns.UserQuota{MaxChecksPerDay: 5}, time.Now())
 	yesterdayUID := addGateUser(r, happydns.UserQuota{MaxChecksPerDay: 5}, time.Now())
@@ -617,41 +640,16 @@ func TestUserGater_SweepStaleBudgets(t *testing.T) {
 
 	g.IncrementUsage(happydns.CheckTarget{UserId: todayUID})
 	g.IncrementUsage(happydns.CheckTarget{UserId: yesterdayUID})
+	backdateUserState(g, yesterdayUID)
 
-	// Backdate the second user's budget to a previous UTC day.
-	g.budgetMu.Lock()
-	g.budgets[yesterdayUID].date = g.budgets[yesterdayUID].date.AddDate(0, 0, -1)
-	g.budgetMu.Unlock()
-
-	_, budgetsPruned := g.Sweep()
-	if budgetsPruned != 1 {
-		t.Errorf("expected 1 budget entry pruned, got %d", budgetsPruned)
+	if pruned := g.Sweep(); pruned != 1 {
+		t.Errorf("expected 1 entry pruned, got %d", pruned)
 	}
-
-	g.budgetMu.Lock()
-	_, yesterdayStillThere := g.budgets[yesterdayUID]
-	_, todayStillThere := g.budgets[todayUID]
-	g.budgetMu.Unlock()
-
-	if yesterdayStillThere {
-		t.Error("expected stale budget entry to be evicted")
+	if _, ok := userStateOf(g, yesterdayUID); ok {
+		t.Error("expected stale entry to be evicted")
 	}
-	if !todayStillThere {
-		t.Error("expected today's budget entry to be preserved")
-	}
-}
-
-func TestUserGater_SweepNoopWhenFresh(t *testing.T) {
-	r := newGateResolver()
-	uid := addGateUser(r, happydns.UserQuota{MaxChecksPerDay: 5}, time.Now())
-	g := NewUserGater(r, 90, 0)
-
-	g.AllowWithInterval(happydns.CheckTarget{UserId: uid}, 0)
-	g.IncrementUsage(happydns.CheckTarget{UserId: uid})
-
-	cachePruned, budgetsPruned := g.Sweep()
-	if cachePruned != 0 || budgetsPruned != 0 {
-		t.Errorf("expected Sweep to be a no-op on fresh state, got cache=%d budgets=%d", cachePruned, budgetsPruned)
+	if _, ok := userStateOf(g, todayUID); !ok {
+		t.Error("expected today's entry to be preserved")
 	}
 }
 
@@ -661,21 +659,16 @@ func TestUserGater_StartStopRunsSweep(t *testing.T) {
 	g := NewUserGater(r, 90, 0)
 	g.sweeper.Interval = 10 * time.Millisecond
 
-	// Populate a stale budget so the sweeper has something to prune.
+	// Populate a stale entry so the sweeper has something to prune.
 	g.IncrementUsage(happydns.CheckTarget{UserId: uid})
-	g.budgetMu.Lock()
-	g.budgets[uid].date = g.budgets[uid].date.AddDate(0, 0, -1)
-	g.budgetMu.Unlock()
+	backdateUserState(g, uid)
 
 	g.Start(context.Background())
 
 	// Poll for the sweeper to prune the stale entry.
 	deadline := time.Now().Add(2 * time.Second)
 	for time.Now().Before(deadline) {
-		g.budgetMu.Lock()
-		_, ok := g.budgets[uid]
-		g.budgetMu.Unlock()
-		if !ok {
+		if _, ok := userStateOf(g, uid); !ok {
 			break
 		}
 		time.Sleep(5 * time.Millisecond)
@@ -683,11 +676,8 @@ func TestUserGater_StartStopRunsSweep(t *testing.T) {
 
 	g.Stop()
 
-	g.budgetMu.Lock()
-	_, staleStillThere := g.budgets[uid]
-	g.budgetMu.Unlock()
-	if staleStillThere {
-		t.Error("expected background sweeper to evict stale budget entry")
+	if _, ok := userStateOf(g, uid); ok {
+		t.Error("expected background sweeper to evict stale entry")
 	}
 }
 
@@ -705,4 +695,104 @@ func TestUserGater_StartIsIdempotent(t *testing.T) {
 func TestUserGater_StopWithoutStart(t *testing.T) {
 	g := NewUserGater(newGateResolver(), 90, 0)
 	g.Stop() // must not panic or block
+}
+
+// userStateOf returns a copy of the user's entry, without refreshing it.
+func userStateOf(g *UserGater, uid string) (userState, bool) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	s, ok := g.users[uid]
+	if !ok {
+		return userState{}, false
+	}
+	return *s, true
+}
+
+// backdateUserState moves the user's entry to the previous day, as if
+// midnight UTC had passed since it was counted.
+func backdateUserState(g *UserGater, uid string) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	g.users[uid].day = g.users[uid].day.AddDate(0, 0, -1)
+}
+
+// blockingUserResolver snapshots the user, then blocks the first lookup
+// until release is closed, to interleave changes with a slow storage read.
+type blockingUserResolver struct {
+	inner   *mockUserResolver
+	once    sync.Once
+	reading chan struct{}
+	release chan struct{}
+}
+
+func newBlockingUserResolver(inner *mockUserResolver) *blockingUserResolver {
+	return &blockingUserResolver{inner: inner, reading: make(chan struct{}), release: make(chan struct{})}
+}
+
+func (r *blockingUserResolver) GetUser(id happydns.Identifier) (*happydns.User, error) {
+	u, err := r.inner.GetUser(id)
+	if err != nil {
+		return nil, err
+	}
+	snapshot := *u
+	r.once.Do(func() {
+		close(r.reading)
+		<-r.release
+	})
+	return &snapshot, nil
+}
+
+func TestUserGater_InvalidateDuringLookupIsNotLost(t *testing.T) {
+	r := newGateResolver()
+	uid := addGateUser(r, happydns.UserQuota{SchedulingPaused: true}, time.Now())
+	br := newBlockingUserResolver(r)
+	g := NewUserGater(br, 90, 0)
+	target := happydns.CheckTarget{UserId: uid}
+
+	done := make(chan struct{})
+	go func() {
+		g.AllowWithInterval(target, 0)
+		close(done)
+	}()
+
+	// The lookup has read the paused user; the admin unpauses it now.
+	<-br.reading
+	r.users[uid].Quota.SchedulingPaused = false
+	g.Invalidate(uid)
+	close(br.release)
+	<-done
+
+	if !g.AllowWithInterval(target, 0) {
+		t.Error("expected the unpause to apply despite the lookup in flight")
+	}
+}
+
+func TestUserGater_LookupDoesNotMoveDayBackwards(t *testing.T) {
+	r := newGateResolver()
+	uid := addGateUser(r, happydns.UserQuota{MaxChecksPerDay: 10}, time.Now())
+	br := newBlockingUserResolver(r)
+	g := NewUserGater(br, 90, 0)
+	target := happydns.CheckTarget{UserId: uid}
+
+	done := make(chan struct{})
+	go func() {
+		g.AllowWithInterval(target, 0)
+		close(done)
+	}()
+
+	// While the lookup runs, another caller has already moved to the next
+	// day and counted runs on it.
+	<-br.reading
+	tomorrow := dayUTC(time.Now()).AddDate(0, 0, 1)
+	g.mu.Lock()
+	g.users[uid] = &userState{day: tomorrow, used: 5}
+	g.mu.Unlock()
+	close(br.release)
+	<-done
+
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if s := g.users[uid]; !s.day.Equal(tomorrow) || s.used != 5 {
+		t.Errorf("expected day %v with 5 used, got day %v with %d used", tomorrow, s.day, s.used)
+	}
 }

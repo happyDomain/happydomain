@@ -25,7 +25,6 @@ import (
 	"context"
 	"log"
 	"sync"
-	"sync/atomic"
 	"time"
 
 	"git.happydns.org/happyDomain/internal/periodic"
@@ -43,20 +42,17 @@ const throttleShortIntervalCutoff = 4 * time.Hour
 // short-interval jobs start being throttled.
 const throttleFillRatio = 0.8
 
-// defaultSweepInterval is how often the background sweeper runs by default
-// to evict expired policy cache entries and stale daily-budget entries.
+// defaultSweepInterval is how often the background sweeper drops the
+// entries of previous UTC days.
 const defaultSweepInterval = 1 * time.Hour
 
 // UserGater builds a Scheduler gate function that filters out check jobs
 // belonging to users that are paused, have been inactive for too long, or
 // have exhausted their daily MaxChecksPerDay quota.
 //
-// Lookups are cached for a short TTL so the scheduler hot path does not hit
-// storage on every job pop. Daily usage counters are kept in memory; they
-// reset at midnight UTC and on process restart. A background sweeper
-// (started via Start) periodically evicts expired cache entries and
-// previous-day budget entries so the in-memory maps do not grow unbounded
-// in a long-running process with many transient users.
+// Users are resolved at most once per cacheTTL so the scheduler hot path does
+// not hit storage on every job pop. Daily usage counters are kept in memory;
+// they reset at midnight UTC and on process restart.
 type UserGater struct {
 	resolver               JanitorUserResolver
 	defaultInactivityDays  int
@@ -64,27 +60,21 @@ type UserGater struct {
 	cacheTTL               time.Duration
 
 	mu    sync.Mutex
-	cache map[string]gateCacheEntry
-
-	budgetMu sync.Mutex
-	budgets  map[string]*dailyBudget
+	users map[string]*userState
+	gen   uint64 // incremented by every Invalidate
 
 	sweeper periodic.Runner
 }
 
-type gateCacheEntry struct {
+// userState is the policy and the daily budget of one user. Both come from
+// the same user record, so they are refreshed together; the counter is
+// updated in place and survives refreshes until the day changes.
+type userState struct {
 	allow   bool
-	expires time.Time
-}
-
-// dailyBudget tracks per-user check executions for the current UTC day.
-// date is immutable after creation; limit and used are atomic so that
-// Invalidate can refresh the limit in place without taking budgetMu for
-// the (slow) storage lookup, and without losing concurrent increments.
-type dailyBudget struct {
-	date  time.Time // UTC midnight of the tracked day (immutable)
-	limit atomic.Int64
-	used  atomic.Int64
+	expires time.Time // the user is resolved again after this instant
+	day     time.Time // UTC midnight of the day used is counted for
+	limit   int64
+	used    int64
 }
 
 // NewUserGater creates a UserGater. defaultInactivityDays is used for users
@@ -99,15 +89,13 @@ func NewUserGater(resolver JanitorUserResolver, defaultInactivityDays, defaultMa
 		defaultInactivityDays:  defaultInactivityDays,
 		defaultMaxChecksPerDay: defaultMaxChecksPerDay,
 		cacheTTL:               5 * time.Minute,
-		cache:                  map[string]gateCacheEntry{},
-		budgets:                map[string]*dailyBudget{},
+		users:                  map[string]*userState{},
 	}
 	g.sweeper = periodic.Runner{
 		Interval: defaultSweepInterval,
 		Task: func(context.Context) {
-			cache, budgets := g.Sweep()
-			if cache > 0 || budgets > 0 {
-				log.Printf("UserGater: swept %d cache / %d budget entries", cache, budgets)
+			if n := g.Sweep(); n > 0 {
+				log.Printf("UserGater: swept %d stale user entries", n)
 			}
 		},
 	}
@@ -124,38 +112,11 @@ func (g *UserGater) AllowWithInterval(target happydns.CheckTarget, interval time
 	if uid == "" || g.resolver == nil {
 		return true
 	}
-
-	// 1) Policy layer (paused / inactivity), cached for cacheTTL.
-	if !g.allowPolicy(uid) {
-		return false
-	}
-
-	// 2) Daily budget layer (not cached; the counter changes on every
-	// execution and must be accurate).
-	return g.allowBudget(uid, interval)
-}
-
-// allowPolicy runs the paused / inactivity checks with caching.
-func (g *UserGater) allowPolicy(uid string) bool {
-	g.mu.Lock()
-	if e, ok := g.cache[uid]; ok && time.Now().Before(e.expires) {
-		g.mu.Unlock()
-		return e.allow
-	}
-	g.mu.Unlock()
-
-	allow := g.compute(uid)
-
-	g.mu.Lock()
-	g.cache[uid] = gateCacheEntry{allow: allow, expires: time.Now().Add(g.cacheTTL)}
-	g.mu.Unlock()
-
+	var allow bool
+	g.withState(uid, func(s *userState) {
+		allow = s.allow && !budgetDenies(s.used, s.limit, interval)
+	})
 	return allow
-}
-
-func (g *UserGater) allowBudget(uid string, interval time.Duration) bool {
-	b := g.getOrCreateBudget(uid)
-	return !budgetDenies(b.used.Load(), b.limit.Load(), interval)
 }
 
 // budgetDenies is the single budget rule, shared by the scheduler gate and
@@ -171,41 +132,57 @@ func budgetDenies(used, limit int64, interval time.Duration) bool {
 	return float64(used)/float64(limit) >= throttleFillRatio && interval > 0 && interval < throttleShortIntervalCutoff
 }
 
-// getOrCreateBudget returns the current day's budget for the user, resetting
-// it if the stored date is stale. Always returns a non-nil *dailyBudget; a
-// zero limit (unlimited) is still represented by an entry in the map so
-// concurrent Invalidate calls have something to update atomically.
-func (g *UserGater) getOrCreateBudget(uid string) *dailyBudget {
-	today := todayUTC()
+// withState runs f on the user's up-to-date state, under g.mu.
+func (g *UserGater) withState(uid string, f func(*userState)) {
+	now := time.Now()
+	today := dayUTC(now)
 
-	g.budgetMu.Lock()
-	b, ok := g.budgets[uid]
-	if ok && b.date.Equal(today) {
-		g.budgetMu.Unlock()
-		return b
+	g.mu.Lock()
+	if s, ok := g.users[uid]; ok && now.Before(s.expires) && s.day.Equal(today) {
+		f(s)
+		g.mu.Unlock()
+		return
 	}
-	g.budgetMu.Unlock()
+	gen := g.gen
+	g.mu.Unlock()
 
-	// Need to (re)compute the limit. Resolve the user outside the lock.
-	limit := g.resolveLimit(uid)
+	// The storage lookup is slow: keep it out of the lock.
+	allow, limit := g.resolve(uid)
 
-	g.budgetMu.Lock()
-	defer g.budgetMu.Unlock()
-	// Re-check in case another goroutine created/refreshed it.
-	b, ok = g.budgets[uid]
-	if ok && b.date.Equal(today) {
-		return b
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	s, ok := g.users[uid]
+	if !ok {
+		s = &userState{}
+		g.users[uid] = s
 	}
-	b = &dailyBudget{date: today}
-	b.limit.Store(int64(limit))
-	g.budgets[uid] = b
-	return b
+	// A lookup started before midnight must not move the day backwards
+	// over the counter of a caller that already reached the next day.
+	if s.day.Before(today) {
+		s.day, s.used = today, 0
+	}
+	s.allow, s.limit, s.expires = allow, limit, now.Add(g.cacheTTL)
+	if g.gen != gen {
+		// Invalidated during the lookup: the result may predate the
+		// change, so use it once but resolve again on the next call.
+		s.expires = time.Time{}
+	}
+	f(s)
+}
+
+// resolve reads the user's policy and effective daily cap. An unknown user
+// is allowed with the system default cap: dropping work silently would be
+// worse than running it.
+func (g *UserGater) resolve(uid string) (allow bool, limit int64) {
+	user := g.resolveUser(uid)
+	if user == nil {
+		return true, int64(g.defaultMaxChecksPerDay)
+	}
+	return g.policyAllows(user), g.effectiveLimit(user)
 }
 
 // resolveUser fetches a user by ID string. Returns nil when the resolver
-// is absent, the ID is malformed, or the user is unknown — callers should
-// treat that as "no policy/limit info available" and apply fail-open
-// defaults.
+// is absent, the ID is malformed, or the user is unknown.
 func (g *UserGater) resolveUser(uid string) *happydns.User {
 	if g.resolver == nil {
 		return nil
@@ -221,103 +198,20 @@ func (g *UserGater) resolveUser(uid string) *happydns.User {
 	return user
 }
 
-// resolveLimit fetches the user and resolves the effective daily cap.
-// Returns the system default when the user cannot be resolved. A positive
-// UserQuota.MaxChecksPerDay is used as-is; a negative value means the user
-// has explicitly opted out of the cap (returns 0, i.e. unlimited); zero
-// falls back to the system default.
-func (g *UserGater) resolveLimit(uid string) int {
-	user := g.resolveUser(uid)
-	if user == nil {
-		return g.defaultMaxChecksPerDay
-	}
-	if user.Quota.MaxChecksPerDay > 0 {
-		return user.Quota.MaxChecksPerDay
-	}
-	if user.Quota.MaxChecksPerDay < 0 {
+// effectiveLimit returns the user's daily cap: a positive quota as-is, a
+// negative one as unlimited (0), and zero as the system default.
+func (g *UserGater) effectiveLimit(user *happydns.User) int64 {
+	switch q := user.Quota.MaxChecksPerDay; {
+	case q > 0:
+		return int64(q)
+	case q < 0:
 		return 0
-	}
-	return g.defaultMaxChecksPerDay
-}
-
-// IncrementUsage records one executed check against the user's daily budget.
-// Called by the scheduler after successfully launching a scheduled job.
-// No-op when the target has no user.
-func (g *UserGater) IncrementUsage(target happydns.CheckTarget) {
-	uid := target.UserId
-	if uid == "" {
-		return
-	}
-	g.getOrCreateBudget(uid).used.Add(1)
-}
-
-// RateLimiterFor returns a closure that reports whether a scheduled execution
-// of the given interval would be denied by the user's daily budget right now.
-// The budget is resolved (and any locks acquired) exactly once at call time;
-// the returned closure is a pure function over the interval and performs no
-// further lookups, so many planned jobs of one user cost a single lookup.
-//
-// Snapshot semantics: the closure reflects the used/limit values observed at
-// call time. Concurrent IncrementUsage or Invalidate happening after the call
-// will not affect subsequent closure invocations. This is acceptable for the
-// API-layer "list planned executions" use case, which is already a
-// best-effort view.
-//
-// Returns a closure that always reports false when the userID is empty, the
-// user is unknown, or the user has no effective limit.
-func (g *UserGater) RateLimiterFor(userID string) func(time.Duration) bool {
-	if userID == "" {
-		return func(time.Duration) bool { return false }
-	}
-	b := g.getOrCreateBudget(userID)
-	used, limit := b.used.Load(), b.limit.Load()
-	return func(interval time.Duration) bool {
-		return budgetDenies(used, limit, interval)
+	default:
+		return int64(g.defaultMaxChecksPerDay)
 	}
 }
 
-// Invalidate drops any cached policy decision for the given user. Call this
-// when a user's quota or LastSeen changes (e.g. on login or admin update).
-// Also refreshes the cached daily budget limit so a quota change takes
-// effect immediately; the usage counter is preserved.
-//
-// The refresh updates b.limit atomically in place rather than replacing
-// the budget entry. This is important: readers in allowBudget /
-// RateLimiterFor and writers in IncrementUsage all operate on the same
-// *dailyBudget, so concurrent increments cannot be lost during the
-// (possibly slow) storage lookup inside resolveLimit.
-func (g *UserGater) Invalidate(userID string) {
-	g.mu.Lock()
-	delete(g.cache, userID)
-	g.mu.Unlock()
-
-	g.budgetMu.Lock()
-	b, ok := g.budgets[userID]
-	if !ok {
-		g.budgetMu.Unlock()
-		return
-	}
-	// Stale entry from a previous UTC day: drop it. getOrCreateBudget
-	// will build a fresh one (with a freshly resolved limit) on the next
-	// call, so there is no point refreshing the limit here.
-	if !b.date.Equal(todayUTC()) {
-		delete(g.budgets, userID)
-		g.budgetMu.Unlock()
-		return
-	}
-	g.budgetMu.Unlock()
-
-	// Refresh the limit outside budgetMu. Concurrent readers see either
-	// the old or new limit atomically; the used counter is untouched.
-	b.limit.Store(int64(g.resolveLimit(userID)))
-}
-
-func (g *UserGater) compute(uid string) bool {
-	user := g.resolveUser(uid)
-	if user == nil {
-		// Be conservative: allow rather than silently dropping work.
-		return true
-	}
+func (g *UserGater) policyAllows(user *happydns.User) bool {
 	if user.Quota.SchedulingPaused {
 		return false
 	}
@@ -336,40 +230,76 @@ func (g *UserGater) compute(uid string) bool {
 	return user.LastSeen.After(cutoff)
 }
 
-// Sweep evicts entries that can no longer be consulted usefully:
-//   - policy-cache entries whose TTL has expired,
-//   - daily-budget entries from a previous UTC day.
-//
-// Returns the number of entries removed from each map. It is safe to call
-// at any time, and is invoked periodically by the background sweeper that
-// Start launches.
-func (g *UserGater) Sweep() (cachePruned, budgetsPruned int) {
-	now := time.Now()
+// IncrementUsage records one executed check against the user's daily budget.
+// No-op when the target has no user. Counting needs only the day, so it never
+// reads storage: a new entry has no policy yet and is resolved on first use.
+func (g *UserGater) IncrementUsage(target happydns.CheckTarget) {
+	uid := target.UserId
+	if uid == "" {
+		return
+	}
+	today := dayUTC(time.Now())
 
 	g.mu.Lock()
-	for uid, e := range g.cache {
-		if !e.expires.After(now) {
-			delete(g.cache, uid)
-			cachePruned++
-		}
+	defer g.mu.Unlock()
+	s, ok := g.users[uid]
+	if !ok {
+		s = &userState{day: today}
+		g.users[uid] = s
+	}
+	if s.day.Before(today) {
+		s.day, s.used = today, 0
+	}
+	s.used++
+}
+
+// RateLimiterFor returns a closure that reports whether a scheduled execution
+// of the given interval would be denied by the user's daily budget right now.
+// The budget is read once, so many planned jobs of one user cost a single
+// lookup; later executions do not change the answer of the closure, which is
+// fine for the best-effort list of planned executions.
+func (g *UserGater) RateLimiterFor(userID string) func(time.Duration) bool {
+	if userID == "" {
+		return func(time.Duration) bool { return false }
+	}
+	var used, limit int64
+	g.withState(userID, func(s *userState) { used, limit = s.used, s.limit })
+	return func(interval time.Duration) bool {
+		return budgetDenies(used, limit, interval)
+	}
+}
+
+// Invalidate makes the next call resolve the user again. Call it when a
+// user's quota or LastSeen changes (e.g. on login or admin update). The
+// entry is kept, not deleted, so the day's usage counter survives.
+func (g *UserGater) Invalidate(userID string) {
+	g.mu.Lock()
+	g.gen++
+	if s, ok := g.users[userID]; ok {
+		s.expires = time.Time{}
 	}
 	g.mu.Unlock()
+}
 
-	today := todayUTC()
-	g.budgetMu.Lock()
-	for uid, b := range g.budgets {
-		if !b.date.Equal(today) {
-			delete(g.budgets, uid)
-			budgetsPruned++
+// Sweep drops the entries of previous UTC days, and returns how many it
+// dropped. Entries of the current day are kept even when their policy has
+// expired: they still hold the day's usage counter.
+func (g *UserGater) Sweep() (pruned int) {
+	today := dayUTC(time.Now())
+
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	for uid, s := range g.users {
+		if !s.day.Equal(today) {
+			delete(g.users, uid)
+			pruned++
 		}
 	}
-	g.budgetMu.Unlock()
-
 	return
 }
 
-// Start launches a background goroutine that periodically sweeps stale
-// cache and budget entries. Calling Start again while the sweeper is
+// Start launches a background goroutine that periodically sweeps the
+// entries of previous days. Calling Start again while the sweeper is
 // already running is a no-op.
 func (g *UserGater) Start(ctx context.Context) {
 	g.sweeper.Start(ctx)
@@ -380,8 +310,8 @@ func (g *UserGater) Stop() {
 	g.sweeper.Stop()
 }
 
-// todayUTC returns UTC midnight of the current day.
-func todayUTC() time.Time {
-	now := time.Now().UTC()
-	return time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
+// dayUTC returns UTC midnight of the day of t.
+func dayUTC(t time.Time) time.Time {
+	t = t.UTC()
+	return time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, time.UTC)
 }
