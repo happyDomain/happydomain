@@ -25,7 +25,6 @@ import (
 	"fmt"
 
 	"git.happydns.org/happyDomain/internal/helpers"
-	intsvc "git.happydns.org/happyDomain/internal/serviceanalyzer"
 	"git.happydns.org/happyDomain/internal/usecase/service"
 	"git.happydns.org/happyDomain/model"
 )
@@ -64,28 +63,18 @@ func (uc *UpdateRecordUsecase) Update(zone *happydns.Zone, origin string, oldRec
 		return fmt.Errorf("unable to update record: record not found")
 	}
 
-	svc_rrs, err := uc.serviceListRecordsUC.List(svc, origin, 0)
-	if err != nil {
-		return err
-	}
-
 	oldAbs := helpers.RRAbsolute(helpers.CopyRecord(oldRecord), origin)
 	newAbs := helpers.CopyRecord(newRecord)
 	newAbs.Header().Name = helpers.DomainFQDN(newAbs.Header().Name, origin)
 
-	rr_found := false
-	for i, svc_rr := range svc_rrs {
-		if service.SameRecord(svc_rr, oldAbs) {
-			svc_rrs[i] = newAbs
-			rr_found = true
-			break
+	newsvcs, err := reanalyze(uc.serviceListRecordsUC, svc, origin, func(rrs []happydns.Record) ([]happydns.Record, error) {
+		i, err := findRecord(rrs, oldAbs)
+		if err != nil {
+			return nil, err
 		}
-	}
-	if !rr_found {
-		return fmt.Errorf("unable to find record")
-	}
-
-	newsvcs, _, err := intsvc.AnalyzeZone(origin, svc_rrs)
+		rrs[i] = newAbs
+		return rrs, nil
+	})
 	if err != nil {
 		return err
 	}
@@ -100,54 +89,5 @@ func (uc *UpdateRecordUsecase) Update(zone *happydns.Zone, origin string, oldRec
 		}
 	}
 
-	replaceService(zone, dn, svc, newsvcs[dn], origin)
-
-	if isOrphan(svc) {
-		return uc.deleteRecordUC.ReanalyzeOrphan(zone, origin, dn)
-	}
-
-	return nil
-}
-
-// replaceService puts newsvcs in place of svc among the services of dn, after
-// giving them the metadata of svc. A single new service takes them whatever
-// its type: it holds the records of svc, a type change (e.g. an origin losing
-// its SOA) does not make it another service. Among several, the one holding
-// most records of svc takes them.
-func replaceService(zone *happydns.Zone, dn happydns.Subdomain, svc *happydns.Service, newsvcs []*happydns.Service, origin string) {
-	switch len(newsvcs) {
-	case 0:
-	case 1:
-		transferMetadata(svc, newsvcs[0], origin, 0)
-	default:
-		if heir := largestPart(svc, newsvcs, origin); heir != nil {
-			transferMetadata(svc, heir, origin, 0)
-		}
-	}
-
-	for i, s := range zone.Services[dn] {
-		if s.Id.Equals(svc.Id) {
-			zone.Services[dn] = append(zone.Services[dn][:i], append(newsvcs, zone.Services[dn][i+1:]...)...)
-			break
-		}
-	}
-}
-
-// largestPart gives, among newsvcs, the first one holding the most records of
-// svc, or else sharing the most of its owner names (see kinship), nil when
-// none shares any.
-func largestPart(svc *happydns.Service, newsvcs []*happydns.Service, origin string) (heir *happydns.Service) {
-	oldParts, ok := serviceRData(svc, origin)
-	if !ok {
-		return nil
-	}
-
-	var best kinship
-	for _, newSvc := range newsvcs {
-		parts, _ := serviceRData(newSvc, origin)
-		if shared := kinshipOf(oldParts, parts); shared.compare(best) > 0 {
-			heir, best = newSvc, shared
-		}
-	}
-	return heir
+	return replaceEdited(uc.serviceListRecordsUC, zone, origin, dn, svc, newsvcs[dn])
 }

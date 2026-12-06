@@ -106,15 +106,7 @@ func (uc *AddRecordUsecase) Add(zone *happydns.Zone, origin string, record happy
 
 // merge analyses the records of svc along with record.
 func (uc *AddRecordUsecase) merge(svc *happydns.Service, origin string, record happydns.Record) (map[happydns.Subdomain][]*happydns.Service, error) {
-	// Export service related records
-	svc_rrs, err := uc.serviceListRecordsUC.List(svc, origin, 0)
-	if err != nil {
-		return nil, err
-	}
-
-	svc_rrs = append([]happydns.Record{record}, svc_rrs...)
-
-	// Recreate the service
-	mergedsvc, _, err := intsvc.AnalyzeZone(origin, svc_rrs)
-	return mergedsvc, err
+	return reanalyze(uc.serviceListRecordsUC, svc, origin, func(rrs []happydns.Record) ([]happydns.Record, error) {
+		return append([]happydns.Record{record}, rrs...), nil
+	})
 }

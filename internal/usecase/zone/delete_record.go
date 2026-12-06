@@ -23,6 +23,7 @@ package zone
 
 import (
 	"fmt"
+	"slices"
 
 	"git.happydns.org/happyDomain/internal/helpers"
 	intsvc "git.happydns.org/happyDomain/internal/serviceanalyzer"
@@ -57,46 +58,6 @@ func withServiceTTL(record happydns.Record, svc *happydns.Service) happydns.Reco
 	return record
 }
 
-func (uc *DeleteRecordUsecase) delete(zone *happydns.Zone, origin string, record happydns.Record, svc *happydns.Service, dn happydns.Subdomain) error {
-	// Export service related records
-	svc_rrs, err := uc.serviceListRecordsUC.List(svc, origin, 0)
-	if err != nil {
-		return err
-	}
-
-	record = helpers.RRAbsolute(helpers.CopyRecord(record), origin)
-
-	// Drop given record
-	rr_found := false
-	for i, svc_rr := range svc_rrs {
-		if service.SameRecord(svc_rr, record) {
-			svc_rrs = append(svc_rrs[:i], svc_rrs[i+1:]...)
-			rr_found = true
-			break
-		}
-	}
-
-	if !rr_found {
-		return fmt.Errorf("unable to find record")
-	}
-
-	var newsvc map[happydns.Subdomain][]*happydns.Service
-
-	if len(svc_rrs) > 0 {
-		// Recreate the service
-		newsvc, _, err = intsvc.AnalyzeZone(origin, svc_rrs)
-		if err != nil {
-			return err
-		}
-
-	}
-
-	// Register in zone
-	replaceService(zone, dn, svc, newsvc[dn], origin)
-
-	return nil
-}
-
 // Delete locates the service that owns record in zone, removes the record from
 // it, and re-analyses the remaining records to rebuild the service. If the
 // owning service is an Orphan, remaining orphan records are re-analysed to
@@ -110,19 +71,19 @@ func (uc *DeleteRecordUsecase) Delete(zone *happydns.Zone, origin string, record
 		return fmt.Errorf("unable to delete record: record not found")
 	}
 
-	err = uc.delete(zone, origin, record, svc, dn)
+	record = helpers.RRAbsolute(helpers.CopyRecord(record), origin)
+	newsvcs, err := reanalyze(uc.serviceListRecordsUC, svc, origin, func(rrs []happydns.Record) ([]happydns.Record, error) {
+		i, err := findRecord(rrs, record)
+		if err != nil {
+			return nil, err
+		}
+		return slices.Delete(rrs, i, i+1), nil
+	})
 	if err != nil {
 		return err
 	}
 
-	if isOrphan(svc) {
-		err = uc.ReanalyzeOrphan(zone, origin, dn)
-		if err != nil {
-			return err
-		}
-	}
-
-	return nil
+	return replaceEdited(uc.serviceListRecordsUC, zone, origin, dn, svc, newsvcs[dn])
 }
 
 // isOrphan tells whether svc is an Orphan, holding a record no service
@@ -132,10 +93,10 @@ func isOrphan(svc *happydns.Service) bool {
 	return ok
 }
 
-// ReanalyzeOrphan re-analyses the records of all the Orphans of dn, and puts
+// reanalyzeOrphans re-analyses the records of all the Orphans of dn, and puts
 // the services found in place of these Orphans, each on its own subdomain. An
 // Orphan the analysis leaves an orphan is kept as it was.
-func (uc *DeleteRecordUsecase) ReanalyzeOrphan(zone *happydns.Zone, origin string, dn happydns.Subdomain) error {
+func reanalyzeOrphans(lister *service.ListRecordsUsecase, zone *happydns.Zone, origin string, dn happydns.Subdomain) error {
 	var orphans, others []*happydns.Service
 	var records []happydns.Record
 
@@ -145,7 +106,7 @@ func (uc *DeleteRecordUsecase) ReanalyzeOrphan(zone *happydns.Zone, origin strin
 			continue
 		}
 
-		svc_rrs, err := uc.serviceListRecordsUC.List(svc, origin, 0)
+		svc_rrs, err := lister.List(svc, origin, 0)
 		if err != nil {
 			return err
 		}
