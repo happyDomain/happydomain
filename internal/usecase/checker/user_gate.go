@@ -114,14 +114,6 @@ func NewUserGater(resolver JanitorUserResolver, defaultInactivityDays, defaultMa
 	return g
 }
 
-// Allow returns true if the scheduler should run jobs for the given target.
-// It is equivalent to AllowWithInterval(target, 0), which treats the job as
-// "long-interval" for the purpose of budget-aware throttling (i.e. the job
-// is only denied when the hard limit is reached, never throttled early).
-func (g *UserGater) Allow(target happydns.CheckTarget) bool {
-	return g.AllowWithInterval(target, 0)
-}
-
 // AllowWithInterval returns true if the scheduler should run jobs for the
 // given target. The job interval is used for budget-aware throttling: when
 // the user's daily budget is more than throttleFillRatio consumed, jobs
@@ -259,25 +251,11 @@ func (g *UserGater) IncrementUsage(target happydns.CheckTarget) {
 	g.getOrCreateBudget(uid).used.Add(1)
 }
 
-// IsRateLimited returns true when a scheduled execution of the given interval
-// would be denied by the user's daily budget right now — either because the
-// hard MaxChecksPerDay cap is reached or because interval-aware throttling is
-// currently skipping short-interval jobs. Returns false for unknown users and
-// for users with no limit.
-//
-// This is a one-shot convenience that wraps RateLimiterFor. Callers that need
-// to evaluate many intervals for the same user should use RateLimiterFor
-// directly to avoid repeated budget lookups.
-func (g *UserGater) IsRateLimited(userID string, interval time.Duration) bool {
-	return g.RateLimiterFor(userID)(interval)
-}
-
 // RateLimiterFor returns a closure that reports whether a scheduled execution
 // of the given interval would be denied by the user's daily budget right now.
 // The budget is resolved (and any locks acquired) exactly once at call time;
 // the returned closure is a pure function over the interval and performs no
-// further lookups. Callers iterating over many planned jobs for a single user
-// should use this in preference to IsRateLimited.
+// further lookups, so many planned jobs of one user cost a single lookup.
 //
 // Snapshot semantics: the closure reflects the used/limit values observed at
 // call time. Concurrent IncrementUsage or Invalidate happening after the call

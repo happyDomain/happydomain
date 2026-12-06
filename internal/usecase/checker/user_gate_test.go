@@ -46,6 +46,12 @@ func addGateUser(r *mockUserResolver, quota happydns.UserQuota, lastSeen time.Ti
 	return uid.String()
 }
 
+// rateLimited reports whether the planned-run snapshot of uid flags a job
+// of the given interval.
+func rateLimited(g *UserGater, uid string, interval time.Duration) bool {
+	return g.RateLimiterFor(uid)(interval)
+}
+
 // --- Allow tests ---
 
 func TestUserGater_ActiveUser(t *testing.T) {
@@ -55,7 +61,7 @@ func TestUserGater_ActiveUser(t *testing.T) {
 	g := NewUserGater(r, 90, 0)
 	target := happydns.CheckTarget{UserId: uid}
 
-	if !g.Allow(target) {
+	if !g.AllowWithInterval(target, 0) {
 		t.Error("expected active user to be allowed")
 	}
 }
@@ -67,7 +73,7 @@ func TestUserGater_SchedulingPaused(t *testing.T) {
 	g := NewUserGater(r, 90, 0)
 	target := happydns.CheckTarget{UserId: uid}
 
-	if g.Allow(target) {
+	if g.AllowWithInterval(target, 0) {
 		t.Error("expected paused user to be blocked")
 	}
 }
@@ -79,7 +85,7 @@ func TestUserGater_InactiveUser(t *testing.T) {
 	g := NewUserGater(r, 90, 0)
 	target := happydns.CheckTarget{UserId: uid}
 
-	if g.Allow(target) {
+	if g.AllowWithInterval(target, 0) {
 		t.Error("expected inactive user (100 days) to be blocked with 90-day threshold")
 	}
 }
@@ -91,7 +97,7 @@ func TestUserGater_InactiveUserWithinThreshold(t *testing.T) {
 	g := NewUserGater(r, 90, 0)
 	target := happydns.CheckTarget{UserId: uid}
 
-	if !g.Allow(target) {
+	if !g.AllowWithInterval(target, 0) {
 		t.Error("expected user seen 30 days ago to be allowed with 90-day threshold")
 	}
 }
@@ -104,7 +110,7 @@ func TestUserGater_PerUserInactivityOverride(t *testing.T) {
 	g := NewUserGater(r, 90, 0)
 	target := happydns.CheckTarget{UserId: uid}
 
-	if g.Allow(target) {
+	if g.AllowWithInterval(target, 0) {
 		t.Error("expected user with 14-day override to be blocked after 20 days")
 	}
 }
@@ -117,7 +123,7 @@ func TestUserGater_NegativeInactivityDaysDisablesCheck(t *testing.T) {
 	g := NewUserGater(r, 90, 0)
 	target := happydns.CheckTarget{UserId: uid}
 
-	if !g.Allow(target) {
+	if !g.AllowWithInterval(target, 0) {
 		t.Error("expected negative InactivityPauseDays to disable inactivity check")
 	}
 }
@@ -129,7 +135,7 @@ func TestUserGater_ZeroDefaultInactivityDisablesCheck(t *testing.T) {
 	g := NewUserGater(r, 0, 0) // system default disabled
 	target := happydns.CheckTarget{UserId: uid}
 
-	if !g.Allow(target) {
+	if !g.AllowWithInterval(target, 0) {
 		t.Error("expected zero defaultInactivityDays to disable inactivity check")
 	}
 }
@@ -141,7 +147,7 @@ func TestUserGater_NegativeDefaultInactivityDisablesCheck(t *testing.T) {
 	g := NewUserGater(r, -1, 0)
 	target := happydns.CheckTarget{UserId: uid}
 
-	if !g.Allow(target) {
+	if !g.AllowWithInterval(target, 0) {
 		t.Error("expected negative defaultInactivityDays to disable inactivity check")
 	}
 }
@@ -153,7 +159,7 @@ func TestUserGater_ZeroLastSeenAllowed(t *testing.T) {
 	g := NewUserGater(r, 90, 0)
 	target := happydns.CheckTarget{UserId: uid}
 
-	if !g.Allow(target) {
+	if !g.AllowWithInterval(target, 0) {
 		t.Error("expected zero LastSeen to be allowed (user never logged in yet)")
 	}
 }
@@ -165,7 +171,7 @@ func TestUserGater_UnknownUserAllowed(t *testing.T) {
 	g := NewUserGater(r, 90, 0)
 	target := happydns.CheckTarget{UserId: uid.String()}
 
-	if !g.Allow(target) {
+	if !g.AllowWithInterval(target, 0) {
 		t.Error("expected unknown user to be allowed (fail-open)")
 	}
 }
@@ -175,7 +181,7 @@ func TestUserGater_EmptyUserIdAllowed(t *testing.T) {
 	g := NewUserGater(r, 90, 0)
 	target := happydns.CheckTarget{UserId: ""}
 
-	if !g.Allow(target) {
+	if !g.AllowWithInterval(target, 0) {
 		t.Error("expected empty UserId to be allowed")
 	}
 }
@@ -185,7 +191,7 @@ func TestUserGater_NilResolverAllowed(t *testing.T) {
 	uid, _ := happydns.NewRandomIdentifier()
 	target := happydns.CheckTarget{UserId: uid.String()}
 
-	if !g.Allow(target) {
+	if !g.AllowWithInterval(target, 0) {
 		t.Error("expected nil resolver to allow all targets")
 	}
 }
@@ -200,14 +206,14 @@ func TestUserGater_CacheHit(t *testing.T) {
 	target := happydns.CheckTarget{UserId: uid}
 
 	// First call populates cache.
-	if g.Allow(target) {
+	if g.AllowWithInterval(target, 0) {
 		t.Fatal("expected paused user to be blocked")
 	}
 
 	// Remove user from resolver; cached result should still apply.
 	delete(r.users, uid)
 
-	if g.Allow(target) {
+	if g.AllowWithInterval(target, 0) {
 		t.Error("expected cached blocked result to persist")
 	}
 }
@@ -220,7 +226,7 @@ func TestUserGater_Invalidate(t *testing.T) {
 	target := happydns.CheckTarget{UserId: uid}
 
 	// Populate cache with blocked result.
-	if g.Allow(target) {
+	if g.AllowWithInterval(target, 0) {
 		t.Fatal("expected paused user to be blocked")
 	}
 
@@ -228,14 +234,14 @@ func TestUserGater_Invalidate(t *testing.T) {
 	r.users[uid].Quota.SchedulingPaused = false
 
 	// Without invalidation, cache still blocks.
-	if g.Allow(target) {
+	if g.AllowWithInterval(target, 0) {
 		t.Fatal("expected cache to still block before invalidation")
 	}
 
 	// Invalidate and re-check.
 	g.Invalidate(uid)
 
-	if !g.Allow(target) {
+	if !g.AllowWithInterval(target, 0) {
 		t.Error("expected user to be allowed after invalidation and unpause")
 	}
 }
@@ -249,7 +255,7 @@ func TestUserGater_CacheExpiry(t *testing.T) {
 	target := happydns.CheckTarget{UserId: uid}
 
 	// Populate cache.
-	if g.Allow(target) {
+	if g.AllowWithInterval(target, 0) {
 		t.Fatal("expected paused user to be blocked")
 	}
 
@@ -257,7 +263,7 @@ func TestUserGater_CacheExpiry(t *testing.T) {
 	r.users[uid].Quota.SchedulingPaused = false
 	time.Sleep(20 * time.Millisecond)
 
-	if !g.Allow(target) {
+	if !g.AllowWithInterval(target, 0) {
 		t.Error("expected cache to expire and re-evaluate to allowed")
 	}
 }
@@ -271,13 +277,13 @@ func TestUserGater_UnlimitedByDefault(t *testing.T) {
 	target := happydns.CheckTarget{UserId: uid}
 
 	for i := range 1000 {
-		if !g.Allow(target) {
+		if !g.AllowWithInterval(target, 0) {
 			t.Fatalf("expected unlimited quota to always allow, blocked at i=%d", i)
 		}
 		g.IncrementUsage(happydns.CheckTarget{UserId: uid})
 	}
-	if g.IsRateLimited(uid, 0) {
-		t.Error("expected IsRateLimited=false for unlimited user")
+	if rateLimited(g, uid, 0) {
+		t.Error("expected rate-limited=false for unlimited user")
 	}
 }
 
@@ -290,16 +296,16 @@ func TestUserGater_NegativeQuotaOptsOutPerUser(t *testing.T) {
 	target := happydns.CheckTarget{UserId: uid}
 
 	for i := range 50 {
-		if !g.Allow(target) {
+		if !g.AllowWithInterval(target, 0) {
 			t.Fatalf("expected per-user opt-out (negative quota) to always allow, blocked at i=%d", i)
 		}
 		g.IncrementUsage(happydns.CheckTarget{UserId: uid})
 	}
-	if g.IsRateLimited(uid, 0) {
-		t.Error("expected IsRateLimited=false for user with negative quota")
+	if rateLimited(g, uid, 0) {
+		t.Error("expected rate-limited=false for user with negative quota")
 	}
-	if g.IsRateLimited(uid, time.Minute) {
-		t.Error("expected IsRateLimited=false for short interval on opted-out user")
+	if rateLimited(g, uid, time.Minute) {
+		t.Error("expected rate-limited=false for short interval on opted-out user")
 	}
 	// Interval-aware throttling must also be bypassed.
 	if !g.AllowWithInterval(target, time.Minute) {
@@ -315,16 +321,16 @@ func TestUserGater_DailyQuotaEnforced(t *testing.T) {
 
 	// User quota overrides default (5 < 100).
 	for i := range 5 {
-		if !g.Allow(target) {
+		if !g.AllowWithInterval(target, 0) {
 			t.Fatalf("expected first 5 checks to be allowed, blocked at i=%d", i)
 		}
 		g.IncrementUsage(happydns.CheckTarget{UserId: uid})
 	}
-	if g.Allow(target) {
+	if g.AllowWithInterval(target, 0) {
 		t.Error("expected 6th check to be blocked (quota 5 exceeded)")
 	}
-	if !g.IsRateLimited(uid, 0) {
-		t.Error("expected IsRateLimited=true after exhausting quota")
+	if !rateLimited(g, uid, 0) {
+		t.Error("expected rate-limited=true after exhausting quota")
 	}
 }
 
@@ -335,12 +341,12 @@ func TestUserGater_SystemDefaultEnforced(t *testing.T) {
 	target := happydns.CheckTarget{UserId: uid}
 
 	for i := range 3 {
-		if !g.Allow(target) {
+		if !g.AllowWithInterval(target, 0) {
 			t.Fatalf("expected first 3 checks to be allowed, blocked at i=%d", i)
 		}
 		g.IncrementUsage(happydns.CheckTarget{UserId: uid})
 	}
-	if g.Allow(target) {
+	if g.AllowWithInterval(target, 0) {
 		t.Error("expected 4th check to be blocked (default 3 exceeded)")
 	}
 }
@@ -388,7 +394,7 @@ func TestUserGater_AllowTreatsZeroIntervalAsLong(t *testing.T) {
 		g.IncrementUsage(happydns.CheckTarget{UserId: uid})
 	}
 	// At 90% usage, Allow (interval=0) should still allow.
-	if !g.Allow(target) {
+	if !g.AllowWithInterval(target, 0) {
 		t.Error("expected Allow to ignore interval-throttling (interval=0 means long)")
 	}
 }
@@ -400,8 +406,8 @@ func TestUserGater_IncrementUsage(t *testing.T) {
 
 	g.IncrementUsage(happydns.CheckTarget{UserId: uid})
 	g.IncrementUsage(happydns.CheckTarget{UserId: uid})
-	if !g.IsRateLimited(uid, 0) {
-		t.Error("expected IsRateLimited=true after 2 increments with limit 2")
+	if !rateLimited(g, uid, 0) {
+		t.Error("expected rate-limited=true after 2 increments with limit 2")
 	}
 }
 
@@ -410,68 +416,17 @@ func TestUserGater_IncrementUsageEmptyUID(t *testing.T) {
 	g.IncrementUsage(happydns.CheckTarget{}) // must not panic
 }
 
-func TestUserGater_IsRateLimitedUnknownUser(t *testing.T) {
+func TestUserGater_RateLimiterForUnknownUser(t *testing.T) {
 	g := NewUserGater(nil, 90, 5)
-	if g.IsRateLimited("nonexistent", 0) {
+	if rateLimited(g, "nonexistent", 0) {
 		t.Error("expected unknown user to not be rate-limited (nil resolver, no user known)")
 	}
 }
 
-func TestUserGater_IsRateLimitedEmptyUID(t *testing.T) {
+func TestUserGater_RateLimiterForEmptyUID(t *testing.T) {
 	g := NewUserGater(nil, 90, 5)
-	if g.IsRateLimited("", time.Minute) {
+	if rateLimited(g, "", time.Minute) {
 		t.Error("expected empty userID to not be rate-limited")
-	}
-}
-
-func TestUserGater_RateLimiterForMatchesIsRateLimited(t *testing.T) {
-	// The closure returned by RateLimiterFor must agree with IsRateLimited
-	// across the interesting state-space: unlimited / under-threshold /
-	// throttling / hard-limit. IsRateLimited is the single-shot convenience
-	// wrapper built on top of RateLimiterFor, so any divergence signals a
-	// bug in either code path.
-	intervals := []time.Duration{
-		0,
-		time.Minute,
-		time.Hour,
-		3*time.Hour + 59*time.Minute, // just under the 4h cutoff
-		4 * time.Hour,                // exactly at the cutoff (not throttled)
-		6 * time.Hour,
-		24 * time.Hour,
-	}
-
-	cases := []struct {
-		name      string
-		increment int
-	}{
-		{"zero usage (no throttling, no hard limit)", 0},
-		{"under threshold (used=7, limit=10)", 7},
-		{"at threshold (used=8, limit=10, throttling)", 8},
-		{"near hard limit (used=9, limit=10, throttling)", 9},
-		{"hard limit reached (used=10, limit=10)", 10},
-		{"past hard limit (used=15, limit=10)", 15},
-	}
-
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			r := newGateResolver()
-			uid := addGateUser(r, happydns.UserQuota{MaxChecksPerDay: 10}, time.Now())
-			g := NewUserGater(r, 90, 0)
-
-			for i := 0; i < tc.increment; i++ {
-				g.IncrementUsage(happydns.CheckTarget{UserId: uid})
-			}
-
-			snapshot := g.RateLimiterFor(uid)
-			for _, interval := range intervals {
-				got := snapshot(interval)
-				want := g.IsRateLimited(uid, interval)
-				if got != want {
-					t.Errorf("RateLimiterFor(%q)(%v) = %v; IsRateLimited = %v (disagreement)",
-						uid, interval, got, want)
-				}
-			}
-		})
 	}
 }
 
@@ -499,7 +454,7 @@ func TestUserGater_RateLimiterForSnapshot(t *testing.T) {
 	if snapshot(time.Minute) {
 		t.Error("expected snapshot to be frozen at used=0, but it reflected later increments")
 	}
-	if !g.RateLimiterFor(uid)(time.Minute) {
+	if !rateLimited(g, uid, time.Minute) {
 		t.Error("expected fresh snapshot to deny short interval at used>=limit")
 	}
 }
@@ -511,7 +466,7 @@ func TestUserGater_MidnightReset(t *testing.T) {
 	target := happydns.CheckTarget{UserId: uid}
 
 	g.IncrementUsage(happydns.CheckTarget{UserId: uid})
-	if g.Allow(target) {
+	if g.AllowWithInterval(target, 0) {
 		t.Fatal("expected user to be over budget after 1 check with limit 1")
 	}
 
@@ -522,11 +477,11 @@ func TestUserGater_MidnightReset(t *testing.T) {
 	g.budgetMu.Unlock()
 
 	// Next call should reset the counter and allow.
-	if !g.Allow(target) {
+	if !g.AllowWithInterval(target, 0) {
 		t.Error("expected budget to reset on new day and allow")
 	}
-	if g.IsRateLimited(uid, 0) {
-		t.Error("expected IsRateLimited=false after day reset")
+	if rateLimited(g, uid, 0) {
+		t.Error("expected rate-limited=false after day reset")
 	}
 }
 
@@ -569,7 +524,7 @@ func TestUserGater_BlockedPolicyShortCircuitsBudget(t *testing.T) {
 	g := NewUserGater(r, 90, 0)
 	target := happydns.CheckTarget{UserId: uid}
 
-	if g.Allow(target) {
+	if g.AllowWithInterval(target, 0) {
 		t.Error("expected paused user to be blocked regardless of budget")
 	}
 }
@@ -625,8 +580,8 @@ func TestUserGater_SweepExpiredCacheEntries(t *testing.T) {
 	g := NewUserGater(r, 90, 0)
 
 	// Populate the cache for both users.
-	g.Allow(happydns.CheckTarget{UserId: liveUID})
-	g.Allow(happydns.CheckTarget{UserId: staleUID})
+	g.AllowWithInterval(happydns.CheckTarget{UserId: liveUID}, 0)
+	g.AllowWithInterval(happydns.CheckTarget{UserId: staleUID}, 0)
 
 	// Expire the stale entry by rewriting its expiry time.
 	g.mu.Lock()
@@ -691,7 +646,7 @@ func TestUserGater_SweepNoopWhenFresh(t *testing.T) {
 	uid := addGateUser(r, happydns.UserQuota{MaxChecksPerDay: 5}, time.Now())
 	g := NewUserGater(r, 90, 0)
 
-	g.Allow(happydns.CheckTarget{UserId: uid})
+	g.AllowWithInterval(happydns.CheckTarget{UserId: uid}, 0)
 	g.IncrementUsage(happydns.CheckTarget{UserId: uid})
 
 	cachePruned, budgetsPruned := g.Sweep()
