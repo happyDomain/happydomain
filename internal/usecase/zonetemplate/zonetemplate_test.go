@@ -42,25 +42,6 @@ import (
 	_ "git.happydns.org/happyDomain/services"
 )
 
-// records edits the records of a zone, as the zone use cases do.
-type records struct {
-	add *zoneUC.AddRecordUsecase
-	del *zoneUC.DeleteRecordUsecase
-	upd *zoneUC.UpdateRecordUsecase
-}
-
-func (r records) AddRecord(zone *happydns.Zone, origin string, record happydns.Record) error {
-	return r.add.Add(zone, origin, record)
-}
-
-func (r records) DeleteRecord(zone *happydns.Zone, origin string, record happydns.Record) error {
-	return r.del.Delete(zone, origin, record)
-}
-
-func (r records) UpdateRecord(zone *happydns.Zone, origin string, oldRecord, newRecord happydns.Record) error {
-	return r.upd.Update(zone, origin, oldRecord, newRecord)
-}
-
 type fixture struct {
 	store storage.Storage
 	uc    *zonetemplate.Service
@@ -80,13 +61,10 @@ func newFixture(t *testing.T, maxPerUser int) *fixture {
 
 // service builds a use case on the storage of the fixture.
 func (f *fixture) service(maxPerUser int) *zonetemplate.Service {
-	search := serviceUC.NewSearchRecordUsecase()
-	add := zoneUC.NewAddRecordUsecase()
-	del := zoneUC.NewDeleteRecordUsecase(search)
 	return zonetemplate.NewService(
 		f.store,
 		serviceUC.NewValidateServiceUsecase(),
-		records{add: add, del: del, upd: zoneUC.NewUpdateRecordUsecase(add, del, search)},
+		zoneUC.NewZoneUsecases(f.store, serviceUC.NewServiceUsecases()),
 		maxPerUser,
 	)
 }
@@ -607,6 +585,12 @@ func TestEditRecords(t *testing.T) {
 	}
 	if _, err := f.uc.AddZoneTemplateRecords(alice, tpl.Id, []string{""}); !errors.As(err, new(happydns.ValidationError)) {
 		t.Errorf("AddZoneTemplateRecords of an empty record = %v, want a ValidationError", err)
+	}
+	if _, err := f.uc.AddZoneTemplateRecords(alice, tpl.Id, []string{}); !errors.As(err, new(happydns.ValidationError)) {
+		t.Errorf("AddZoneTemplateRecords of no record = %v, want a ValidationError", err)
+	}
+	if _, err := f.uc.DeleteZoneTemplateRecords(alice, tpl.Id, nil); !errors.As(err, new(happydns.ValidationError)) {
+		t.Errorf("DeleteZoneTemplateRecords of no record = %v, want a ValidationError", err)
 	}
 }
 

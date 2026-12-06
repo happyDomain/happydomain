@@ -42,25 +42,6 @@ import (
 	"git.happydns.org/happyDomain/services/abstract"
 )
 
-// records edits the records of a zone, as the zone use cases do.
-type records struct {
-	add *zoneUC.AddRecordUsecase
-	del *zoneUC.DeleteRecordUsecase
-	upd *zoneUC.UpdateRecordUsecase
-}
-
-func (r records) AddRecord(zone *happydns.Zone, origin string, record happydns.Record) error {
-	return r.add.Add(zone, origin, record)
-}
-
-func (r records) DeleteRecord(zone *happydns.Zone, origin string, record happydns.Record) error {
-	return r.del.Delete(zone, origin, record)
-}
-
-func (r records) UpdateRecord(zone *happydns.Zone, origin string, oldRecord, newRecord happydns.Record) error {
-	return r.upd.Update(zone, origin, oldRecord, newRecord)
-}
-
 // domains keeps the zone history stored for each domain.
 type domains map[string][]happydns.Identifier
 
@@ -90,14 +71,11 @@ func newFixture(t *testing.T) *fixture {
 		t.Fatal(err)
 	}
 
-	search := serviceUC.NewSearchRecordUsecase()
-	add := zoneUC.NewAddRecordUsecase()
-	del := zoneUC.NewDeleteRecordUsecase(search)
 	f := &fixture{store: store, domains: domains{}}
 	f.templates = zonetemplate.NewService(
 		store,
 		serviceUC.NewValidateServiceUsecase(),
-		records{add: add, del: del, upd: zoneUC.NewUpdateRecordUsecase(add, del, search)},
+		zoneUC.NewZoneUsecases(store, serviceUC.NewServiceUsecases()),
 		0,
 	)
 	f.uc = zoneimport.NewService(serviceUC.NewValidateServiceUsecase(), f.domains, store, zoneUC.NewGetZoneUsecase(store), noLogs{})

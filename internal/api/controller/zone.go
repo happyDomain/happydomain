@@ -29,7 +29,6 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"git.happydns.org/happyDomain/internal/api/middleware"
-	"git.happydns.org/happyDomain/internal/helpers"
 	checkerUC "git.happydns.org/happyDomain/internal/usecase/checker"
 	"git.happydns.org/happyDomain/model"
 )
@@ -331,32 +330,13 @@ func (zc *ZoneController) AddRecords(c *gin.Context) {
 		return
 	}
 
-	var rr happydns.Record
-	var rrs []happydns.Record
-	for _, record := range records {
-		rr, err = parseZoneRecord(record, domain.DomainName)
-		if err != nil {
-			middleware.ErrorResponse(c, http.StatusBadRequest, err)
-			return
-		}
-
-		rrs = append(rrs, rr)
-	}
-
-	zone, err = zc.zoneServiceService.AddRecordsToZone(middleware.MyUser(c), domain, zone, rrs)
+	zone, err = zc.zoneServiceService.AddRecordsToZone(middleware.MyUser(c), domain, zone, records)
 	if err != nil {
 		middleware.ErrorResponse(c, http.StatusInternalServerError, err)
 		return
 	}
 
 	c.JSON(http.StatusOK, zone)
-}
-
-// parseZoneRecord reads a record, given as text, relative to the domain
-// origin. A record of another domain is refused: made relative, it would
-// name a subdomain of origin.
-func parseZoneRecord(record, origin string) (happydns.Record, error) {
-	return helpers.ReadRecord(record, origin, "the domain "+origin)
 }
 
 // DeleteRecords deletes a given record in the zone.
@@ -387,19 +367,7 @@ func (zc *ZoneController) DeleteRecords(c *gin.Context) {
 		return
 	}
 
-	var rr happydns.Record
-	var rrs []happydns.Record
-	for _, record := range records {
-		rr, err = parseZoneRecord(record, domain.DomainName)
-		if err != nil {
-			middleware.ErrorResponse(c, http.StatusBadRequest, err)
-			return
-		}
-
-		rrs = append(rrs, rr)
-	}
-
-	zone, err = zc.zoneServiceService.DeleteRecordsFromZone(middleware.MyUser(c), domain, zone, rrs)
+	zone, err = zc.zoneServiceService.DeleteRecordsFromZone(middleware.MyUser(c), domain, zone, records)
 	if err != nil {
 		middleware.ErrorResponse(c, http.StatusInternalServerError, err)
 		return
@@ -436,19 +404,7 @@ func (zc *ZoneController) UpdateRecord(c *gin.Context) {
 		return
 	}
 
-	oldRecord, err := parseZoneRecord(form.OldRR, domain.DomainName)
-	if err != nil {
-		middleware.ErrorResponse(c, http.StatusBadRequest, err)
-		return
-	}
-
-	newRecord, err := parseZoneRecord(form.NewRR, domain.DomainName)
-	if err != nil {
-		middleware.ErrorResponse(c, http.StatusBadRequest, err)
-		return
-	}
-
-	zone, err = zc.zoneServiceService.UpdateZoneRecord(middleware.MyUser(c), domain, zone, oldRecord, newRecord)
+	zone, err = zc.zoneServiceService.UpdateZoneRecord(middleware.MyUser(c), domain, zone, form)
 	if err != nil {
 		middleware.ErrorResponse(c, http.StatusInternalServerError, err)
 		return

@@ -193,8 +193,8 @@ type ZoneWithServicesCheckStatus struct {
 // RecordEditor adds records to the services of a zone, removes some, and
 // changes some.
 type RecordEditor interface {
-	AddRecord(zone *Zone, origin string, record Record) error
-	DeleteRecord(zone *Zone, origin string, record Record) error
+	AddRecords(zone *Zone, origin string, records ...Record) error
+	DeleteRecords(zone *Zone, origin string, records ...Record) error
 	UpdateRecord(zone *Zone, origin string, oldRecord, newRecord Record) error
 }
 

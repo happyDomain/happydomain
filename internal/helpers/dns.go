@@ -227,6 +227,20 @@ func ReadRecord(input, origin, within string) (happydns.Record, error) {
 	return rr, nil
 }
 
+// ReadRecords reads each record given with ReadRecord, stopping at the first
+// that does not read.
+func ReadRecords(inputs []string, origin, within string) ([]happydns.Record, error) {
+	rrs := make([]happydns.Record, 0, len(inputs))
+	for _, input := range inputs {
+		rr, err := ReadRecord(input, origin, within)
+		if err != nil {
+			return nil, err
+		}
+		rrs = append(rrs, rr)
+	}
+	return rrs, nil
+}
+
 // RRRelative strips the end of the given RR if it is relative to origin.
 func RRRelative(rr happydns.Record, origin string) happydns.Record {
 	return RRRelativeSubdomain(rr, origin, "")

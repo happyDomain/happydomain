@@ -27,8 +27,8 @@ import (
 	"git.happydns.org/happyDomain/model"
 )
 
-// AddRecordUsecase handles adding a single DNS record to an in-memory Zone,
-// merging it into an existing compatible service or registering a new one.
+// AddRecordUsecase handles adding DNS records to an in-memory Zone, merging
+// each into an existing compatible service or registering a new one.
 type AddRecordUsecase struct{}
 
 // NewAddRecordUsecase constructs an AddRecordUsecase.
@@ -36,13 +36,24 @@ func NewAddRecordUsecase() *AddRecordUsecase {
 	return &AddRecordUsecase{}
 }
 
-// Add inserts record into zone under origin. The record name is first
+// Add inserts records into zone under origin, one after the other, stopping
+// at the first error.
+func (uc *AddRecordUsecase) Add(zone *happydns.Zone, origin string, records ...happydns.Record) error {
+	for _, record := range records {
+		if err := uc.add(zone, origin, record); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// add inserts record into zone under origin. The record name is first
 // qualified to a FQDN. If a service of the same type already exists under the
 // target subdomain, the record is merged into that service and the service is
 // re-analysed. Otherwise, it is merged into the first service of the subdomain
 // that absorbs it (e.g. a NS record into an abstract.Origin, a SOA into an
 // abstract.NSOnlyOrigin); failing that, a new service is appended.
-func (uc *AddRecordUsecase) Add(zone *happydns.Zone, origin string, record happydns.Record) error {
+func (uc *AddRecordUsecase) add(zone *happydns.Zone, origin string, record happydns.Record) error {
 	record = helpers.CopyRecord(record)
 
 	record.Header().Name = helpers.DomainFQDN(record.Header().Name, origin)

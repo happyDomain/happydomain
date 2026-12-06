@@ -137,10 +137,22 @@ func (s *Service) DeleteZoneTemplateService(user *happydns.User, id happydns.Ide
 	return t, s.save(t)
 }
 
+// withinTemplate names the template in the errors of a record out of it.
+const withinTemplate = "the template, written for " + happydns.ZoneTemplateOrigin
+
 // parseRecord reads a record, given as text, relative to the origin of the
 // templates.
 func parseRecord(record string) (happydns.Record, error) {
-	return helpers.ReadRecord(record, happydns.ZoneTemplateOrigin, "the template, written for "+happydns.ZoneTemplateOrigin)
+	return helpers.ReadRecord(record, happydns.ZoneTemplateOrigin, withinTemplate)
+}
+
+// parseRecords reads the records given, relative to the origin of the
+// templates, refusing an empty list.
+func parseRecords(records []string) ([]happydns.Record, error) {
+	if len(records) == 0 {
+		return nil, happydns.ValidationError{Msg: "No record given."}
+	}
+	return helpers.ReadRecords(records, happydns.ZoneTemplateOrigin, withinTemplate)
 }
 
 // editRecords runs edit on the template seen as a zone, then saves it.
@@ -161,31 +173,21 @@ func (s *Service) editRecords(user *happydns.User, id happydns.Identifier, edit 
 
 func (s *Service) AddZoneTemplateRecords(user *happydns.User, id happydns.Identifier, records []string) (*happydns.ZoneTemplate, error) {
 	return s.editRecords(user, id, func(zone *happydns.Zone) error {
-		for _, record := range records {
-			rr, err := parseRecord(record)
-			if err != nil {
-				return err
-			}
-			if err := s.records.AddRecord(zone, happydns.ZoneTemplateOrigin, rr); err != nil {
-				return err
-			}
+		rrs, err := parseRecords(records)
+		if err != nil {
+			return err
 		}
-		return nil
+		return s.records.AddRecords(zone, happydns.ZoneTemplateOrigin, rrs...)
 	})
 }
 
 func (s *Service) DeleteZoneTemplateRecords(user *happydns.User, id happydns.Identifier, records []string) (*happydns.ZoneTemplate, error) {
 	return s.editRecords(user, id, func(zone *happydns.Zone) error {
-		for _, record := range records {
-			rr, err := parseRecord(record)
-			if err != nil {
-				return err
-			}
-			if err := s.records.DeleteRecord(zone, happydns.ZoneTemplateOrigin, rr); err != nil {
-				return err
-			}
+		rrs, err := parseRecords(records)
+		if err != nil {
+			return err
 		}
-		return nil
+		return s.records.DeleteRecords(zone, happydns.ZoneTemplateOrigin, rrs...)
 	})
 }
 

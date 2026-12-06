@@ -28,7 +28,7 @@ type ZoneServiceUsecase interface {
 	AddServiceToZone(*User, *Domain, *Zone, Subdomain, Origin, *Service) (*Zone, error)
 	RemoveServiceFromZone(user *User, domain *Domain, zone *Zone, subdomain Subdomain, serviceid Identifier) (*Zone, error)
 	UpdateZoneService(user *User, domain *Domain, zone *Zone, subdomain Subdomain, origin Origin, serviceid Identifier, newservice *Service) (*Zone, error)
-	AddRecordsToZone(user *User, domain *Domain, zone *Zone, records []Record) (*Zone, error)
-	DeleteRecordsFromZone(user *User, domain *Domain, zone *Zone, records []Record) (*Zone, error)
-	UpdateZoneRecord(user *User, domain *Domain, zone *Zone, oldRecord, newRecord Record) (*Zone, error)
+	AddRecordsToZone(user *User, domain *Domain, zone *Zone, records []string) (*Zone, error)
+	DeleteRecordsFromZone(user *User, domain *Domain, zone *Zone, records []string) (*Zone, error)
+	UpdateZoneRecord(user *User, domain *Domain, zone *Zone, form UpdateRecordForm) (*Zone, error)
 }

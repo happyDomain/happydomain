@@ -78,10 +78,11 @@ func NewZoneUsecases(store ZoneStorage, serviceUC *service.Service) *Service {
 	}
 }
 
-// AddRecord adds a single DNS record to zone, merging it into the appropriate
-// existing service or creating a new one when no compatible service is found.
-func (s *Service) AddRecord(zone *happydns.Zone, origin string, record happydns.Record) error {
-	return s.AddRecordUC.Add(zone, origin, record)
+// AddRecords adds DNS records to zone, one after the other, merging each into
+// the appropriate existing service or creating a new one when no compatible
+// service is found.
+func (s *Service) AddRecords(zone *happydns.Zone, origin string, records ...happydns.Record) error {
+	return s.AddRecordUC.Add(zone, origin, records...)
 }
 
 // CreateZone persists a new zone in storage.
@@ -94,10 +95,10 @@ func (s *Service) DeleteZone(zoneid happydns.Identifier) error {
 	return s.DeleteZoneUC.Delete(zoneid)
 }
 
-// DeleteRecord removes a single DNS record from zone, re-analysing affected
-// services to keep the zone consistent.
-func (s *Service) DeleteRecord(zone *happydns.Zone, origin string, record happydns.Record) error {
-	return s.DeleteRecordUC.Delete(zone, origin, record)
+// DeleteRecords removes DNS records from zone, one after the other,
+// re-analysing affected services to keep the zone consistent.
+func (s *Service) DeleteRecords(zone *happydns.Zone, origin string, records ...happydns.Record) error {
+	return s.DeleteRecordUC.Delete(zone, origin, records...)
 }
 
 // UpdateRecord replaces oldRecord by newRecord in zone, keeping the service

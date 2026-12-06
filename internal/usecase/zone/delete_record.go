@@ -31,8 +31,8 @@ import (
 	svcs "git.happydns.org/happyDomain/services"
 )
 
-// DeleteRecordUsecase handles removing a single DNS record from an in-memory
-// Zone, re-analysing the affected service to keep the zone consistent and
+// DeleteRecordUsecase handles removing DNS records from an in-memory
+// Zone, re-analysing the affected services to keep the zone consistent and
 // promoting orphan records to proper services when possible.
 type DeleteRecordUsecase struct {
 	serviceSearchRecordUC *service.SearchRecordUsecase
@@ -46,11 +46,22 @@ func NewDeleteRecordUsecase(serviceSearchRecordUC *service.SearchRecordUsecase) 
 	}
 }
 
-// Delete locates the service that owns record in zone, removes the record from
+// Delete removes records from zone, one after the other, stopping at the
+// first error.
+func (uc *DeleteRecordUsecase) Delete(zone *happydns.Zone, origin string, records ...happydns.Record) error {
+	for _, record := range records {
+		if err := uc.deleteOne(zone, origin, record); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// deleteOne locates the service that owns record in zone, removes the record from
 // it, and re-analyses the remaining records to rebuild the service. If the
 // owning service is an Orphan, remaining orphan records are re-analysed to
 // promote any newly recognisable services.
-func (uc *DeleteRecordUsecase) Delete(zone *happydns.Zone, origin string, record happydns.Record) error {
+func (uc *DeleteRecordUsecase) deleteOne(zone *happydns.Zone, origin string, record happydns.Record) error {
 	dn, svc := uc.serviceSearchRecordUC.Search(zone, origin, record)
 	if svc == nil {
 		return happydns.NotFoundError{Msg: "Unable to delete the record: it is not in the zone."}

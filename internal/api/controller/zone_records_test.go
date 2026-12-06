@@ -24,12 +24,14 @@ package controller
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 
 	"github.com/gin-gonic/gin"
 
+	zoneServiceUC "git.happydns.org/happyDomain/internal/usecase/zone_service"
 	"git.happydns.org/happyDomain/model"
 )
 
@@ -52,11 +54,27 @@ func sendRecords(t *testing.T, handler gin.HandlerFunc, body any) *httptest.Resp
 	return w
 }
 
+// noEdit fails every edit: a record wrongly accepted is answered with an
+// error instead of a panic on a missing dependency.
+type noEdit struct{}
+
+func (noEdit) AddRecords(*happydns.Zone, string, ...happydns.Record) error {
+	return errors.New("the zone must not be edited")
+}
+
+func (noEdit) DeleteRecords(*happydns.Zone, string, ...happydns.Record) error {
+	return errors.New("the zone must not be edited")
+}
+
+func (noEdit) UpdateRecord(*happydns.Zone, string, happydns.Record, happydns.Record) error {
+	return errors.New("the zone must not be edited")
+}
+
 // A record of another domain, even one ending as the domain does, is
 // refused before the zone is touched: made relative, it would name a
 // subdomain. A text holding no record is a mistake of the user.
 func TestZoneRecordsRefuseRecordsOutsideTheDomain(t *testing.T) {
-	zc := &ZoneController{}
+	zc := &ZoneController{zoneServiceService: zoneServiceUC.NewZoneServiceUsecases(nil, nil, nil, nil, noEdit{})}
 	for _, record := range []string{
 		"www.badexample.com. 3600 IN A 192.0.2.1",
 		"badexample.com. 3600 IN A 192.0.2.1",
