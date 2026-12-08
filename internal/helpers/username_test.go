@@ -159,13 +159,11 @@ func TestGenUsername(t *testing.T) {
 }
 
 func TestGenUsernameEdgeCases(t *testing.T) {
-	t.Run("panic on missing @ sign", func(t *testing.T) {
-		defer func() {
-			if r := recover(); r == nil {
-				t.Errorf("GenUsername should panic on email without @ sign")
-			}
-		}()
-		GenUsername("notanemail")
+	t.Run("missing @ sign uses the whole string", func(t *testing.T) {
+		result := GenUsername("notanemail")
+		if result != "Notanemail" {
+			t.Errorf("GenUsername(notanemail) = %q, want %q", result, "Notanemail")
+		}
 	})
 
 	t.Run("@ at start returns empty string", func(t *testing.T) {
