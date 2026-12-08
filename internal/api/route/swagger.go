@@ -24,7 +24,6 @@
 package route
 
 import (
-	"fmt"
 	"net/http"
 	"strings"
 
@@ -42,7 +41,10 @@ func declareRouteSwagger(cfg *happydns.Options, router *gin.RouterGroup) {
 		tmp := cfg.ExternalURL.String()
 		docs.SwaggerInfo.Host = tmp[strings.Index(tmp, "://")+3:]
 	} else {
-		docs.SwaggerInfo.Host = fmt.Sprintf("localhost%s", cfg.Bind[strings.Index(cfg.Bind, ":"):])
+		docs.SwaggerInfo.Host = "localhost"
+		if i := strings.LastIndex(cfg.Bind, ":"); i >= 0 {
+			docs.SwaggerInfo.Host += cfg.Bind[i:]
+		}
 	}
 	docs.SwaggerInfo.BasePath = "/api"
 	if cfg.BasePath != "" {

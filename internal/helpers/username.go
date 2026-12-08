@@ -30,7 +30,7 @@ func GenUsername(email string) (toName string) {
 	if n := strings.Index(email, "+"); n > 0 {
 		toName = email[0:n]
 	} else {
-		toName = email[0:strings.Index(email, "@")]
+		toName, _, _ = strings.Cut(email, "@")
 	}
 	if len(toName) > 1 {
 		toNameCopy := strings.ReplaceAll(toName, ".", " ")
