@@ -5,11 +5,15 @@ cloud.google.com/go/auth/oauth2adapt v0.2.8 h1:keo8NaayQZ6wimpNSmW5OPc283g65QNIi
 cloud.google.com/go/auth/oauth2adapt v0.2.8/go.mod h1:XQ9y31RkqZCcwJWNSx2Xvric3RrU88hAYYbjDWYDL+c=
 cloud.google.com/go/compute/metadata v0.9.0 h1:pDUj4QMoPejqq20dK0Pg2N4yG9zIkYGdBtwLoEkH9Zs=
 cloud.google.com/go/compute/metadata v0.9.0/go.mod h1:E0bWwX5wTnLPedCKqk3pJmVgCBSM6qQI1yTBdEb3C10=
+code.dny.dev/ssrf v0.3.0 h1:QDbeKauc3vR5/w9TwlhVYAQwK15cECL7sHkCUUT55ms=
+code.dny.dev/ssrf v0.3.0/go.mod h1:5thKUcQNqSxzz5TVBRkvHZOGmfRM3vI+WU2GGx9xUbw=
 codeberg.org/miekg/dns v0.6.90 h1:Trqn1KlkSsjWz3bJ6Q2/bfymmPwdfBZDQm2MCiN3Gog=
 codeberg.org/miekg/dns v0.6.90/go.mod h1:58Y3ZTg6Z5ZEm/ZAAwHehbZfrD4u5mE4RByHoPEMyKk=
 dmitri.shuralyov.com/gpu/mtl v0.0.0-20190408044501-666a987793e9/go.mod h1:H6x//7gZCb22OMCxBHrMx7a5I7Hp++hsVxbQ4BYO7hU=
 git.happydns.org/checker-alias v0.3.3 h1:njWkOW3vMewGLDJsQkoGyLZbOD51r/0lC5SiJFM0A1o=
 git.happydns.org/checker-alias v0.3.3/go.mod h1:1MOKZE4rGCA/iWiSAW0JOCp+oA950y5vwoFevfslcDw=
+git.happydns.org/checker-alias v0.4.0 h1:H3DadnQj3bLIombAxQHzfM1G40ItpUJXu+8L9sERies=
+git.happydns.org/checker-alias v0.4.0/go.mod h1:BsVwRVI+P+Y81bXDcM3gFT1mq/5Olv13lMXzgNxKe08=
 git.happydns.org/checker-authoritative-consistency v0.2.0 h1:iPp0b9RWAUfSoFdnz6xMa8seJ/1n5CTpZAGhnPtKKqQ=
 git.happydns.org/checker-authoritative-consistency v0.2.0/go.mod h1:hPxEDSyrPq+KY9YU5QoZ1btecw/cU/Miouuacaz4wzk=
 git.happydns.org/checker-blacklist v0.5.1 h1:IT0LKmG3mBPB1zYOy3J/OlUo6xFojShapYSZQbQTRyU=
@@ -58,6 +62,8 @@ git.happydns.org/checker-reverse-zone v0.2.0 h1:3P5ktKsIBusSxzBcChNJFar5TuiTTAuf
 git.happydns.org/checker-reverse-zone v0.2.0/go.mod h1:BaXNcqgrqd+0L3Tg3QuN4kbr5MiWjffz5TGoci7cE/E=
 git.happydns.org/checker-sdk-go v1.11.1 h1:OT+SIJojf4C2nE1jhQNG+8UHfZS6toLkVvqjGtqbcRs=
 git.happydns.org/checker-sdk-go v1.11.1/go.mod h1:aNAcfYFfbhvH9kJhE0Njp5GX0dQbxdRB0rJ0KvSC5nI=
+git.happydns.org/checker-sdk-go v1.12.0 h1:s3eMCNjHjfYFL5scAtLhijwlvR9mQTApPjCtawq7hpc=
+git.happydns.org/checker-sdk-go v1.12.0/go.mod h1:yPYu3Vdg1KbYY8G7XUuFzZJNAKKVofsHRRAVOJ4g/Ks=
 git.happydns.org/checker-sip v0.2.0 h1:ZBYZO/ocBhdFKM70xEZOL/v4OJ36BWU6wPVBcS871NM=
 git.happydns.org/checker-sip v0.2.0/go.mod h1:B32Nq41GrRWHvWzueZXLFsDSqDvndocaGdEl59meMrM=
 git.happydns.org/checker-smtp v0.1.0 h1:Sa3adUCXvuI83p/clwq3+/M+6l+WiBppqcuw+nVtdP0=
@@ -74,6 +80,8 @@ git.happydns.org/checker-xmpp v0.2.0 h1:p8c15zEBoWxoYkZ2fmRx42f209WBPMpD00wbH02/
 git.happydns.org/checker-xmpp v0.2.0/go.mod h1:Mrq1QxtkwZiYCDDlPf+r3pE+NT8wpqReBDhD7eGs0R4=
 git.happydns.org/checker-zonemaster v0.1.0 h1:1Qa0HtAGTfNU/3XvHhxDNJR9Td8DLQa8PrcNbexoeyI=
 git.happydns.org/checker-zonemaster v0.1.0/go.mod h1:HnVHYW3EZWy03Z0g1KMLUT9XJbIzmgoFBfid/jpe6kA=
+git.happydns.org/netguard v0.3.1 h1:Y0K8FAiqiAiwBOZXWGg+KhOwYb8zV3y0KSYLJPoOvUk=
+git.happydns.org/netguard v0.3.1/go.mod h1:DlS8W/9bHT3x45gzLwfo3cfjXebsMIunEMzUkJzCOz0=
 git.happydns.org/svg-tiny-ps v1.0.0 h1:H/jdiD68G0TbGUbUHCPkY6GFkdR0uBq1Ryweq+CAJmM=
 git.happydns.org/svg-tiny-ps v1.0.0/go.mod h1:VfSKFdoqGZxI6wKXtxFukOOI5+fJJHDmER6TCBOYc54=
 github.com/Azure/azure-sdk-for-go/sdk/azcore v1.22.0 h1:aokoqcHvaGjiM3VpjKDfMMnF/8epJ+Q1HLJ7CudztqE=

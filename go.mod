@@ -3,7 +3,7 @@ module git.happydns.org/happyDomain
 go 1.26.10
 
 require (
-	git.happydns.org/checker-alias v0.3.3
+	git.happydns.org/checker-alias v0.4.0
 	git.happydns.org/checker-authoritative-consistency v0.2.0
 	git.happydns.org/checker-blacklist v0.5.2
 	git.happydns.org/checker-caa v0.2.2
@@ -26,7 +26,7 @@ require (
 	git.happydns.org/checker-ptr v0.2.0
 	git.happydns.org/checker-resolver-propagation v0.2.0
 	git.happydns.org/checker-reverse-zone v0.2.0
-	git.happydns.org/checker-sdk-go v1.11.1
+	git.happydns.org/checker-sdk-go v1.12.0
 	git.happydns.org/checker-sip v0.2.0
 	git.happydns.org/checker-smtp v0.1.0
 	git.happydns.org/checker-srv v0.2.0
@@ -72,6 +72,8 @@ require (
 )
 
 require (
+	code.dny.dev/ssrf v0.3.0 // indirect
+	git.happydns.org/netguard v0.3.1 // indirect
 	github.com/Azure/go-ntlmssp v0.0.0-20221128193559-754e69321358 // indirect
 	github.com/ProtonMail/go-crypto v1.4.1 // indirect
 	github.com/adamantal/go-dreamhost v0.1.1 // indirect
