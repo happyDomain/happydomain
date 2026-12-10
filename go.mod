@@ -5,7 +5,7 @@ go 1.26.10
 require (
 	git.happydns.org/checker-alias v0.4.0
 	git.happydns.org/checker-authoritative-consistency v0.2.0
-	git.happydns.org/checker-blacklist v0.5.2
+	git.happydns.org/checker-blacklist v0.5.3
 	git.happydns.org/checker-caa v0.2.2
 	git.happydns.org/checker-dane v0.2.0
 	git.happydns.org/checker-dangling v0.2.0
