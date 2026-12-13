@@ -7,6 +7,7 @@ import (
 
 	"github.com/miekg/dns"
 
+	"git.happydns.org/happyDomain/internal/helpers"
 	zoneUC "git.happydns.org/happyDomain/internal/usecase/zone"
 	"git.happydns.org/happyDomain/model"
 	"git.happydns.org/happyDomain/services"
@@ -214,5 +215,99 @@ func TestToZoneFile_Deterministic(t *testing.T) {
 	}
 	if strings.Join(owners, "\n") != strings.Join(want, "\n") {
 		t.Errorf("unexpected order:\n%s\nwant:\n%s", strings.Join(owners, "\n"), strings.Join(want, "\n"))
+	}
+}
+
+// exportFixture is a zone with names in and out of it, on and under the apex,
+// and one record whose TTL is not the default one.
+func exportFixture() (*happydns.Domain, *happydns.Zone) {
+	domain := &happydns.Domain{DomainName: "example.com."}
+	zone := &happydns.Zone{
+		ZoneMeta: happydns.ZoneMeta{DefaultTTL: 3600},
+		Services: map[happydns.Subdomain][]*happydns.Service{
+			"": {
+				{Service: &abstract.Origin{
+					SOA: &dns.SOA{
+						Hdr:     dns.RR_Header{Rrtype: dns.TypeSOA, Class: dns.ClassINET},
+						Ns:      "ns1",
+						Mbox:    "hostmaster",
+						Serial:  2026121301,
+						Refresh: 7200,
+						Retry:   900,
+						Expire:  1209600,
+						Minttl:  300,
+					},
+					NameServers: []*dns.NS{
+						{Hdr: dns.RR_Header{Rrtype: dns.TypeNS, Class: dns.ClassINET}, Ns: "ns1"},
+						{Hdr: dns.RR_Header{Rrtype: dns.TypeNS, Class: dns.ClassINET}, Ns: "ns.example.net."},
+					},
+				}},
+				{Service: &svcs.MXs{MXs: []*dns.MX{
+					{Hdr: dns.RR_Header{Rrtype: dns.TypeMX, Class: dns.ClassINET}, Preference: 10, Mx: "mail"},
+				}}},
+			},
+			"www": {{
+				ServiceMeta: happydns.ServiceMeta{Domain: "www"},
+				Service: &svcs.SpecialCNAME{Record: &dns.CNAME{
+					Hdr:    dns.RR_Header{Rrtype: dns.TypeCNAME, Class: dns.ClassINET},
+					Target: "@",
+				}},
+			}},
+			"a.b": {{
+				ServiceMeta: happydns.ServiceMeta{Domain: "a.b"},
+				Service: &svcs.SpecialCNAME{Record: &dns.CNAME{
+					Hdr:    dns.RR_Header{Rrtype: dns.TypeCNAME, Class: dns.ClassINET, Ttl: 300},
+					Target: "cdn.example.net.",
+				}},
+			}},
+			"mail": {{
+				ServiceMeta: happydns.ServiceMeta{Domain: "mail"},
+				Service: &abstract.Server{A: &dns.A{
+					Hdr: dns.RR_Header{Rrtype: dns.TypeA, Class: dns.ClassINET},
+					A:   net.ParseIP("192.0.2.25"),
+				}},
+			}},
+		},
+	}
+	return domain, zone
+}
+
+func TestToRelativeZoneFile(t *testing.T) {
+	domain, zone := exportFixture()
+	uc := zoneUC.NewListRecordsUsecase()
+
+	absolute := strings.Split(strings.TrimSpace(uc.ToZoneFile(domain, zone)), "\n")
+	relative := strings.Split(strings.TrimSpace(uc.ToRelativeZoneFile(domain, zone)), "\n")
+
+	var got []string
+	for _, line := range relative {
+		f := strings.Fields(line)
+		got = append(got, f[0]+" "+f[3]+" "+f[len(f)-1])
+	}
+	want := []string{
+		"@ SOA 300",
+		"@ NS ns.example.net.",
+		"@ NS ns1",
+		"@ MX mail",
+		"a.b CNAME cdn.example.net.",
+		"mail A 192.0.2.25",
+		"www CNAME @",
+	}
+	if strings.Join(got, "\n") != strings.Join(want, "\n") {
+		t.Fatalf("unexpected relative export:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+
+	// Each line reads back, as AddRecords reads it, into the absolute record.
+	if len(relative) != len(absolute) {
+		t.Fatalf("%d relative lines for %d absolute ones", len(relative), len(absolute))
+	}
+	for i, line := range relative {
+		rr, err := helpers.ParseRelativeRecord(line, "example.com.")
+		if err != nil {
+			t.Fatalf("line %q does not read back: %s", line, err)
+		}
+		if back := helpers.RecordAbsolute(rr, "example.com.", "").String(); back != absolute[i] {
+			t.Errorf("line %q reads back as %q, want %q", line, back, absolute[i])
+		}
 	}
 }

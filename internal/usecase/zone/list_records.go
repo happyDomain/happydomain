@@ -23,6 +23,7 @@ package zone
 
 import (
 	"cmp"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -47,6 +48,37 @@ func NewListRecordsUsecase() *ListRecordsUsecase {
 // records are sorted by owner name, after the SOA and the apex NS records, so
 // the same zone always renders to the same text.
 func (uc *ListRecordsUsecase) ToZoneFile(domain *happydns.Domain, zone *happydns.Zone) string {
+	return writeZoneFileLines(uc.sortedRecords(domain, zone), func(rr happydns.Record) string {
+		return rr.String()
+	})
+}
+
+// ToRelativeZoneFile renders the records of zone in the order of ToZoneFile,
+// with owner and rdata names relative to the domain, "@" being its apex: the
+// text AddRecords reads back.
+func (uc *ListRecordsUsecase) ToRelativeZoneFile(domain *happydns.Domain, zone *happydns.Zone) string {
+	origin := dns.Fqdn(domain.DomainName)
+
+	return writeZoneFileLines(uc.sortedRecords(domain, zone), func(rr happydns.Record) string {
+		rr = helpers.RRRelative(helpers.CopyRecord(rr), origin)
+		owner := rr.Header().Name
+		rr.Header().Name = ""
+		if owner == "" {
+			owner = "@"
+		}
+		// miekg/dns writes a name "@" as "\@", a label: the apex is "@".
+		return owner + escapedApex.ReplaceAllString(rr.String(), "${1}@${2}")
+	})
+}
+
+// escapedApex matches a name "@" in the text of a record, which miekg/dns
+// escapes. A name with a label "@" just under the apex reads the same; no
+// hostname has one.
+var escapedApex = regexp.MustCompile(`(\s)\\@(\s|$)`)
+
+// sortedRecords lists the records of zone in the order of the exports: the
+// SOA, the apex NS records, then the others by owner name, type and text.
+func (uc *ListRecordsUsecase) sortedRecords(domain *happydns.Domain, zone *happydns.Zone) []happydns.Record {
 	records := uc.List(domain, zone)
 	origin := dns.Fqdn(domain.DomainName)
 
@@ -64,14 +96,25 @@ func (uc *ListRecordsUsecase) ToZoneFile(domain *happydns.Domain, zone *happydns
 			name:   hdr.Name,
 			rrtype: hdr.Rrtype,
 			text:   rr.String(),
+			rr:     rr,
 		}
 	}
 	slices.SortFunc(lines, compareZoneFileLines)
 
+	sorted := make([]happydns.Record, len(lines))
+	for i, line := range lines {
+		sorted[i] = line.rr
+	}
+	return sorted
+}
+
+// writeZoneFileLines writes each record of records on its own line, as text
+// gives it.
+func writeZoneFileLines(records []happydns.Record, text func(happydns.Record) string) string {
 	var ret strings.Builder
 
-	for _, line := range lines {
-		ret.WriteString(line.text)
+	for _, rr := range records {
+		ret.WriteString(text(rr))
 		ret.WriteString("\n")
 	}
 
@@ -85,6 +128,7 @@ type zoneFileLine struct {
 	name   string
 	rrtype uint16
 	text   string
+	rr     happydns.Record
 }
 
 func compareZoneFileLines(a, b zoneFileLine) int {
