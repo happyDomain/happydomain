@@ -280,26 +280,39 @@ func (zc *ZoneController) PrepareZoneCorrections(c *gin.Context) {
 	c.JSON(http.StatusOK, response)
 }
 
-// ExportZone creates a flatten export of the zone.
+// ExportZone renders the records of the zone as text.
 //
-//	@Summary	Get flatten zone file.
+//	@Summary	Export the zone as text.
 //	@Schemes
-//	@Description	Create a flatten export of the zone that can be read as a BIND-like file.
+//	@Description	Render all records of the zone as text: absolute names (the default), names relative to the domain, as AddRecords reads them, or a BIND zone file.
 //	@Tags			zones
-//	@Accept			json
-//	@Produce		json
+//	@Produce		text/plain
 //	@Security		securitydefinitions.basic
 //	@Param			domainId	path		string			true	"Domain identifier"
 //	@Param			zoneId		path		string			true	"Zone identifier"
-//	@Success		200			{object}	string			"The exported zone file (with initial and leading JSON quote)"
+//	@Param			format		query		string			false	"Export format"	Enums(absolute, relative, bind)
+//	@Success		200			{string}	string			"The records of the zone"
+//	@Failure		400			{object}	happydns.ErrorResponse	"Unknown format"
 //	@Failure		401			{object}	happydns.ErrorResponse	"Authentication failure"
 //	@Failure		404			{object}	happydns.ErrorResponse	"Domain or Zone not found"
-//	@Router			/domains/{domainId}/zone/{zoneId}/view [post]
+//	@Router			/domains/{domainId}/zone/{zoneId}/export [get]
 func (zc *ZoneController) ExportZone(c *gin.Context) {
 	domain := c.MustGet("domain").(*happydns.Domain)
 	zone := c.MustGet("zone").(*happydns.Zone)
 
-	c.JSON(http.StatusOK, zc.zoneService.FlattenZoneFile(domain, zone))
+	format, err := happydns.ParseZoneExportFormat(c.Query("format"))
+	if err != nil {
+		middleware.ErrorResponse(c, http.StatusBadRequest, err)
+		return
+	}
+
+	text, err := zc.zoneService.ExportZoneFile(domain, zone, format)
+	if err != nil {
+		middleware.ErrorResponse(c, http.StatusInternalServerError, err)
+		return
+	}
+
+	c.Data(http.StatusOK, "text/plain; charset=utf-8", []byte(text))
 }
 
 // AddRecords adds a given record in the zone.

@@ -27,7 +27,7 @@
     import dns from "highlight.js/lib/languages/dns";
     import "highlight.js/styles/github.css";
 
-    import { viewZone as APIViewZone } from "$lib/api/zone";
+    import { exportZone as APIExportZone } from "$lib/api/zone";
     import PageTitle from "$lib/components/PageTitle.svelte";
     import TileLoader from "$lib/components/TileLoader.svelte";
     import type { Domain } from "$lib/model/domain";
@@ -51,7 +51,7 @@
         zoneContent = null;
         loadError = null;
         let current = true;
-        APIViewZone(domain, zoneId).then(
+        APIExportZone(domain, zoneId).then(
             (content) => {
                 if (current) zoneContent = content;
             },

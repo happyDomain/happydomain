@@ -198,13 +198,39 @@ type RecordEditor interface {
 	UpdateRecord(zone *Zone, origin string, oldRecord, newRecord Record) error
 }
 
+// ZoneExportFormat names a text form of the records of a zone.
+type ZoneExportFormat string
+
+const (
+	// ZoneExportAbsolute writes one record per line, with absolute names.
+	ZoneExportAbsolute ZoneExportFormat = "absolute"
+	// ZoneExportRelative writes one record per line, with names relative to
+	// the domain: the text the records are added from.
+	ZoneExportRelative ZoneExportFormat = "relative"
+	// ZoneExportBind writes a BIND zone file, with $ORIGIN and $TTL.
+	ZoneExportBind ZoneExportFormat = "bind"
+)
+
+// ParseZoneExportFormat reads the name of an export format, absolute when
+// none is given.
+func ParseZoneExportFormat(name string) (ZoneExportFormat, error) {
+	switch format := ZoneExportFormat(name); format {
+	case "":
+		return ZoneExportAbsolute, nil
+	case ZoneExportAbsolute, ZoneExportRelative, ZoneExportBind:
+		return format, nil
+	default:
+		return "", ValidationError{Msg: fmt.Sprintf("unknown export format %q", name)}
+	}
+}
+
 type ZoneUsecase interface {
 	RecordEditor
 
 	CreateZone(*Zone) error
 	DeleteZone(Identifier) error
 	DiffZones(*Domain, *Zone, Identifier) ([]*Correction, error)
-	FlattenZoneFile(*Domain, *Zone) string
+	ExportZoneFile(*Domain, *Zone, ZoneExportFormat) (string, error)
 	GenerateRecords(*Domain, *Zone) []Record
 	GetZone(Identifier) (*Zone, error)
 	GetZoneMeta(Identifier) (*ZoneMeta, error)

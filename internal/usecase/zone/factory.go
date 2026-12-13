@@ -27,7 +27,8 @@
 //   - GetZoneUsecase – retrieval by ID, with optional domain-history validation.
 //   - UpdateZoneUsecase – functional update pattern (fetch → mutate → save).
 //   - ListRecordsUsecase – flattens the service tree of a zone into a list of
-//     raw DNS records; ToZoneFile renders them as a standard zone file.
+//     raw DNS records; ToZoneFile, ToRelativeZoneFile and ToBindZoneFile render
+//     them as text.
 //   - AddRecordUsecase / DeleteRecordUsecase / UpdateRecordUsecase – individual record-level mutations
 //     that re-analyse affected services and keep the zone consistent.
 //   - ZoneDifferUsecase – computes the corrections between two zone snapshots.
@@ -113,10 +114,16 @@ func (s *Service) DiffZones(domain *happydns.Domain, newZone *happydns.Zone, old
 	return s.DiffZoneUC.Diff(domain, newZone, oldZoneID)
 }
 
-// FlattenZoneFile renders all records of the zone as a standard zone-file
-// string, with the SOA record first.
-func (s *Service) FlattenZoneFile(domain *happydns.Domain, zone *happydns.Zone) string {
-	return s.ListRecordsUC.ToZoneFile(domain, zone)
+// ExportZoneFile renders all records of the zone as text, in format.
+func (s *Service) ExportZoneFile(domain *happydns.Domain, zone *happydns.Zone, format happydns.ZoneExportFormat) (string, error) {
+	switch format {
+	case happydns.ZoneExportRelative:
+		return s.ListRecordsUC.ToRelativeZoneFile(domain, zone), nil
+	case happydns.ZoneExportBind:
+		return s.ListRecordsUC.ToBindZoneFile(domain, zone)
+	default:
+		return s.ListRecordsUC.ToZoneFile(domain, zone), nil
+	}
 }
 
 // GenerateRecords expands the service tree of zone into a flat list of raw DNS

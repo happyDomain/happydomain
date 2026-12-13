@@ -21,7 +21,7 @@
 
 import {
     getDomainsByDomainIdZoneByZoneId,
-    postDomainsByDomainIdZoneByZoneIdView,
+    getDomainsByDomainIdZoneByZoneIdExport,
     getDomainsByDomainIdRetrieveZone,
     postDomainsByDomainIdRetrieveZone,
     postDomainsByDomainIdZoneByZoneIdApplyChanges,
@@ -64,10 +64,19 @@ export async function getZone(
     ) as Zone;
 }
 
-export async function viewZone(domain: Domain, id: string): Promise<string> {
+// The text forms of a zone the server renders.
+export type ZoneExportFormat = "absolute" | "relative" | "bind";
+
+export async function exportZone(
+    domain: Domain,
+    id: string,
+    format: ZoneExportFormat = "absolute",
+): Promise<string> {
     return unwrapSdkResponse(
-        await postDomainsByDomainIdZoneByZoneIdView({
+        await getDomainsByDomainIdZoneByZoneIdExport({
             path: { domainId: domain.id, zoneId: id },
+            query: { format },
+            parseAs: "text",
         }),
     ) as string;
 }

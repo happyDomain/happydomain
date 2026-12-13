@@ -547,3 +547,22 @@ func TestZoneEraseServiceAtApex(t *testing.T) {
 		t.Errorf("apex has %d services after EraseService(@), want %d", got, before-1)
 	}
 }
+
+func TestParseZoneExportFormat(t *testing.T) {
+	for name, want := range map[string]happydns.ZoneExportFormat{
+		"":         happydns.ZoneExportAbsolute,
+		"absolute": happydns.ZoneExportAbsolute,
+		"relative": happydns.ZoneExportRelative,
+		"bind":     happydns.ZoneExportBind,
+	} {
+		if got, err := happydns.ParseZoneExportFormat(name); err != nil || got != want {
+			t.Errorf("ParseZoneExportFormat(%q) = %q, %v; want %q", name, got, err, want)
+		}
+	}
+
+	for _, name := range []string{"bogus", "BIND", "json"} {
+		if _, err := happydns.ParseZoneExportFormat(name); err == nil {
+			t.Errorf("ParseZoneExportFormat(%q) should fail", name)
+		}
+	}
+}
