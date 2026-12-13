@@ -601,7 +601,57 @@
         "title": "Domain's logs ",
         "subtitle": "A full trace of all activity on this domain"
     },
+    "dashboard": {
+        "title": "Services dashboard",
+        "description": "The services of all your domains, as last published.",
+        "loading": "Loading the services of your domains…",
+        "retry": "Retry",
+        "errors": {
+            "load": "Unable to load the services of your domains"
+        },
+        "filter": "Filter by domain",
+        "coverage": "{{covered}} of {{total}} domains",
+        "issues": "{{count:eq; 1:1 issue; default:{{count}} issues}}",
+        "missing": "Not set up",
+        "empty": "No domain has this service.",
+        "never-published": "{{count:eq; 1:1 domain was never published, it is not listed.; default:{{count}} domains were never published, they are not listed.}}",
+        "unpublished-changes": "Unpublished draft",
+        "unpublished-changes-help": "The draft of this domain differs from what is shown here, which is the published zone.",
+        "themes": {
+            "email": {
+                "title": "Email"
+            },
+            "security": {
+                "title": "Security"
+            }
+        },
+        "columns": {
+            "name": "Name",
+            "checks": "Checks",
+            "policy": "Policy",
+            "subdomain-policy": "Subdomain policy",
+            "percentage": "Percentage",
+            "reports": "Reports",
+            "default-policy": "Default policy",
+            "includes": "Includes",
+            "lookups": "DNS lookups",
+            "servers": "Servers",
+            "key-type": "Key type",
+            "delegated-to": "Delegated to",
+            "testing": "Testing",
+            "mode": "Mode",
+            "policy-id": "Policy id",
+            "logo": "Logo",
+            "certificate": "Certificate",
+            "issue": "Certificates",
+            "issuewild": "Wildcard certificates",
+            "iodef": "Incident reports",
+            "parameters": "Parameters",
+            "fingerprints": "Fingerprints"
+        }
+    },
     "menu": {
+        "dashboard": "Services dashboard",
         "my-domains": "My domains",
         "my-providers": "My domain providers",
         "dns-resolver": "DNS resolver",

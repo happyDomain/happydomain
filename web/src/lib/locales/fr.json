@@ -622,7 +622,57 @@
         "title": "Journal du domaine ",
         "subtitle": "Trace complète de toutes les activités sur ce domaine"
     },
+    "dashboard": {
+        "title": "Tableau de bord des services",
+        "description": "Les services de tous vos domaines, tels que publiés.",
+        "loading": "Chargement des services de vos domaines…",
+        "retry": "Réessayer",
+        "errors": {
+            "load": "Impossible de charger les services de vos domaines"
+        },
+        "filter": "Filtrer par domaine",
+        "coverage": "{{covered}} domaines sur {{total}}",
+        "issues": "{{count:eq; 1:1 problème; default:{{count}} problèmes}}",
+        "missing": "Non configuré",
+        "empty": "Aucun domaine n'a ce service.",
+        "never-published": "{{count:eq; 1:1 domaine n'a jamais été publié, il n'est pas listé.; default:{{count}} domaines n'ont jamais été publiés, ils ne sont pas listés.}}",
+        "unpublished-changes": "Brouillon non publié",
+        "unpublished-changes-help": "Le brouillon de ce domaine diffère de ce qui est affiché ici, qui est la zone publiée.",
+        "themes": {
+            "email": {
+                "title": "E-mail"
+            },
+            "security": {
+                "title": "Sécurité"
+            }
+        },
+        "columns": {
+            "name": "Nom",
+            "checks": "Vérifications",
+            "policy": "Politique",
+            "subdomain-policy": "Politique des sous-domaines",
+            "percentage": "Pourcentage",
+            "reports": "Rapports",
+            "default-policy": "Politique par défaut",
+            "includes": "Inclusions",
+            "lookups": "Requêtes DNS",
+            "servers": "Serveurs",
+            "key-type": "Type de clé",
+            "delegated-to": "Délégué à",
+            "testing": "Test",
+            "mode": "Mode",
+            "policy-id": "Identifiant de politique",
+            "logo": "Logo",
+            "certificate": "Certificat",
+            "issue": "Certificats",
+            "issuewild": "Certificats wildcard",
+            "iodef": "Rapports d'incident",
+            "parameters": "Paramètres",
+            "fingerprints": "Empreintes"
+        }
+    },
     "menu": {
+        "dashboard": "Tableau de bord des services",
         "my-domains": "Mes domaines",
         "dns-resolver": "Résolveur DNS",
         "help": "Aide",

@@ -120,6 +120,13 @@
                         {$t("menu.my-domains")}
                     </DropdownItem>
                     <DropdownItem
+                        active={page.route && page.route.id?.startsWith("/dashboard")}
+                        href="/dashboard/"
+                    >
+                        <Icon name="grid-1x2" class="me-2" />
+                        {$t("menu.dashboard")}
+                    </DropdownItem>
+                    <DropdownItem
                         active={page.route && page.route.id == "/providers"}
                         href="/providers/"
                     >
