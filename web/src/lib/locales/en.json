@@ -215,6 +215,14 @@
         "view": {
             "cancel-title": "Keep my domain in HappyDomain",
             "description": "Review the modifications that will be applied to {{domain}}",
+            "format": {
+                "absolute": "Absolute",
+                "absolute-hint": "One record per line, with fully qualified names.",
+                "relative": "Relative",
+                "relative-hint": "One record per line, with names relative to the domain: paste them into another zone to add them.",
+                "bind": "BIND",
+                "bind-hint": "A zone file for BIND and compatible servers, with $ORIGIN and the default TTL of the zone as $TTL."
+            },
             "provider": "Zone hosted on",
             "title": "View zone"
         },

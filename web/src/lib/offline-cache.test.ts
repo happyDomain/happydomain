@@ -43,6 +43,7 @@ describe("apiCachePolicy", () => {
             "/api/domains/example.com",
             "/api/domains/example.com/zone/z1",
             "/api/domains/example.com/zone/z1/@",
+            "/api/domains/example.com/zone/z1/export",
             "/api/domains/example.com/zone/z1/www/services/s1",
             "/api/providers",
         ]) {

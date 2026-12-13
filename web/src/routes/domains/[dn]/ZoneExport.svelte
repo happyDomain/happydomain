@@ -22,12 +22,14 @@
 -->
 
 <script lang="ts">
-    import { Alert, Button } from "@sveltestrap/sveltestrap";
+    import { goto } from "$app/navigation";
+    import { page } from "$app/state";
+    import { Alert, Button, ButtonGroup } from "@sveltestrap/sveltestrap";
     import hljs from "highlight.js/lib/core";
     import dns from "highlight.js/lib/languages/dns";
     import "highlight.js/styles/github.css";
 
-    import { exportZone as APIExportZone } from "$lib/api/zone";
+    import { exportZone as APIExportZone, type ZoneExportFormat } from "$lib/api/zone";
     import PageTitle from "$lib/components/PageTitle.svelte";
     import TileLoader from "$lib/components/TileLoader.svelte";
     import type { Domain } from "$lib/model/domain";
@@ -43,6 +45,32 @@
 
     let { domain, zoneId }: Props = $props();
 
+    const formats: ZoneExportFormat[] = ["absolute", "relative", "bind"];
+
+    // The file each format is downloaded as: zone files for those BIND reads.
+    const files: Record<ZoneExportFormat, { suffix: string; type: string }> = {
+        absolute: { suffix: ".zone", type: "text/dns" },
+        relative: { suffix: ".relative.txt", type: "text/plain" },
+        bind: { suffix: ".db", type: "text/dns" },
+    };
+
+    let format = $derived.by((): ZoneExportFormat => {
+        const asked = page.url.searchParams.get("format");
+        return formats.find((f) => f === asked) ?? "absolute";
+    });
+
+    function chooseFormat(chosen: ZoneExportFormat): void {
+        const url = new URL(page.url);
+        if (chosen === "absolute") {
+            url.searchParams.delete("format");
+        } else {
+            url.searchParams.set("format", chosen);
+        }
+        // The URL of this page, only its query changed: it carries the base path.
+        // eslint-disable-next-line svelte/no-navigation-without-resolve
+        goto(url, { replaceState: true, keepFocus: true, noScroll: true });
+    }
+
     let zoneContent = $state<string | null>(null);
     let loadError = $state<Error | null>(null);
     let copied = $state(false);
@@ -51,7 +79,7 @@
         zoneContent = null;
         loadError = null;
         let current = true;
-        APIExportZone(domain, zoneId).then(
+        APIExportZone(domain, zoneId, format).then(
             (content) => {
                 if (current) zoneContent = content;
             },
@@ -73,7 +101,8 @@
 
     function downloadZone(content: string): void {
         const name = domain.domain.replace(/\.$/, "") || "root";
-        downloadBlob(content, `${name}.zone`, "text/dns");
+        const file = files[format];
+        downloadBlob(content, name + file.suffix, file.type);
     }
 
     function highlight(content: string): string {
@@ -84,6 +113,18 @@
 <div class="flex-fill pb-1 pt-2 d-flex flex-column" style="min-width: 0;">
     <PageTitle title={$t("domains.view.title")} domain={domain.domain} class="border-0 pb-0 mb-2">
         <div class="flex-fill d-flex justify-content-end align-items-end gap-2 mb-2">
+            <ButtonGroup size="sm" class="me-auto ms-3">
+                {#each formats as f (f)}
+                    <Button
+                        color="secondary"
+                        outline
+                        active={format === f}
+                        onclick={() => chooseFormat(f)}
+                    >
+                        {$t(`domains.view.format.${f}`)}
+                    </Button>
+                {/each}
+            </ButtonGroup>
             <Button
                 color="secondary"
                 outline
@@ -110,6 +151,7 @@
             </Button>
         </div>
     </PageTitle>
+    <p class="text-muted small mb-2">{$t(`domains.view.format.${format}-hint`)}</p>
     {#if loadError}
         <Alert color="danger" class="mt-3">{loadError.message}</Alert>
     {:else if zoneContent === null}
@@ -117,6 +159,8 @@
             <TileLoader class="mb-2" />
             <p>{$t("wait.formating")}</p>
         </div>
+    {:else if format === "relative"}
+        <pre class="flex-fill mb-2"><code>{zoneContent}</code></pre>
     {:else}
         <!-- eslint-disable-next-line svelte/no-at-html-tags -- highlight.js escapes what it highlights and adds only its own markup -->
         <pre class="flex-fill mb-2"><code>{@html highlight(zoneContent)}</code></pre>

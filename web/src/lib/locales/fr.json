@@ -231,6 +231,14 @@
             "abstract": "Zone abstraite",
             "cancel-title": "Conserver mon domaine dans HappyDomain",
             "description": "Valider les modifications qui seront appliquées à {{domain}}",
+            "format": {
+                "absolute": "Absolu",
+                "absolute-hint": "Un enregistrement par ligne, avec des noms complets.",
+                "relative": "Relatif",
+                "relative-hint": "Un enregistrement par ligne, avec des noms relatifs au domaine : collez-les dans une autre zone pour les y ajouter.",
+                "bind": "BIND",
+                "bind-hint": "Un fichier de zone pour BIND et les serveurs compatibles, avec $ORIGIN et le TTL par défaut de la zone en $TTL."
+            },
             "live": "Enregistrements actifs",
             "monitoring": "Supervision",
             "summary": "Résumé",
