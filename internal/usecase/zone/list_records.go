@@ -23,12 +23,15 @@ package zone
 
 import (
 	"cmp"
+	"fmt"
 	"regexp"
 	"slices"
 	"strings"
 
+	"github.com/DNSControl/dnscontrol/v4/pkg/prettyzone"
 	"github.com/miekg/dns"
 
+	"git.happydns.org/happyDomain/internal/adapters"
 	"git.happydns.org/happyDomain/internal/helpers"
 	"git.happydns.org/happyDomain/internal/usecase/service"
 	"git.happydns.org/happyDomain/model"
@@ -69,6 +72,32 @@ func (uc *ListRecordsUsecase) ToRelativeZoneFile(domain *happydns.Domain, zone *
 		// miekg/dns writes a name "@" as "\@", a label: the apex is "@".
 		return owner + escapedApex.ReplaceAllString(rr.String(), "${1}@${2}")
 	})
+}
+
+// ToBindZoneFile renders the records of zone as a BIND zone file: $ORIGIN,
+// $TTL the default TTL of the zone, then the records with names relative to
+// the domain, grouped by owner and without the TTLs equal to the default one.
+func (uc *ListRecordsUsecase) ToBindZoneFile(domain *happydns.Domain, zone *happydns.Zone) (string, error) {
+	origin := dns.Fqdn(domain.DomainName)
+
+	// Owners stay absolute: prettyzone shortens them itself.
+	records := uc.List(domain, zone)
+	for i, rr := range records {
+		records[i] = helpers.RDataRelative(helpers.CopyRecord(rr), origin)
+	}
+
+	rcs, err := adapter.DNSControlRRtoRC(records, origin)
+	if err != nil {
+		return "", err
+	}
+
+	var ret strings.Builder
+	fmt.Fprintf(&ret, "$ORIGIN %s\n", origin)
+	if err := prettyzone.WriteZoneFileRC(&ret, rcs, strings.TrimSuffix(origin, "."), zone.DefaultTTL, nil); err != nil {
+		return "", err
+	}
+
+	return escapedApex.ReplaceAllString(ret.String(), "${1}@${2}"), nil
 }
 
 // escapedApex matches a name "@" in the text of a record, which miekg/dns

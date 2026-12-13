@@ -2,6 +2,7 @@ package zone_test
 
 import (
 	"net"
+	"slices"
 	"strings"
 	"testing"
 
@@ -309,5 +310,47 @@ func TestToRelativeZoneFile(t *testing.T) {
 		if back := helpers.RecordAbsolute(rr, "example.com.", "").String(); back != absolute[i] {
 			t.Errorf("line %q reads back as %q, want %q", line, back, absolute[i])
 		}
+	}
+}
+
+func TestToBindZoneFile(t *testing.T) {
+	domain, zone := exportFixture()
+	uc := zoneUC.NewListRecordsUsecase()
+
+	text, err := uc.ToBindZoneFile(domain, zone)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	lines := strings.Split(strings.TrimSpace(text), "\n")
+	if lines[0] != "$ORIGIN example.com." || lines[1] != "$TTL 3600" {
+		t.Errorf("unexpected header:\n%s", strings.Join(lines[:2], "\n"))
+	}
+	for _, want := range []string{" IN MX    10 mail\n", " IN CNAME @\n", " IN NS    ns.example.net.\n"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("no %q in:\n%s", want, text)
+		}
+	}
+	if !strings.Contains(text, "a.b        300   IN CNAME") {
+		t.Errorf("the TTL other than the default should be written:\n%s", text)
+	}
+	if strings.Count(text, " 3600 ") != 0 {
+		t.Errorf("the default TTL should not be written on records:\n%s", text)
+	}
+
+	// Read as a zone file, it gives the records of the absolute export.
+	var got []string
+	zp := dns.NewZoneParser(strings.NewReader(text), "", "")
+	for rr, ok := zp.Next(); ok; rr, ok = zp.Next() {
+		got = append(got, rr.String())
+	}
+	if err := zp.Err(); err != nil {
+		t.Fatalf("the BIND export does not parse: %s\n%s", err, text)
+	}
+	want := strings.Split(strings.TrimSpace(uc.ToZoneFile(domain, zone)), "\n")
+	slices.Sort(got)
+	slices.Sort(want)
+	if strings.Join(got, "\n") != strings.Join(want, "\n") {
+		t.Errorf("the BIND export reads as:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
 }
