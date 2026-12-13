@@ -830,3 +830,58 @@ func TestCheckStatusUsecase_GetSnapshotByExecution_ScopeMismatch(t *testing.T) {
 		t.Fatal("expected error when scope doesn't match")
 	}
 }
+
+func TestCheckStatusUsecase_LatestServiceExecutions(t *testing.T) {
+	uc, _, ms := setupStatusUC(t)
+
+	uid, _ := happydns.NewRandomIdentifier()
+	other, _ := happydns.NewRandomIdentifier()
+	did, _ := happydns.NewRandomIdentifier()
+	sid, _ := happydns.NewRandomIdentifier()
+
+	now := time.Now()
+	execs := []*happydns.Execution{
+		// Older result for the same (service, checker): must be superseded.
+		{CheckerID: "status_test_checker", StartedAt: now.Add(-time.Hour), Status: happydns.ExecutionDone,
+			Target: happydns.CheckTarget{UserId: uid.String(), DomainId: did.String(), ServiceId: sid.String()},
+			Result: happydns.CheckState{Status: happydns.StatusCrit}},
+		{CheckerID: "status_test_checker", StartedAt: now, Status: happydns.ExecutionDone,
+			Target: happydns.CheckTarget{UserId: uid.String(), DomainId: did.String(), ServiceId: sid.String()},
+			Result: happydns.CheckState{Status: happydns.StatusOK}},
+		// Still running: ignored.
+		{CheckerID: "other_checker", StartedAt: now, Status: happydns.ExecutionRunning,
+			Target: happydns.CheckTarget{UserId: uid.String(), DomainId: did.String(), ServiceId: sid.String()}},
+		// Domain-level execution: no service, ignored.
+		{CheckerID: "status_test_checker", StartedAt: now, Status: happydns.ExecutionDone,
+			Target: happydns.CheckTarget{UserId: uid.String(), DomainId: did.String()},
+			Result: happydns.CheckState{Status: happydns.StatusWarn}},
+		// Another user's execution: ignored.
+		{CheckerID: "status_test_checker", StartedAt: now, Status: happydns.ExecutionDone,
+			Target: happydns.CheckTarget{UserId: other.String(), DomainId: did.String(), ServiceId: sid.String()},
+			Result: happydns.CheckState{Status: happydns.StatusWarn}},
+	}
+	for _, e := range execs {
+		if err := ms.CreateExecution(e); err != nil {
+			t.Fatalf("CreateExecution() error: %v", err)
+		}
+	}
+
+	latest, err := uc.LatestServiceExecutions(uid)
+	if err != nil {
+		t.Fatalf("LatestServiceExecutions() error: %v", err)
+	}
+	if len(latest) != 1 {
+		t.Fatalf("expected 1 service, got %d: %v", len(latest), latest)
+	}
+	byChecker := latest[sid.String()]
+	if len(byChecker) != 1 {
+		t.Fatalf("expected 1 checker for the service, got %d", len(byChecker))
+	}
+	e, ok := byChecker["status_test_checker"]
+	if !ok {
+		t.Fatal("expected status_test_checker result")
+	}
+	if e.Result.Status != happydns.StatusOK {
+		t.Errorf("expected the latest (OK) execution, got %v", e.Result.Status)
+	}
+}

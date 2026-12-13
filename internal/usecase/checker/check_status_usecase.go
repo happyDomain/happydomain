@@ -203,34 +203,41 @@ func (u *CheckStatusUsecase) DeleteExecutionsByChecker(checkerID string, target 
 	return u.execStore.DeleteExecutionsByChecker(checkerID, target)
 }
 
-// worstStatuses groups executions by a key extracted via keyFn, keeps only
-// the latest execution per (key, checker) pair, and returns the worst status
-// per key.
-func worstStatuses(execs []*happydns.Execution, keyFn func(*happydns.Execution) string) map[string]*happydns.Status {
-	type groupKey struct {
-		key     string
-		checker string
-	}
-	latest := map[groupKey]*happydns.Execution{}
+// latestDoneExecutions groups executions by a key extracted via keyFn and
+// keeps only the latest finished execution per (key, checker) pair.
+func latestDoneExecutions(execs []*happydns.Execution, keyFn func(*happydns.Execution) string) map[string]map[string]*happydns.Execution {
+	latest := map[string]map[string]*happydns.Execution{}
 	for _, exec := range execs {
 		k := keyFn(exec)
 		if k == "" || exec.Status != happydns.ExecutionDone {
 			continue
 		}
-		gk := groupKey{key: k, checker: exec.CheckerID}
-		if prev, ok := latest[gk]; !ok || exec.StartedAt.After(prev.StartedAt) {
-			latest[gk] = exec
+		byChecker, ok := latest[k]
+		if !ok {
+			byChecker = map[string]*happydns.Execution{}
+			latest[k] = byChecker
+		}
+		if prev, ok := byChecker[exec.CheckerID]; !ok || exec.StartedAt.After(prev.StartedAt) {
+			byChecker[exec.CheckerID] = exec
 		}
 	}
+	return latest
+}
 
+// worstStatuses groups executions by a key extracted via keyFn, keeps only
+// the latest execution per (key, checker) pair, and returns the worst status
+// per key.
+func worstStatuses(execs []*happydns.Execution, keyFn func(*happydns.Execution) string) map[string]*happydns.Status {
 	worst := map[string]*happydns.Status{}
-	for gk, exec := range latest {
-		s := exec.Result.Status
-		if s == happydns.StatusUnknown {
-			continue
-		}
-		if prev, ok := worst[gk.key]; !ok || s > *prev {
-			worst[gk.key] = &s
+	for key, byChecker := range latestDoneExecutions(execs, keyFn) {
+		for _, exec := range byChecker {
+			s := exec.Result.Status
+			if s == happydns.StatusUnknown {
+				continue
+			}
+			if prev, ok := worst[key]; !ok || s > *prev {
+				worst[key] = &s
+			}
 		}
 	}
 
@@ -262,6 +269,19 @@ func (u *CheckStatusUsecase) GetWorstServiceStatuses(userId happydns.Identifier,
 		return nil, err
 	}
 	return worstStatuses(execs, func(e *happydns.Execution) string {
+		return e.Target.ServiceId
+	}), nil
+}
+
+// LatestServiceExecutions returns, for every service of the user, the latest
+// finished execution of each checker that ran on it, keyed by service id then
+// checker id.
+func (u *CheckStatusUsecase) LatestServiceExecutions(userId happydns.Identifier) (map[string]map[string]*happydns.Execution, error) {
+	execs, err := u.execStore.ListExecutionsByUser(userId, worstStatusMaxExecs, nil)
+	if err != nil {
+		return nil, err
+	}
+	return latestDoneExecutions(execs, func(e *happydns.Execution) string {
 		return e.Target.ServiceId
 	}), nil
 }
