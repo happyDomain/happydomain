@@ -55,6 +55,7 @@ type Usecases struct {
 	authentication   happydns.AuthenticationUsecase
 	authUser         happydns.AuthUserUsecase
 	authUserAdmin    happydns.AdminAuthUserUsecase
+	dashboard        happydns.DashboardUsecase
 	domain           happydns.DomainUsecase
 	domainAdmin      happydns.AdminDomainUsecase
 	domainInfo       happydns.DomainInfoUsecase

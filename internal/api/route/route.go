@@ -44,6 +44,7 @@ import (
 type Dependencies struct {
 	Backup                happydns.BackupUsecase
 	Authentication        happydns.AuthenticationUsecase
+	Dashboard             happydns.DashboardUsecase
 	AuthUser              happydns.AuthUserUsecase
 	CaptchaVerifier       happydns.CaptchaVerifier
 	Domain                happydns.DomainUsecase
@@ -222,6 +223,9 @@ func DeclareRoutes(cfg *happydns.Options, router *gin.RouterGroup, dep Dependenc
 		nc,
 		dep.OutboundGuard,
 	)
+	if dep.Dashboard != nil {
+		DeclareDashboardRoutes(apiAuthRoutes, dep.Dashboard)
+	}
 	if dep.DomainWatch != nil {
 		DeclareDomainWatchRoutes(apiAuthRoutes, lookupRL, dep.DomainWatch)
 	}

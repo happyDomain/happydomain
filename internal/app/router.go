@@ -161,6 +161,7 @@ func (app *App) setupRouter() {
 			Authentication:        app.usecases.authentication,
 			AuthUser:              app.usecases.authUser,
 			CaptchaVerifier:       app.captchaVerifier,
+			Dashboard:             app.usecases.dashboard,
 			Domain:                app.usecases.domain,
 			DomainInfo:            app.usecases.domainInfo,
 			DomainLog:             app.usecases.domainLog,

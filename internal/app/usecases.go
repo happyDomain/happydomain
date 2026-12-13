@@ -34,6 +34,7 @@ import (
 	backupUC "git.happydns.org/happyDomain/internal/usecase/backup"
 	bimiUC "git.happydns.org/happyDomain/internal/usecase/bimi"
 	checkerUC "git.happydns.org/happyDomain/internal/usecase/checker"
+	dashboardUC "git.happydns.org/happyDomain/internal/usecase/dashboard"
 	domainUC "git.happydns.org/happyDomain/internal/usecase/domain"
 	domainlogUC "git.happydns.org/happyDomain/internal/usecase/domain_log"
 	"git.happydns.org/happyDomain/internal/usecase/domainwatch"
@@ -273,6 +274,8 @@ func (app *App) initUsecases() {
 	)
 	app.usecases.domainWatch = domainWatch
 	app.usecases.domainWatchWorker = domainwatch.NewWorker(domainWatch)
+
+	app.usecases.dashboard = dashboardUC.NewUsecase(app.usecases.domain, app.usecases.zone, app.usecases.checkerStatusUC)
 }
 
 // initFaviconService builds the icon fetching chain from the configuration. As
