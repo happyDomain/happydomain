@@ -42,7 +42,7 @@ require (
 	github.com/coreos/go-oidc/v3 v3.22.0
 	github.com/earthboundkid/versioninfo/v2 v2.24.1
 	github.com/fatih/color v1.19.0
-	github.com/gin-contrib/sessions v1.1.5
+	github.com/gin-contrib/sessions v1.1.6
 	github.com/gin-gonic/gin v1.12.0
 	github.com/golang-jwt/jwt/v5 v5.4.0
 	github.com/gorilla/securecookie v1.1.2
@@ -261,7 +261,7 @@ require (
 	github.com/vercel/terraform-provider-vercel v1.14.1 // indirect
 	github.com/vultr/govultr/v2 v2.17.2 // indirect
 	github.com/youmark/pkcs8 v0.0.0-20240726163527-a2c0da244d78 // indirect
-	go.mongodb.org/mongo-driver v1.17.9 // indirect
+	go.mongodb.org/mongo-driver v1.17.10 // indirect
 	go.mongodb.org/mongo-driver/v2 v2.8.0 // indirect
 	go.opentelemetry.io/auto/sdk v1.2.1 // indirect
 	go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp v0.68.0 // indirect
