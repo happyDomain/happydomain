@@ -72,6 +72,8 @@ git.happydns.org/checker-sip v0.2.0 h1:ZBYZO/ocBhdFKM70xEZOL/v4OJ36BWU6wPVBcS871
 git.happydns.org/checker-sip v0.2.0/go.mod h1:B32Nq41GrRWHvWzueZXLFsDSqDvndocaGdEl59meMrM=
 git.happydns.org/checker-smtp v0.1.0 h1:Sa3adUCXvuI83p/clwq3+/M+6l+WiBppqcuw+nVtdP0=
 git.happydns.org/checker-smtp v0.1.0/go.mod h1:bUyR+3X6QMPulwJoNCuEwTCkZJX+gD4aqegHox6HGoY=
+git.happydns.org/checker-smtp v0.2.0 h1:BD1WUzckJ5NX3k9VHSDWjl3d5RiDK4fO8F14zzJX7f0=
+git.happydns.org/checker-smtp v0.2.0/go.mod h1:BtfprneJ/7GrSEOCLgxjMfPJKNNWpEOCRcWNIPGEQ84=
 git.happydns.org/checker-srv v0.2.0 h1:WkZ4jKydcYIDrT85br5bfFz27vnH2/7y2WZ00eN7Bzs=
 git.happydns.org/checker-srv v0.2.0/go.mod h1:NFJLiPKeoWKXAwRcmo+WxRLYhRELwXGb2qrY3q1DQyc=
 git.happydns.org/checker-ssh v0.3.0 h1:dkHDVTsCmGdWDfoPkYgUVLtpiQRJggtEGqIY9olRiTM=
@@ -86,6 +88,8 @@ git.happydns.org/checker-zonemaster v0.1.0 h1:1Qa0HtAGTfNU/3XvHhxDNJR9Td8DLQa8Pr
 git.happydns.org/checker-zonemaster v0.1.0/go.mod h1:HnVHYW3EZWy03Z0g1KMLUT9XJbIzmgoFBfid/jpe6kA=
 git.happydns.org/netguard v0.3.1 h1:Y0K8FAiqiAiwBOZXWGg+KhOwYb8zV3y0KSYLJPoOvUk=
 git.happydns.org/netguard v0.3.1/go.mod h1:DlS8W/9bHT3x45gzLwfo3cfjXebsMIunEMzUkJzCOz0=
+git.happydns.org/netguard v0.4.0 h1:GLLzh58BOIiAUdUrmPnd8ysaC3kUPBTFZeRjWxa+N1o=
+git.happydns.org/netguard v0.4.0/go.mod h1:DlS8W/9bHT3x45gzLwfo3cfjXebsMIunEMzUkJzCOz0=
 git.happydns.org/svg-tiny-ps v1.0.0 h1:H/jdiD68G0TbGUbUHCPkY6GFkdR0uBq1Ryweq+CAJmM=
 git.happydns.org/svg-tiny-ps v1.0.0/go.mod h1:VfSKFdoqGZxI6wKXtxFukOOI5+fJJHDmER6TCBOYc54=
 github.com/Azure/azure-sdk-for-go/sdk/azcore v1.22.0 h1:aokoqcHvaGjiM3VpjKDfMMnF/8epJ+Q1HLJ7CudztqE=

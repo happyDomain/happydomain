@@ -28,7 +28,7 @@ require (
 	git.happydns.org/checker-reverse-zone v0.2.0
 	git.happydns.org/checker-sdk-go v1.13.0
 	git.happydns.org/checker-sip v0.2.0
-	git.happydns.org/checker-smtp v0.1.0
+	git.happydns.org/checker-smtp v0.2.0
 	git.happydns.org/checker-srv v0.2.0
 	git.happydns.org/checker-ssh v0.3.0
 	git.happydns.org/checker-stun-turn v0.2.0
@@ -73,7 +73,7 @@ require (
 
 require (
 	code.dny.dev/ssrf v0.3.0 // indirect
-	git.happydns.org/netguard v0.3.1 // indirect
+	git.happydns.org/netguard v0.4.0 // indirect
 	github.com/Azure/go-ntlmssp v0.0.0-20221128193559-754e69321358 // indirect
 	github.com/ProtonMail/go-crypto v1.4.1 // indirect
 	github.com/adamantal/go-dreamhost v0.1.1 // indirect
