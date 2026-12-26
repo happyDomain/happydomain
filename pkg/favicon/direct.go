@@ -153,6 +153,10 @@ func (ds *directSource) FetchIcon(site *url.URL) ([]byte, string, error) {
 		// of it.
 		iconBytes, contentType, err := downloadIcon(ds.client, candidate.url)
 		if err == nil {
+			if contentType == "image/png" && strings.HasPrefix(candidate.rel, "apple-touch-icon") {
+				iconBytes = trimIconMargins(iconBytes)
+			}
+
 			return iconBytes, contentType, nil
 		}
 
