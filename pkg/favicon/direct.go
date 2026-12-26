@@ -131,6 +131,17 @@ func (ds *directSource) FetchIcon(site *url.URL) ([]byte, string, error) {
 	errs := make([]error, 0, len(candidates))
 
 	for _, candidate := range candidates {
+		// Already in hand, so it costs no request and ignores the deadline.
+		if strings.HasPrefix(candidate.url, dataScheme) {
+			iconBytes, contentType, err := decodeDataIcon(candidate.url)
+			if err == nil {
+				return iconBytes, contentType, nil
+			}
+
+			errs = append(errs, err)
+			continue
+		}
+
 		if time.Now().After(deadline) {
 			errs = append(errs, fmt.Errorf("fetch budget exceeded before trying %s", candidate.url))
 			break
@@ -406,6 +417,19 @@ func linkCandidate(attributes map[string]string, base *url.URL) (iconCandidate, 
 		return iconCandidate{}, false
 	}
 
+	sizes := strings.ToLower(strings.TrimSpace(attributes["sizes"]))
+
+	// Kept out of url.Parse, which refuses the unescaped payloads browsers
+	// accept.
+	if strings.HasPrefix(href, dataScheme) {
+		return iconCandidate{
+			url:      href,
+			rel:      rel,
+			size:     bestDeclaredSize(sizes),
+			scalable: strings.HasPrefix(href, dataScheme+"image/svg+xml"),
+		}, true
+	}
+
 	target, err := base.Parse(href)
 	if err != nil {
 		return iconCandidate{}, false
@@ -415,8 +439,6 @@ func linkCandidate(attributes map[string]string, base *url.URL) (iconCandidate, 
 	if mime == "" {
 		mime = mimeFromPath(target.Path)
 	}
-
-	sizes := strings.ToLower(strings.TrimSpace(attributes["sizes"]))
 
 	return iconCandidate{
 		url:      target.String(),
