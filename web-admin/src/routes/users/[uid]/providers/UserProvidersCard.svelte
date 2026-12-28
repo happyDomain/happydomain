@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { t } from "$lib/translations";
     import {
         Alert,
         Badge,
@@ -52,7 +53,7 @@
         <CardBody>
             <div class="text-center">
                 <Spinner color="primary" size="sm" />
-                <span class="ms-2">Loading providers...</span>
+                <span class="ms-2">{$t("interface.loading-providers")}</span>
             </div>
         </CardBody>
     </Card>
@@ -63,14 +64,14 @@
             <div class="d-flex justify-content-between align-items-center">
                 <h5 class="mb-0">
                     <Icon name="cloud"></Icon>
-                    User Providers
+                    {$t("interface.user-providers")}
                 </h5>
-                <Badge color="secondary">{userProviders.length} providers</Badge>
+                <Badge color="secondary">{userProviders.length} {$t("interface.providers-3")}</Badge>
             </div>
         </CardHeader>
         {#if userProviders.length === 0}
             <CardBody>
-                <p class="text-muted mb-0">This user has no providers.</p>
+                <p class="text-muted mb-0">{$t("interface.this-user-has-no-providers")}</p>
             </CardBody>
         {:else}
             <ListGroup flush>
@@ -78,7 +79,7 @@
                     <ListGroupItem href="/users/{userId}/providers/{provider._id}" action>
                         <div class="d-flex justify-content-between align-items-start">
                             <div>
-                                <strong>{provider._comment || 'Unnamed provider'}</strong>
+                                <strong>{provider._comment || $t("interface.unnamed-provider")}</strong>
                                 {#if provider._srctype}
                                     <Badge color="info" class="ms-2">{provider._srctype}</Badge>
                                 {/if}
@@ -96,7 +97,7 @@
     <Card>
         <CardBody>
             <Alert color="warning" class="mb-0">
-                Unable to load providers.
+                {$t("interface.unable-to-load-providers")}
             </Alert>
         </CardBody>
     </Card>

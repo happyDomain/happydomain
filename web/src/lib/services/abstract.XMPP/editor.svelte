@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { t } from "$lib/translations";
     import TableRecords from "$lib/components/records/TableRecords.svelte";
     import DomainNameInput from "$lib/components/inputs/DomainName.svelte";
     import RawInput from "$lib/components/inputs/raw.svelte";
@@ -56,13 +57,13 @@
 
     // Service type configurations with their prefixes. Order: STARTTLS c2s/s2s
     // first (most common), then XEP-0368 direct-TLS variants, legacy _jabber last.
-    const services = [
-        { key: "xmpp-client", prefix: "_xmpp-client._tcp", label: "XMPP Client (STARTTLS)" },
-        { key: "xmpp-server", prefix: "_xmpp-server._tcp", label: "XMPP Server (STARTTLS)" },
-        { key: "xmpps-client", prefix: "_xmpps-client._tcp", label: "XMPP Client (direct TLS, XEP-0368)" },
-        { key: "xmpps-server", prefix: "_xmpps-server._tcp", label: "XMPP Server (direct TLS, XEP-0368)" },
-        { key: "jabber", prefix: "_jabber._tcp", label: "Jabber (legacy)" },
-    ];
+    const services = $derived([
+        { key: "xmpp-client", prefix: "_xmpp-client._tcp", label: $t("interface.xmpp-client-starttls") },
+        { key: "xmpp-server", prefix: "_xmpp-server._tcp", label: $t("interface.xmpp-server-starttls") },
+        { key: "xmpps-client", prefix: "_xmpps-client._tcp", label: $t("interface.xmpp-client-direct-tls-xep-0368") },
+        { key: "xmpps-server", prefix: "_xmpps-server._tcp", label: $t("interface.xmpp-server-direct-tls-xep-0368") },
+        { key: "jabber", prefix: "_jabber._tcp", label: $t("interface.jabber-legacy") },
+    ]);
 
     // One-time init: split records into per-service arrays
     {
@@ -97,15 +98,7 @@
             rrtype="SRV"
         >
             {#snippet header(field: string)}
-                {#if field == "Priority"}
-                    Priority
-                {:else if field == "Weight"}
-                    Weight
-                {:else if field == "Port"}
-                    Port
-                {:else if field == "Target"}
-                    Target
-                {/if}
+                {#if field == "Priority"}{$t("interface.priority")}{:else if field == "Weight"}{$t("interface.weight")}{:else if field == "Port"}{$t("interface.port")}{:else if field == "Target"}{$t("interface.target")}{/if}
             {/snippet}
             {#snippet field(idx: number, field: string)}
                 {#if valueData[service.key] && valueData[service.key][idx]}

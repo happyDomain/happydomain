@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { t } from "$lib/translations";
     import { page } from "$app/state";
     import { Alert, Button, Col, Container, Icon, Row, Spinner } from "@sveltestrap/sveltestrap";
 
@@ -50,7 +51,7 @@
         <Col>
             <h1 class="display-5">
                 <Icon name="pencil"></Icon>
-                Edit Domain
+                {$t("interface.edit-domain")}
             </h1>
         </Col>
     </Row>
@@ -58,7 +59,7 @@
     {#await domainQ}
         <div class="text-center my-5">
             <Spinner color="primary" />
-            <p class="mt-3">Loading domain...</p>
+            <p class="mt-3">{$t("interface.loading-domain")}</p>
         </div>
     {:then domainR}
         {#if domainR?.data && domainR.data.length > 0}
@@ -74,23 +75,23 @@
             </Row>
         {:else}
             <Alert color="warning">
-                <h4 class="alert-heading">No data available</h4>
-                <p>The domain response did not contain any data.</p>
+                <h4 class="alert-heading">{$t("interface.no-data-available")}</h4>
+                <p>{$t("interface.the-domain-response-did-not-contain-any-data")}</p>
                 <hr />
                 <Button type="button" color="secondary" outline href="/domains">
                     <Icon name="arrow-left"></Icon>
-                    Back to Domains
+                    {$t("interface.back-to-domains")}
                 </Button>
             </Alert>
         {/if}
     {:catch error}
         <Alert color="danger">
-            <h4 class="alert-heading">Error loading domain</h4>
+            <h4 class="alert-heading">{$t("interface.error-loading-domain")}</h4>
             <p>{error}</p>
             <hr />
             <Button type="button" color="secondary" outline href="/domains">
                 <Icon name="arrow-left"></Icon>
-                Back to Domains
+                {$t("interface.back-to-domains")}
             </Button>
         </Alert>
     {/await}

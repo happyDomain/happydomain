@@ -110,7 +110,7 @@
                         data-umami-event="vox-people-chat"
                     >
                         <Icon name="chat-text" />
-                        <span>Chat with us</span>
+                        <span>{$t("interface.chat-with-us")}</span>
                     </a>
                 </div>
                 <div class="col d-flex">
@@ -123,7 +123,7 @@
                         data-umami-event="vox-people-help"
                     >
                         <Icon name="life-preserver" />
-                        <span>Online help</span>
+                        <span>{$t("interface.online-help")}</span>
                     </a>
                 </div>
                 <div class="col d-flex">
@@ -140,7 +140,7 @@
                         data-umami-event="vox-people-feedback"
                     >
                         <Icon name="pen" />
-                        <span>Write to us</span>
+                        <span>{$t("interface.write-to-us")}</span>
                     </a>
                 </div>
                 <div class="col d-flex">
@@ -153,7 +153,7 @@
                         data-umami-event="vox-people-feedback"
                     >
                         <Icon name="feather" />
-                        <span>Give feedback</span>
+                        <span>{$t("interface.give-feedback")}</span>
                     </a>
                 </div>
             </div>

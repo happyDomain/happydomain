@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { t } from "$lib/translations";
     import {
         Alert,
         Button,
@@ -97,12 +98,12 @@
             if (updated?.updated_at) updatedAt = updated.updated_at;
 
             toasts.addToast({
-                message: "Quota updated successfully",
+                message: $t("interface.quota-updated-successfully"),
                 type: "success",
                 timeout: 5000,
             });
         } catch (error) {
-            errorMessage = "Failed to update quota: " + error;
+            errorMessage = $t("interface.failed-to-update-quota") + error;
             toasts.addErrorToast({ message: errorMessage, timeout: 10000 });
         } finally {
             loading = false;
@@ -114,18 +115,17 @@
     <CardHeader class="d-flex justify-content-between align-items-center">
         <h5 class="mb-0">
             <Icon name="speedometer2" class="me-2"></Icon>
-            Admin Quota
+            {$t("interface.admin-quota")}
         </h5>
         {#if updatedAt}
             <small class="text-muted">
-                Updated {new Date(updatedAt).toLocaleString()}
+                {$t("interface.updated")} {new Date(updatedAt).toLocaleString()}
             </small>
         {/if}
     </CardHeader>
     <CardBody>
         <p class="text-muted small">
-            These limits are controlled by administrators and cannot be modified
-            by the user. A value of <code>0</code> means "use the system default".
+            {$t("interface.these-limits-are-controlled-by-administrators-and-cannot-be-modified-by-the-user-a-value-o")} <code>0</code> {$t("interface.means-use-the-system-default")}
         </p>
 
         {#if errorMessage}
@@ -140,16 +140,15 @@
                         id="schedulingPaused"
                         bind:checked={schedulingPaused}
                     />
-                    Pause scheduler for this user
+                    {$t("interface.pause-scheduler-for-this-user")}
                 </Label>
                 <FormText>
-                    Admin kill switch — when enabled, no checks will run for this
-                    user regardless of their plans.
+                    {$t("interface.admin-kill-switch-when-enabled-no-checks-will-run-for-this-user-regardless-of-their-plans")}
                 </FormText>
             </FormGroup>
 
             <FormGroup>
-                <Label for="retentionDays">Retention (days)</Label>
+                <Label for="retentionDays">{$t("interface.retention-days")}</Label>
                 <Input
                     type="number"
                     id="retentionDays"
@@ -157,13 +156,12 @@
                     bind:value={retentionDays}
                 />
                 <FormText>
-                    Maximum age of stored check executions. Older entries are
-                    pruned by the janitor according to the tiered retention policy.
+                    {$t("interface.maximum-age-of-stored-check-executions-older-entries-are-pruned-by-the-janitor-according-t")}
                 </FormText>
             </FormGroup>
 
             <FormGroup>
-                <Label for="maxChecksPerDay">Max checks per day</Label>
+                <Label for="maxChecksPerDay">{$t("interface.max-checks-per-day")}</Label>
                 <Input
                     type="number"
                     id="maxChecksPerDay"
@@ -171,14 +169,13 @@
                     bind:value={maxChecksPerDay}
                 />
                 <FormText>
-                    Daily cap on the number of executions the scheduler may launch
-                    for this user (enforced later).
+                    {$t("interface.daily-cap-on-the-number-of-executions-the-scheduler-may-launch-for-this-user-enforced-late")}
                 </FormText>
             </FormGroup>
 
             <FormGroup>
                 <Label for="inactivityPauseDays">
-                    Inactivity pause (days)
+                    {$t("interface.inactivity-pause-days")}
                 </Label>
                 <Input
                     type="number"
@@ -186,8 +183,7 @@
                     bind:value={inactivityPauseDays}
                 />
                 <FormText>
-                    The scheduler stops running checks after this many days
-                    without login. Use a negative value to disable.
+                    {$t("interface.the-scheduler-stops-running-checks-after-this-many-days-without-login-use-a-negative-value")}
                 </FormText>
             </FormGroup>
 
@@ -197,7 +193,7 @@
                 {:else}
                     <Icon name="check-circle" class="me-2"></Icon>
                 {/if}
-                Save Quota
+                {$t("interface.save-quota")}
             </Button>
         </Form>
     </CardBody>

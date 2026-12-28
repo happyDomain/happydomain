@@ -121,7 +121,7 @@
         <div class="d-flex justify-content-end mb-2">
             <Button type="button" color="primary" onclick={() => newDomainControls.Open()}>
                 <Icon name="plus" />
-                {$t("common.add-new-thing", { thing: $t("domains.kind") })}
+                {$t("domains.add-domain")}
             </Button>
         </div>
     </PageTitle>

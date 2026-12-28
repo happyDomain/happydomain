@@ -103,7 +103,7 @@
                             <a
                                 href={links.checker(checkerName)}
                                 class="checker-action flex-shrink-0 lh-1 text-muted text-decoration-none"
-                                title="Configure"
+                                title={$t("interface.configure")}
                             >
                                 <Icon name="gear" />
                             </a>
@@ -111,7 +111,7 @@
                             <a
                                 href={links.executions!(checkerName)}
                                 class="checker-action flex-shrink-0 lh-1 text-muted text-decoration-none"
-                                title="Results"
+                                title={$t("interface.results")}
                             >
                                 <Icon name="bar-chart-fill" />
                             </a>

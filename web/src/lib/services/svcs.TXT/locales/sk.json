@@ -1,0 +1,10 @@
+{
+    "svcinfo": {
+        "svcs": {
+            "TXT": {
+                "name": "Textový záznam",
+                "description": "Zverejní textový reťazec v tvojej zóne."
+            }
+        }
+    }
+}

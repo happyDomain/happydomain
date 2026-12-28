@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { t } from "$lib/translations";
     import { page } from "$app/state";
 
     import { Col, Container, Row } from "@sveltestrap/sveltestrap";
@@ -30,13 +31,13 @@
 <Container class="my-3">
     <Row>
         <Col xs="4" class="d-flex flex-column">
-            <img src="/img/cat-error.webp" alt="The error cat" class="rounded rounded-4" />
+            <img src="/img/cat-error.webp" alt={$t("interface.the-error-cat")} class="rounded rounded-4" />
         </Col>
         <Col xs="8" class="d-flex flex-column pt-2">
             <div class="d-none d-sm-block my-4"></div>
             <div class="d-flex align-items-end">
                 <h1>
-                    Error {page.status}
+                    {$t("interface.error")} {page.status}
                 </h1>
                 <hr class="ms-2 border-top border-primary border-3 flex-fill" />
             </div>

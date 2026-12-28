@@ -54,16 +54,16 @@
 </script>
 
 <div>
-    <h4 class="text-primary pb-1 border-bottom border-1">Aggregate Report URI</h4>
+    <h4 class="text-primary pb-1 border-bottom border-1">{$t("interface.aggregate-report-uri")}</h4>
     <BasicInput
         edit
         index="v"
         specs={{
             id: "v",
-            label: "Version",
+            label: $t("interface.version"),
             placeholder: "TLSRPTv1",
             type: "string",
-            description: "Defines the version of TLSRPT to use",
+            description: $t("interface.defines-the-version-of-tlsrpt-to-use"),
         }}
         bind:value={val.v}
     />
@@ -71,7 +71,7 @@
     <table class="table table-striped table-hover">
         <thead>
             <tr>
-                <th>Aggregate Report URI</th>
+                <th>{$t("interface.aggregate-report-uri")}</th>
             </tr>
         </thead>
         <tbody>

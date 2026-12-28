@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { locale, t } from "$lib/translations";
     import "../app.scss";
     import "bootstrap-icons/font/bootstrap-icons.css";
     import "@fontsource-variable/lexend";
@@ -69,6 +70,10 @@
         if (reportModal) registerReportModal((reported?: string) => reportModal?.open(reported));
     });
 
+    $effect(() => {
+        document.documentElement.lang = $locale;
+    });
+
     let isOpen = $state(false);
 
     function handleUpdate(event: CustomEvent<boolean>) {
@@ -80,61 +85,61 @@
     <NavbarBrand href="/" style="padding: 0; margin: -.5rem 1rem -.5rem 0;">
         <img src="/img/happyDomain-mark.svg" alt="HappyDomain" height="26" class="d-sm-none" />
         <img src="/img/happyDomain.svg" alt="HappyDomain" height="25" class="d-none d-sm-inline" />
-        <Badge color="danger" class="d-none d-sm-inline">ADMIN</Badge>
+        <Badge color="danger" class="d-none d-sm-inline">{$t("interface.admin")}</Badge>
     </NavbarBrand>
     <NavbarToggler on:click={() => (isOpen = !isOpen)} />
     <Collapse {isOpen} navbar expand="md" on:update={handleUpdate}>
         <Nav class="ms-auto align-items-center" navbar>
             <NavItem>
-                <NavLink href="/" active={page && page.url.pathname == "/"}>Dashboard</NavLink>
+                <NavLink href="/" active={page && page.url.pathname == "/"}>{$t("interface.dashboard")}</NavLink>
             </NavItem>
             <NavItem>
                 <NavLink
                     href="/auth_users"
-                    active={page && page.url.pathname.startsWith("/auth_users")}>Auth</NavLink
+                    active={page && page.url.pathname.startsWith("/auth_users")}>{$t("interface.auth")}</NavLink
                 >
             </NavItem>
             <NavItem>
                 <NavLink href="/users" active={page && page.url.pathname.startsWith("/users")}
-                    >Users</NavLink
+                    >{$t("interface.users")}</NavLink
                 >
             </NavItem>
             <NavItem>
                 <NavLink href="/domains" active={page && page.url.pathname.startsWith("/domains")}
-                    >Domains</NavLink
+                    >{$t("interface.domains")}</NavLink
                 >
             </NavItem>
             <NavItem>
                 <NavLink
                     href="/providers"
-                    active={page && page.url.pathname.startsWith("/providers")}>Providers</NavLink
+                    active={page && page.url.pathname.startsWith("/providers")}>{$t("interface.providers")}</NavLink
                 >
             </NavItem>
             <NavItem>
                 <NavLink href="/secrets" active={page && page.url.pathname.startsWith("/secrets")}
-                    >Secrets</NavLink
+                    >{$t("interface.secrets")}</NavLink
                 >
             </NavItem>
             <NavItem>
                 <NavLink href="/sessions" active={page && page.url.pathname.startsWith("/sessions")}
-                    >Sessions</NavLink
+                    >{$t("interface.sessions")}</NavLink
                 >
             </NavItem>
             <NavItem>
                 <NavLink
                     href="/templates"
-                    active={page && page.url.pathname.startsWith("/templates")}>Templates</NavLink
+                    active={page && page.url.pathname.startsWith("/templates")}>{$t("interface.templates")}</NavLink
                 >
             </NavItem>
             <NavItem>
                 <NavLink href="/checkers" active={page && page.url.pathname.startsWith("/checkers")}
-                    >Checkers</NavLink
+                    >{$t("interface.checkers")}</NavLink
                 >
             </NavItem>
             <NavItem>
                 <NavLink
                     href="/scheduler"
-                    active={page && page.url.pathname.startsWith("/scheduler")}>Scheduler</NavLink
+                    active={page && page.url.pathname.startsWith("/scheduler")}>{$t("interface.scheduler")}</NavLink
                 >
             </NavItem>
         </Nav>

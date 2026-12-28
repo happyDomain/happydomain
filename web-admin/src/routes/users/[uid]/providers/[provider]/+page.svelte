@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { t } from "$lib/translations";
     import { page } from "$app/state";
     import { Alert, Button, Col, Container, Icon, Row, Spinner } from "@sveltestrap/sveltestrap";
 
@@ -43,7 +44,7 @@
         <Col>
             <h1 class="display-5">
                 <Icon name="cloud"></Icon>
-                Edit Provider
+                {$t("interface.edit-provider")}
             </h1>
         </Col>
     </Row>
@@ -51,7 +52,7 @@
     {#await providerQ}
         <div class="text-center my-5">
             <Spinner color="primary" />
-            <p class="mt-3">Loading provider...</p>
+            <p class="mt-3">{$t("interface.loading-provider")}</p>
         </div>
     {:then providerR}
         {@const providerData = providerR.data}
@@ -67,21 +68,21 @@
             </Row>
         {:else}
             <Alert color="warning">
-                <h4 class="alert-heading">Provider not found</h4>
-                <p>The requested provider could not be loaded.</p>
+                <h4 class="alert-heading">{$t("interface.provider-not-found")}</h4>
+                <p>{$t("interface.the-requested-provider-could-not-be-loaded")}</p>
                 <hr />
                 <Button type="button" color="secondary" outline href="/users/{uid}">
-                    Back to user
+                    {$t("interface.back-to-user-2")}
                 </Button>
             </Alert>
         {/if}
     {:catch error}
         <Alert color="danger">
-            <h4 class="alert-heading">Error loading provider</h4>
+            <h4 class="alert-heading">{$t("interface.error-loading-provider")}</h4>
             <p>{error}</p>
             <hr />
             <Button type="button" color="secondary" outline href="/users/{uid}">
-                Back to user
+                {$t("interface.back-to-user-2")}
             </Button>
         </Alert>
     {/await}

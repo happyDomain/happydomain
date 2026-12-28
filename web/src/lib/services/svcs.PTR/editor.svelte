@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { t } from "$lib/translations";
     import BasicInput from "$lib/components/inputs/basic.svelte";
     import DomainNameInput from "$lib/components/inputs/DomainName.svelte";
     import type { Domain } from "$lib/model/domain";
@@ -55,8 +56,8 @@
         index="ptr"
         specs={{
             id: "ptr",
-            label: "Pointer",
-            description: "The domain name this PTR record points to",
+            label: $t("interface.pointer"),
+            description: $t("interface.the-domain-name-this-ptr-record-points-to"),
             type: "string",
             placeholder: "example.com.",
         }}

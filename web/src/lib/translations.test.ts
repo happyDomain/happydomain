@@ -77,3 +77,41 @@ describe("translations", () => {
         expect(Object.keys(second.compliance).length).toBe(Object.keys(first.compliance).length);
     });
 });
+
+describe("Slovak localization", () => {
+    function leaves(value: Record<string, unknown>, prefix = ""): Record<string, string> {
+        return Object.fromEntries(Object.entries(value).flatMap(([key, item]) => {
+            const full = prefix ? `${prefix}.${key}` : key;
+            return typeof item === "string" ? [[full, item]] : Object.entries(leaves(item as Record<string, unknown>, full));
+        }));
+    }
+
+    it("covers every English application and service message with the same parameters", async () => {
+        const en = leaves(await load("en"));
+        const sk = leaves(await load("sk"));
+        expect(Object.keys(sk).sort()).toEqual(Object.keys(en).sort());
+        const parameters = (message: string) => [...new Set([...message.matchAll(/\{\{\s*([^}:;\s]+)/g)].map((m) => m[1]))].sort();
+        for (const [key, message] of Object.entries(en)) {
+            expect(sk[key].trim(), key).not.toBe("");
+            expect(parameters(sk[key]), key).toEqual(parameters(message));
+        }
+    });
+
+    it("offers Slovenčina and keeps the English fallback", async () => {
+        expect((await load("en", "locales")).sk).toBe("Slovenčina");
+        expect(config.fallbackLocale).toBe("en");
+    });
+
+    it("loads Slovak application and service text and switches back to English", async () => {
+        await loadTranslations("sk", "/domains");
+        expect(t.get("svcinfo.svcs.ForSale.name")).toBe("Doména na predaj");
+        expect(t.get("compliance.title")).toBe("Súlad záznamov s pravidlami");
+        await loadTranslations("en", "/domains");
+        expect(t.get("svcinfo.svcs.ForSale.name")).toBe("Domain For Sale");
+    });
+    it.each([[0, "0 záznamov"], [1, "1 záznam"], [2, "2 záznamy"], [4, "4 záznamy"], [5, "5 záznamov"]])("uses Slovak count forms for %s", async (count, expected) => {
+        await loadTranslations("sk", "/domains");
+        expect(t.get("domains.n-records", { count })).toBe(expected);
+    });
+
+});

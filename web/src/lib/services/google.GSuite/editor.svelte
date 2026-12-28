@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { t } from "$lib/translations";
     import type { Domain } from "$lib/model/domain";
     import type { GoogleGSuiteBody } from "$lib/services_bodies";
     import RecordLine from "$lib/components/services/RecordLine.svelte";
@@ -75,19 +76,17 @@
 
 <div>
     <div class="alert alert-info mb-3">
-        <strong>G Suite / Google Workspace Configuration</strong>
+        <strong>{$t("interface.g-suite-google-workspace-configuration")}</strong>
         <p class="mb-0">
-            This service configures MX records for Google's mail servers and SPF directives. The
-            validation MX record is optional and only needed during initial domain setup.
+            {$t("interface.this-service-configures-mx-records-for-google-s-mail-servers-and-spf-directives-the-valida")}
         </p>
     </div>
 
     <!-- Validation MX Record -->
     <div class="mb-4">
-        <h4 class="text-primary pb-1 border-bottom border-1">Validation MX Record (Optional)</h4>
+        <h4 class="text-primary pb-1 border-bottom border-1">{$t("interface.validation-mx-record-optional")}</h4>
         <p class="text-muted small">
-            This verification record is only needed during initial Google domain setup and can be
-            removed after verification.
+            {$t("interface.this-verification-record-is-only-needed-during-initial-google-domain-setup-and-can-be-remo")}
         </p>
         <BasicInput
             class="mt-3"
@@ -95,8 +94,8 @@
             index="validation-code"
             specs={{
                 id: "validation-code",
-                label: "Validation Code",
-                description: "Enter the verification code from Google (e.g., abcdef0123)",
+                label: $t("interface.validation-code"),
+                description: $t("interface.enter-the-verification-code-from-google-e-g-abcdef0123"),
                 type: "string",
                 placeholder: "abcdef0123",
             }}
@@ -112,7 +111,7 @@
     <!-- MX Records -->
     {#if value["mx"]}
         <div class="mb-4">
-            <h4 class="text-primary pb-1 border-bottom border-1">Google MX Records</h4>
+            <h4 class="text-primary pb-1 border-bottom border-1">{$t("interface.google-mx-records")}</h4>
             <TableRecords
                 class="mt-3"
                 {dn}
@@ -121,11 +120,7 @@
                 rrtype="MX"
             >
                 {#snippet header(field: string)}
-                    {#if field == "Mx"}
-                        Mail Server
-                    {:else if field == "Preference"}
-                        Priority
-                    {/if}
+                    {#if field == "Mx"}{$t("interface.mail-server")}{:else if field == "Preference"}{$t("interface.priority")}{/if}
                 {/snippet}
                 {#snippet field(idx: number, field: string)}
                     {#if value["mx"] && (value["mx"] as dnsTypeMX[])[idx]}

@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { t } from "$lib/translations";
     import { getServiceSpec } from "$lib/api/service_specs";
     import type { ServiceSpec } from "$lib/model/service_specs.svelte";
     import type { SvcsOrphanBody } from "$lib/services_bodies";
@@ -64,7 +65,7 @@
         <button
             type="button"
             class="btn btn-primary"
-            aria-label="Add new record"
+            aria-label={$t("interface.add-new-record")}
             onclick={() =>
                 sspecs.fields &&
                 valueKey.push(newRecord(sspecs.fields.filter((field: any) => field.id == key)[0]))}

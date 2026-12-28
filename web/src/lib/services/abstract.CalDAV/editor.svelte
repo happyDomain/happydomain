@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { t } from "$lib/translations";
     import TableRecords from "$lib/components/records/TableRecords.svelte";
     import DomainNameInput from "$lib/components/inputs/DomainName.svelte";
     import RawInput from "$lib/components/inputs/raw.svelte";
@@ -52,10 +53,10 @@
     if (!valueData.paths) valueData.paths = [];
 
     // Prefix order: TLS (recommended) before plaintext (legacy).
-    const services = [
-        { key: "caldavs-tcp", prefix: "_caldavs._tcp", label: "CalDAV over TLS" },
-        { key: "caldav-tcp", prefix: "_caldav._tcp", label: "CalDAV (plaintext)" },
-    ];
+    const services = $derived([
+        { key: "caldavs-tcp", prefix: "_caldavs._tcp", label: $t("interface.caldav-over-tls") },
+        { key: "caldav-tcp", prefix: "_caldav._tcp", label: $t("interface.caldav-plaintext") },
+    ]);
 
     // Split SRV records into per-prefix buckets once on mount; the main
     // `records` array stays authoritative on save via the write-back effect.
@@ -127,15 +128,7 @@
             rrtype="SRV"
         >
             {#snippet header(field: string)}
-                {#if field == "Priority"}
-                    Priority
-                {:else if field == "Weight"}
-                    Weight
-                {:else if field == "Port"}
-                    Port
-                {:else if field == "Target"}
-                    Target
-                {/if}
+                {#if field == "Priority"}{$t("interface.priority")}{:else if field == "Weight"}{$t("interface.weight")}{:else if field == "Port"}{$t("interface.port")}{:else if field == "Target"}{$t("interface.target")}{/if}
             {/snippet}
             {#snippet field(idx: number, field: string)}
                 {#if valueData[service.key] && valueData[service.key][idx]}
@@ -166,8 +159,8 @@
             index={service.key + "-path"}
             specs={{
                 id: service.key + "-path",
-                label: "Context path (RFC 6764 §4)",
-                description: "Optional HTTP path advertised via a companion TXT record at this SRV label.",
+                label: $t("interface.context-path-rfc-6764-4"),
+                description: $t("interface.optional-http-path-advertised-via-a-companion-txt-record-at-this-srv-label"),
                 type: "string",
                 placeholder: "/caldav",
             }}

@@ -1,0 +1,10 @@
+{
+    "svcinfo": {
+        "abstract": {
+            "XMPP": {
+                "name": "Komunikácia XMPP",
+                "description": "Komunikuj cez XMPP pomocou svojej domény."
+            }
+        }
+    }
+}

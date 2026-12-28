@@ -57,7 +57,7 @@
 </script>
 
 <div>
-    <h4 class="text-primary pb-1 border-bottom border-1">DomainKeys Identified Mail</h4>
+    <h4 class="text-primary pb-1 border-bottom border-1">{$t("interface.domainkeys-identified-mail")}</h4>
 
     <form id="addSvcForm">
         <BasicInput
@@ -65,10 +65,10 @@
             index="v"
             specs={{
                 id: "v",
-                label: "Version",
+                label: $t("interface.version"),
                 placeholder: "DKIM1",
                 type: "string",
-                description: "Defines the version of DKIM to use.",
+                description: $t("interface.defines-the-version-of-dkim-to-use"),
             }}
             bind:value={val.v}
         />
@@ -78,19 +78,19 @@
             index="selector"
             specs={{
                 id: "selector",
-                label: "Selector",
+                label: $t("interface.selector-2"),
                 placeholder: "mail",
                 type: "string",
-                description: "Name of the key.",
+                description: $t("interface.name-of-the-key"),
             }}
             bind:value={selector}
         />
 
-        <h4 class="mt-1 text-primary pb-1 border-bottom border-1">Hash Algorithms</h4>
+        <h4 class="mt-1 text-primary pb-1 border-bottom border-1">{$t("interface.hash-algorithms")}</h4>
         <table class="table table-striped table-hover">
             <thead>
                 <tr>
-                    <th>Hash Algorithms</th>
+                    <th>{$t("interface.hash-algorithms")}</th>
                 </tr>
             </thead>
             <tbody>
@@ -149,7 +149,7 @@
             index="k"
             specs={{
                 id: "k",
-                label: "Key Type",
+                label: $t("interface.key-type"),
                 choices: ["rsa", "ed25519"],
                 type: "string",
             }}
@@ -161,9 +161,9 @@
             index="n"
             specs={{
                 id: "n",
-                label: "Notes",
+                label: $t("interface.notes"),
                 type: "string",
-                description: "Notes intended for a foreign postmaster.",
+                description: $t("interface.notes-intended-for-a-foreign-postmaster"),
             }}
             bind:value={val.n}
         />
@@ -173,7 +173,7 @@
             index="p"
             specs={{
                 id: "p",
-                label: "Public Key",
+                label: $t("interface.public-key"),
                 type: "string",
             }}
             bind:value={val.p}
@@ -182,7 +182,7 @@
         <table class="table table-striped table-hover">
             <thead>
                 <tr>
-                    <th>Service Types</th>
+                    <th>{$t("interface.service-types")}</th>
                 </tr>
             </thead>
             <tbody>
@@ -239,7 +239,7 @@
         <table class="table table-striped table-hover">
             <thead>
                 <tr>
-                    <th>Flags</th>
+                    <th>{$t("interface.flags")}</th>
                 </tr>
             </thead>
             <tbody>

@@ -1,0 +1,33 @@
+{
+    "services": {
+        "email-autoconfig": {
+            "title": "Automatické nastavenie e-mailu",
+            "intro": "Zverejňuje nastavenia IMAP/POP/SMTP cez záznamy SRV podľa RFC 6186, Mozilla Autoconfig a Microsoft Autodiscover, aby sa poštoví klienti vedeli nastaviť automaticky.",
+            "incoming": "Server prichádzajúcej pošty",
+            "outgoing": "Server odchádzajúcej pošty",
+            "discovery": "Vyhľadanie nastavení",
+            "branding": "Značka",
+            "protocol": "Protokol",
+            "hostname": "Názov hostiteľa",
+            "port": "Port",
+            "auth": "Overenie totožnosti",
+            "incoming-hostname-desc": "Úplný doménový názov tvojho servera IMAP/POP3.",
+            "outgoing-hostname-desc": "Úplný doménový názov tvojho servera na odosielanie cez SMTP.",
+            "publish-http": "Zverejniť vyhľadanie nastavení cez HTTP (CNAME autoconfig./autodiscover.)",
+            "publish-http-desc": "Po zapnutí HappyDomain vytvorí CNAME pre autoconfig.<your-domain> a autodiscover.<your-domain> smerujúce na túto inštanciu. Tá poskytne príslušné XML cez HTTPS, aby sa Thunderbird a Outlook nastavili automaticky.",
+            "exchange": "Server Exchange (voliteľné)",
+            "exchange-desc": "Názov hostiteľa vlastného servera Microsoft Exchange. Zapne MAPI/EWS v odpovedi Autodiscover.",
+            "display-name": "Zobrazovaný názov poskytovateľa",
+            "display-short-name": "Krátky názov",
+            "username-format": "Formát používateľského mena"
+        }
+    },
+    "svcinfo": {
+        "abstract": {
+            "EmailAutoConfig": {
+                "name": "Automatické nastavenie e-mailu",
+                "description": "Zverejni nastavenia IMAP/POP/SMTP pre poštových klientov cez RFC 6186, Mozilla Autoconfig a Microsoft Autodiscover."
+            }
+        }
+    }
+}

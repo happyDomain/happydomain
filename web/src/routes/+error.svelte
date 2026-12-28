@@ -56,7 +56,7 @@
     // SvelteKit's own wording only repeats the status: it says nothing the
     // title doesn't already.
     const detail = $derived(
-        page.error?.message && !["Not Found", "Internal Error"].includes(page.error.message)
+        page.error?.message && ![$t("interface.not-found"), $t("interface.internal-error")].includes(page.error.message)
             ? page.error.message
             : null,
     );
@@ -64,8 +64,8 @@
     function report() {
         // The route pattern, not the path: it locates the bug without
         // publishing the domain name the path may hold.
-        const where = page.route.id ?? "an unknown route";
-        openReportModal(`Error ${page.status} on ${where}` + (detail ? `: ${detail}` : ""));
+        const where = page.route.id ?? $t("interface.an-unknown-route");
+        openReportModal($t("interface.error-arg0-on-arg1", { arg0: page.status, arg1: where }) + (detail ? `: ${detail}` : ""));
     }
 </script>
 
@@ -75,7 +75,7 @@
             <div class="error-art">
                 <img
                     src="/img/error-illustration.webp"
-                    alt="A person and a cat sitting on a rock, looking at a city and a blank signpost"
+                    alt={$t("interface.a-person-and-a-cat-sitting-on-a-rock-looking-at-a-city-and-a-blank-signpost")}
                 />
             </div>
 

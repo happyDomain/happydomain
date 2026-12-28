@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { t } from "$lib/translations";
     import {
         Button,
         Col,
@@ -42,20 +43,20 @@
     let searchQuery = $state("");
 
     async function handleDeleteUser(userId: string, userEmail: string) {
-        if (confirm(`Are you sure you want to delete user "${userEmail}"?`)) {
+        if (confirm($t("interface.are-you-sure-you-want-to-delete-user-arg0", { arg0: userEmail }))) {
             try {
                 const { error: err } = await deleteUsersByUid({ path: { uid: userId } });
                 if (err) throw new Error((err as any)?.errmsg || String(err));
                 // Refresh the users list
                 usersQ = getUsers();
                 toasts.addToast({
-                    message: `User "${userEmail}" has been deleted successfully`,
+                    message: $t("interface.user-arg0-has-been-deleted-successfully", { arg0: userEmail }),
                     type: "success",
                     timeout: 5000,
                 });
             } catch (error) {
                 toasts.addErrorToast({
-                    message: "Failed to delete user: " + error,
+                    message: $t("interface.failed-to-delete-user") + error,
                     timeout: 10000,
                 });
             }
@@ -68,23 +69,23 @@
         <Col md={8}>
             <h1 class="display-5">
                 <Icon name="people-fill"></Icon>
-                User Management
+                {$t("interface.user-management")}
             </h1>
             <p class="d-flex gap-3 align-items-center text-muted">
-                <span class="lead"> Manage all user accounts </span>
+                <span class="lead"> {$t("interface.manage-all-user-accounts")} </span>
                 {#await usersQ then usersR}
-                    <span>Total: {usersR.data?.length ?? 0} users</span>
+                    <span>{$t("interface.total-2")} {usersR.data?.length ?? 0} {$t("interface.users-2")}</span>
                 {/await}
             </p>
         </Col>
         <Col md={4} class="d-flex gap-2 justify-content-end align-items-start">
             <Button color="secondary" outline href="/users/counts">
                 <Icon name="bar-chart-fill"></Icon>
-                Counts
+                {$t("interface.counts")}
             </Button>
             <Button color="primary" href="/users/new">
                 <Icon name="plus-circle"></Icon>
-                Create User
+                {$t("interface.create-user")}
             </Button>
         </Col>
     </Row>
@@ -95,13 +96,13 @@
                 <InputGroupText>
                     <Icon name="search"></Icon>
                 </InputGroupText>
-                <Input type="text" placeholder="Search users..." bind:value={searchQuery} />
+                <Input type="text" placeholder={$t("interface.search-users")} bind:value={searchQuery} />
             </InputGroup>
         </Col>
     </Row>
 
     {#await usersQ}
-        Please wait...
+        {$t("interface.please-wait")}
     {:then usersR}
         {@const users = usersR.data || []}
         {@const filteredUsers = users.filter((i) => {
@@ -116,10 +117,10 @@
                 <thead>
                     <tr>
                         <th>ID</th>
-                        <th>Email</th>
-                        <th>Created</th>
-                        <th>Last seen</th>
-                        <th>Actions</th>
+                        <th>{$t("interface.email")}</th>
+                        <th>{$t("interface.created")}</th>
+                        <th>{$t("interface.last-seen-2")}</th>
+                        <th>{$t("interface.actions")}</th>
                     </tr>
                 </thead>
                 <tbody>

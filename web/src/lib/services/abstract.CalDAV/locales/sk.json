@@ -1,0 +1,10 @@
+{
+    "svcinfo": {
+        "abstract": {
+            "CalDAV": {
+                "name": "CalDAV (kalendár)",
+                "description": "Oznám server kalendára CalDAV pre doménu pomocou záznamov SRV (RFC 6764)."
+            }
+        }
+    }
+}

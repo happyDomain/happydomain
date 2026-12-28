@@ -1,0 +1,10 @@
+{
+    "svcinfo": {
+        "abstract": {
+            "GithubOrgVerif": {
+                "name": "Overenie GitHub",
+                "description": "Dočasný záznam na overenie, že máš kontrolu nad doménou."
+            }
+        }
+    }
+}

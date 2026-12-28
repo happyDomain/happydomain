@@ -1,0 +1,51 @@
+{
+    "compliance": {
+        "mta_sts": {
+            "hosted-no-policy-host": {
+                "title": "Súbor politiky nie je nikde zverejnený",
+                "detail": "MTA-STS vyžaduje politiku dostupnú cez HTTPS na mta-sts.<domain>/.well-known/mta-sts.txt. Zapni poskytovanie politiky alebo zverejni súbor na vlastnom webovom serveri a použi základnú službu MTA-STS."
+            },
+            "hosted-wrong-policy-host": {
+                "title": "Hostiteľ politiky nie je mta-sts.<domain> (nájdený: {{name}})",
+                "detail": "RFC 8461 určuje názov hostiteľa politiky: odosielatelia hľadajú iba mta-sts.<domain>."
+            },
+            "hosted-mode-mismatch": {
+                "title": "Poskytovaná politika je v režime {{served}}, nie {{configured}}",
+                "detail": "{{url}} nezodpovedá týmto nastaveniam. Zmena možno ešte nebola použitá v zóne alebo sa ešte nerozšírila v DNS."
+            },
+            "hosted-mx-mismatch": {
+                "title": "Poskytovaná politika uvádza iné hostitele MX",
+                "detail": "{{url}} poskytuje „{{served}}“, hoci tu je nastavené „{{configured}}“. Zmena možno ešte nebola použitá v zóne alebo sa ešte nerozšírila v DNS."
+            }
+        }
+    },
+    "services": {
+        "mta-sts": {
+            "title": "Vynútené zabezpečenie prenosu pošty MTA-STS",
+            "intro": "Oznamuje iným poštovým serverom, aby poštu pre tvoju doménu doručovali iba cez overené TLS. Okrem záznamu DNS norma vyžaduje súbor politiky dostupný cez HTTPS: HappyDomain ho môže poskytovať za teba.",
+            "policy": "Politika",
+            "mode": "Režim",
+            "mode-testing": "Testovanie: hlásiť chyby a poštu doručiť",
+            "mode-enforce": "Vynútenie: odmietnuť doručenie pri zlyhaní TLS",
+            "mode-none": "Žiadny: zrušiť politiku",
+            "max-age": "Čas platnosti",
+            "max-age-desc": "Ako dlho si odosielatelia ponechajú politiku vo vyrovnávacej pamäti. Odporúčané minimum je týždeň; povolený je najviac rok.",
+            "mx": "Povolené MX",
+            "mx-desc": "Názvy hostiteľov, ktoré smú prijímať poštu pre túto doménu podľa záznamov MX. Úvodné *. zastupuje presne jednu úroveň názvu.",
+            "add-mx": "Pridať hostiteľa MX",
+            "hosting": "Poskytovanie politiky",
+            "host-policy": "Poskytovať súbor politiky cez HappyDomain (CNAME mta-sts.)",
+            "host-policy-desc": "Po zapnutí HappyDomain vytvorí CNAME pre mta-sts.<your-domain> smerujúci na túto inštanciu, ktorá poskytne nižšie uvedenú politiku cez HTTPS. Nechaj vypnuté, ak súbor poskytuješ z vlastného webového servera.",
+            "preview": "Súbor politiky",
+            "preview-empty": "Zatiaľ sa nič nebude poskytovať: politiky testing a enforce vyžadujú aspoň jeden povolený MX."
+        }
+    },
+    "svcinfo": {
+        "abstract": {
+            "MTASTS": {
+                "name": "MTA-STS (hostovaná politika)",
+                "description": "Vyžaduj overené TLS pre prichádzajúcu poštu so súborom politiky podľa RFC 8461 poskytovaným cez HappyDomain."
+            }
+        }
+    }
+}

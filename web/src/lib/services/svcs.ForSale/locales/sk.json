@@ -1,0 +1,88 @@
+{
+    "resources": {
+        "FORSALE": {
+            "intro": "Oznám záujemcom, že táto doména je na predaj. Pridaj toľko podrobností, koľko chceš.",
+            "fval": "Cena",
+            "ftxt": "Správa",
+            "furi": "Odkaz",
+            "fcod": "Kód",
+            "add": "Pridať:",
+            "price-currency": "EUR",
+            "price-amount": "750",
+            "currency-label": "Mena",
+            "amount-label": "Suma",
+            "text-placeholder": "Pre informácie zavolaj.",
+            "uri-placeholder": "https://example.com/for-sale",
+            "code-placeholder": "EXCO-S2lscm95IHdhcyBoZXJl",
+            "too-long": "{{count}} oktetov, najviac {{max}}"
+        }
+    },
+    "compliance": {
+        "forsale": {
+            "wrong-owner-name": {
+                "title": "Záznam predaja je zverejnený na „{{name}}“ namiesto _for-sale",
+                "detail": "RFC 10023 vyžaduje tieto záznamy TXT na koncovom uzle _for-sale."
+            },
+            "missing-version": {
+                "title": "Chýba predpona v=FORSALE1;",
+                "detail": "Každý záznam TXT _for-sale musí začínať v=FORSALE1;. Záznamy bez tejto predpony sa ignorujú."
+            },
+            "malformed-content": {
+                "title": "„{{content}}“ nie je dvojica parameter=hodnota",
+                "detail": "Po parametri verzie záznam obsahuje buď nič, alebo jedinú dvojicu parameter=hodnota."
+            },
+            "multiple-pairs": {
+                "title": "Viac ako jedna dvojica v zázname {{tag}}",
+                "detail": "Záznam TXT _for-sale nesmie obsahovať viac ako jednu dvojicu parameter=hodnota. Rozdeľ ich do samostatných záznamov."
+            },
+            "duplicate-pair": {
+                "title": "Duplicitná dvojica „{{pair}}“",
+                "detail": "Každá dvojica parameter=hodnota v množine záznamov musí byť jedinečná. Rovnaký parameter sa môže opakovať iba s odlišnou hodnotou."
+            },
+            "unknown-tag": {
+                "title": "Neznámy parameter „{{tag}}“",
+                "detail": "Tento parameter nie je definovaný v RFC 10023. Zverejní sa bez úprav a čitatelia ho budú ignorovať."
+            },
+            "empty-value": {
+                "title": "Prázdna hodnota pre {{tag}}",
+                "detail": "Odstráň položku alebo ju vyplň: parameter bez hodnoty neposkytuje žiadnu informáciu."
+            },
+            "value-too-long": {
+                "title": "Hodnota {{tag}} má dĺžku {{length}} oktetov",
+                "detail": "RFC 10023 obmedzuje hodnoty fcod a ftxt na {{max}} oktetov."
+            },
+            "invalid-price": {
+                "title": "„{{value}}“ nie je platná cena",
+                "detail": "Cena je kód meny veľkými písmenami nasledovaný sumou, napríklad USD750 alebo EUR1234.56."
+            },
+            "invalid-uri": {
+                "title": "„{{uri}}“ nie je platné URI",
+                "detail": "Kontaktný odkaz musí byť absolútne URI, napríklad https://example.com/for-sale alebo mailto:sales@example.com."
+            },
+            "unusual-uri-scheme": {
+                "title": "Neobvyklá schéma URI „{{scheme}}“",
+                "detail": "RFC 10023 odporúča http, https, mailto alebo tel, aby používateľ mohol využiť {{uri}}."
+            },
+            "ttl-too-high": {
+                "title": "TTL {{ttl}} sekúnd presahuje odporúčanú hodinu",
+                "detail": "RFC 10023 odporúča TTL najviac 3600 sekúnd, aby sa oznámenie po predaji domény dalo rýchlo stiahnuť."
+            },
+            "inconsistent-ttl": {
+                "title": "Záznamy _for-sale nemajú rovnaké TTL ({{ttls}})",
+                "detail": "Všetky záznamy v množine majú mať rovnaké TTL."
+            },
+            "no-content": {
+                "title": "Doména je oznámená na predaj bez podrobností",
+                "detail": "Pridaj požadovanú cenu, správu, kontaktný odkaz alebo kód sprostredkovateľa, aby záujemca vedel, ako ťa osloviť."
+            }
+        }
+    },
+    "svcinfo": {
+        "svcs": {
+            "ForSale": {
+                "name": "Doména na predaj",
+                "description": "Oznám predaj domény (RFC 10023): požadovanú cenu, vlastnú správu, kontaktné URI a/alebo kód sprostredkovateľa."
+            }
+        }
+    }
+}

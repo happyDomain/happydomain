@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { t } from "$lib/translations";
     import {
         Button,
         Col,
@@ -42,20 +43,20 @@
     let searchQuery = $state("");
 
     async function handleDeleteProvider(providerId: string, providerName: string) {
-        if (confirm(`Are you sure you want to delete provider "${providerName}"?`)) {
+        if (confirm($t("interface.are-you-sure-you-want-to-delete-provider-arg0", { arg0: providerName }))) {
             try {
                 const { error: err } = await deleteProvidersByPid({ path: { pid: providerId } });
                 if (err) throw new Error((err as any)?.errmsg || String(err));
                 // Refresh the providers list
                 providersQ = getProviders();
                 toasts.addToast({
-                    message: `Provider "${providerName}" has been deleted successfully`,
+                    message: $t("interface.provider-arg0-has-been-deleted-successfully", { arg0: providerName }),
                     type: "success",
                     timeout: 5000,
                 });
             } catch (error) {
                 toasts.addErrorToast({
-                    message: "Failed to delete provider: " + error,
+                    message: $t("interface.failed-to-delete-provider") + error,
                     timeout: 10000,
                 });
             }
@@ -68,12 +69,12 @@
         <Col md={8}>
             <h1 class="display-5">
                 <Icon name="cloud"></Icon>
-                Provider Management
+                {$t("interface.provider-management")}
             </h1>
             <p class="d-flex gap-3 align-items-center text-muted">
-                <span class="lead"> Manage all DNS providers </span>
+                <span class="lead"> {$t("interface.manage-all-dns-providers")} </span>
                 {#await providersQ then providersR}
-                    <span>Total: {providersR.data?.length || 0} providers</span>
+                    <span>{$t("interface.total-2")} {providersR.data?.length || 0} {$t("interface.providers-3")}</span>
                 {/await}
             </p>
         </Col>
@@ -85,13 +86,13 @@
                 <InputGroupText>
                     <Icon name="search"></Icon>
                 </InputGroupText>
-                <Input type="text" placeholder="Search providers..." bind:value={searchQuery} />
+                <Input type="text" placeholder={$t("interface.search-providers")} bind:value={searchQuery} />
             </InputGroup>
         </Col>
     </Row>
 
     {#await providersQ}
-        Please wait...
+        {$t("interface.please-wait")}
     {:then providersR}
         {@const providers = providersR.data || []}
         <div class="table-responsive">
@@ -99,10 +100,10 @@
                 <thead>
                     <tr>
                         <th>ID</th>
-                        <th>Name</th>
-                        <th>Type</th>
-                        <th>Owner ID</th>
-                        <th>Actions</th>
+                        <th>{$t("interface.name")}</th>
+                        <th>{$t("interface.type")}</th>
+                        <th>{$t("interface.owner-id")}</th>
+                        <th>{$t("interface.actions")}</th>
                     </tr>
                 </thead>
                 <tbody>

@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { t } from "$lib/translations";
     import { FormGroup, Input } from "@sveltestrap/sveltestrap";
 
     import type { Domain } from "$lib/model/domain";
@@ -69,7 +70,7 @@
 </script>
 
 <div>
-    <h4 class="text-primary pb-1 border-bottom border-1">Brand Indicators for Message Identification</h4>
+    <h4 class="text-primary pb-1 border-bottom border-1">{$t("interface.brand-indicators-for-message-identification")}</h4>
 
     <form id="addSvcForm">
         <BasicInput
@@ -77,10 +78,10 @@
             index="v"
             specs={{
                 id: "v",
-                label: "Version",
+                label: $t("interface.version"),
                 placeholder: "BIMI1",
                 type: "string",
-                description: "Defines the version of BIMI to use.",
+                description: $t("interface.defines-the-version-of-bimi-to-use"),
             }}
             bind:value={val.v}
         />
@@ -90,10 +91,10 @@
             index="selector"
             specs={{
                 id: "selector",
-                label: "Selector",
+                label: $t("interface.selector-2"),
                 placeholder: "default",
                 type: "string",
-                description: "Name of the BIMI record. Use 'default' unless you publish multiple logos.",
+                description: $t("interface.name-of-the-bimi-record-use-default-unless-you-publish-multiple-logos"),
             }}
             bind:value={selector}
         />
@@ -102,11 +103,11 @@
             <Input
                 id="bimi-decline"
                 type="checkbox"
-                label="Decline to participate in BIMI"
+                label={$t("interface.decline-to-participate-in-bimi")}
                 bind:checked={decline}
             />
             <small class="form-text text-muted">
-                Publishes an explicit empty record so receivers know your domain has chosen not to participate in BIMI.
+                {$t("interface.publishes-an-explicit-empty-record-so-receivers-know-your-domain-has-chosen-not-to-partici")}
             </small>
         </FormGroup>
 
@@ -116,10 +117,10 @@
                 index="l"
                 specs={{
                     id: "l",
-                    label: "Logo",
+                    label: $t("interface.logo"),
                     placeholder: "https://example.com/logo.svg",
                     type: "string",
-                    description: "HTTPS URL of the SVG Tiny Portable/Secure logo.",
+                    description: $t("interface.https-url-of-the-svg-tiny-portable-secure-logo"),
                 }}
                 bind:value={val.l}
             />
@@ -129,10 +130,10 @@
                 index="a"
                 specs={{
                     id: "a",
-                    label: "Authority",
+                    label: $t("interface.authority"),
                     placeholder: "https://example.com/vmc.pem",
                     type: "string",
-                    description: "HTTPS URL of the Verified Mark Certificate (PEM). Required by Gmail and Yahoo.",
+                    description: $t("interface.https-url-of-the-verified-mark-certificate-pem-required-by-gmail-and-yahoo"),
                 }}
                 bind:value={val.a}
             />
@@ -142,10 +143,10 @@
                 index="e"
                 specs={{
                     id: "e",
-                    label: "Evidence",
+                    label: $t("interface.evidence"),
                     placeholder: "https://example.com/evidence",
                     type: "string",
-                    description: "HTTPS URL of an evidence document (optional).",
+                    description: $t("interface.https-url-of-an-evidence-document-optional"),
                 }}
                 bind:value={val.e}
             />

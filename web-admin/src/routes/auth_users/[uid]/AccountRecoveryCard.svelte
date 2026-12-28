@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { t } from "$lib/translations";
     import {
         Button,
         Card,
@@ -56,13 +57,13 @@
                 await navigator.clipboard.writeText(response.data);
             }
             toasts.addToast({
-                message: 'Recovery link generated and copied to clipboard',
+                message: $t("interface.recovery-link-generated-and-copied-to-clipboard"),
                 type: 'success',
                 timeout: 5000,
             });
         } catch (error) {
             toasts.addErrorToast({
-                message: 'Failed to generate recovery link: ' + error,
+                message: $t("interface.failed-to-generate-recovery-link") + error,
                 timeout: 10000,
             });
         } finally {
@@ -76,13 +77,13 @@
             const { error: err } = await postAuthByUidSendRecoverEmail({ path: { uid } });
             if (err) throw new Error((err as any)?.errmsg || String(err));
             toasts.addToast({
-                message: 'Recovery email sent successfully',
+                message: $t("interface.recovery-email-sent-successfully"),
                 type: 'success',
                 timeout: 5000,
             });
         } catch (error) {
             toasts.addErrorToast({
-                message: 'Failed to send recovery email: ' + error,
+                message: $t("interface.failed-to-send-recovery-email") + error,
                 timeout: 10000,
             });
         } finally {
@@ -95,7 +96,7 @@
     <CardHeader>
         <h5 class="mb-0">
             <Icon name="key"></Icon>
-            Account Recovery
+            {$t("interface.account-recovery")}
         </h5>
     </CardHeader>
     <CardBody class="d-flex flex-column gap-2">
@@ -110,7 +111,7 @@
             {:else}
                 <Icon name="link-45deg" class="me-2"></Icon>
             {/if}
-            Generate Recovery Link
+            {$t("interface.generate-recovery-link")}
         </Button>
 
         <Button
@@ -124,7 +125,7 @@
             {:else}
                 <Icon name="envelope" class="me-2"></Icon>
             {/if}
-            Send Recovery Email
+            {$t("interface.send-recovery-email")}
         </Button>
     </CardBody>
 </Card>

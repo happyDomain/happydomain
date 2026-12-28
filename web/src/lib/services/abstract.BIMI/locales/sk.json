@@ -1,0 +1,58 @@
+{
+    "compliance": {
+        "bimi": {
+            "hosted-no-host": {
+                "title": "Súbory nie sú nikde zverejnené",
+                "detail": "Záznam BIMI odkazuje na bimi.<domain>, kde treba nastaviť CNAME na túto inštanciu HappyDomain, aby mohla poskytovať logo a certifikát."
+            },
+            "hosted-no-logo": {
+                "title": "Nie je nahraté žiadne logo",
+                "detail": "HappyDomain nemá logo pre tento záznam. Stáva sa to po importe zóny: súbory sa z DNS nedajú obnoviť, nahraj ich znova."
+            },
+            "hosted-logo-no-title": {
+                "title": "Logo nemá prvok <title>",
+                "detail": "Profil SVG Tiny Portable/Secure vyžadovaný pre BIMI očakáva prvok <title> s názvom značky."
+            }
+        }
+    },
+    "services": {
+        "bimi-hosted": {
+            "title": "Identifikácia značky v e-mailoch (BIMI)",
+            "intro": "Zobrazuje logo tvojej značky pri e-mailoch v poštových klientoch, ktoré to podporujú. HappyDomain poskytuje logo a jeho certifikát a vytvorí záznam BIMI, ktorý na ne odkazuje.",
+            "requirements": "Väčšina poskytovateľov pošty (Gmail, Yahoo, Apple Mail) zobrazuje logo iba s certifikátom Verified Mark Certificate alebo Common Mark Certificate a pri úspešnom overení DMARC s politikou quarantine alebo reject.",
+            "selector": "Selektor",
+            "selector-desc": "Názov záznamu BIMI. Použi „default“, ak nezverejňuješ viacero log.",
+            "logo": "Logo",
+            "logo-desc": "Štvorcový súbor SVG s profilom SVG Tiny Portable/Secure (baseProfile=\"tiny-ps\") s veľkosťou najviac 32 KiB.",
+            "logo-upload": "Nahrať logo (SVG)",
+            "logo-none": "Zatiaľ nie je nahraté žiadne logo.",
+            "certificate": "Certifikát značky",
+            "certificate-desc": "Verified Mark Certificate (VMC) alebo Common Mark Certificate (CMC) vydaný pre tvoje logo, vo formáte PEM vrátane reťazca certifikátov.",
+            "certificate-upload": "Nahrať certifikát (PEM)",
+            "certificate-none": "Chýba certifikát: väčšina poskytovateľov pošty logo nezobrazí.",
+            "certificate-loaded": "Počet certifikátov v reťazci: {{count}}.",
+            "certificate-remove": "Odstrániť certifikát",
+            "hosting": "Poskytovanie súborov",
+            "hosting-desc": "HappyDomain poskytuje súbory na adrese bimi.{{domain}} cez CNAME smerujúci na túto inštanciu.",
+            "preview": "Vytvorený záznam",
+            "preview-no-hash": "Prehliadač nedokáže pomenovať súbory bez zabezpečeného spojenia: otvor HappyDomain cez HTTPS a záznam sa doplní.",
+            "preview-no-logo": "Záznam sa doplní po nahratí loga.",
+            "logo-too-large": "Logo je väčšie ako 32 KiB.",
+            "logo-not-svg": "Tento súbor nie je obrázok SVG.",
+            "logo-not-tiny-ps": "Logo musí používať profil SVG Tiny Portable/Secure (baseProfile=\"tiny-ps\").",
+            "logo-active-content": "Logo nesmie obsahovať skripty ani obsluhu udalostí.",
+            "logo-external-reference": "Logo nesmie odkazovať na externé zdroje.",
+            "certificate-too-large": "Súbor certifikátu je väčší ako 64 KiB.",
+            "certificate-not-pem": "Tento súbor nie je certifikát PEM.",
+            "certificate-not-only-certificates": "Súbor smie obsahovať iba certifikáty, nikdy súkromný kľúč."
+        }
+    },
+    "svcinfo": {
+        "abstract": {
+            "BIMI": {
+                "name": "BIMI (hostované logo)",
+                "description": "Zobraz logo svojej značky pri e-mailoch; logo a jeho certifikát poskytuje HappyDomain."
+            }
+        }
+    }
+}

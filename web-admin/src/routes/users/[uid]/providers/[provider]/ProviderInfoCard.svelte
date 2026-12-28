@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { t } from "$lib/translations";
     import { resolve } from "$app/paths";
     import { goto } from '$app/navigation';
     import {
@@ -87,14 +88,14 @@
             if (err) throw new Error((err as any)?.errmsg || String(err));
 
             toasts.addToast({
-                message: `Provider "${comment || provider._srctype}" has been updated successfully`,
+                message: $t("interface.provider-arg0-has-been-updated-successfully", { arg0: comment || provider._srctype }),
                 type: 'success',
                 timeout: 5000,
             });
 
             goto(resolve("/users/[uid]", { uid }));
         } catch (error) {
-            errorMessage = 'Failed to update provider: ' + error;
+            errorMessage = $t("interface.failed-to-update-provider") + error;
             toasts.addErrorToast({
                 message: errorMessage,
                 timeout: 10000,
@@ -115,7 +116,7 @@
             if (err) throw new Error((err as any)?.errmsg || String(err));
 
             toasts.addToast({
-                message: `Provider "${comment || provider._srctype}" has been deleted successfully`,
+                message: $t("interface.provider-arg0-has-been-deleted-successfully", { arg0: comment || provider._srctype }),
                 type: 'success',
                 timeout: 5000,
             });
@@ -123,7 +124,7 @@
             showDeleteModal = false;
             goto(resolve("/users/[uid]", { uid }));
         } catch (error) {
-            errorMessage = 'Failed to delete provider: ' + error;
+            errorMessage = $t("interface.failed-to-delete-provider") + error;
             toasts.addErrorToast({
                 message: errorMessage,
                 timeout: 10000,
@@ -138,7 +139,7 @@
 <Card class="mb-4">
     <CardHeader>
         <div class="d-flex justify-content-between align-items-center">
-            <h5 class="mb-0">Provider Information</h5>
+            <h5 class="mb-0">{$t("interface.provider-information")}</h5>
             {#if provider._srctype}
                 <Badge color="info">{provider._srctype}</Badge>
             {/if}
@@ -153,7 +154,7 @@
 
         <Form on:submit={handleSubmit}>
             <FormGroup>
-                <Label for="providerId">Provider ID</Label>
+                <Label for="providerId">{$t("interface.provider-id")}</Label>
                 <Input
                     type="text"
                     id="providerId"
@@ -164,7 +165,7 @@
             </FormGroup>
 
             <FormGroup>
-                <Label for="providerType">Provider Type</Label>
+                <Label for="providerType">{$t("interface.provider-type")}</Label>
                 <Input
                     type="text"
                     id="providerType"
@@ -175,7 +176,7 @@
             </FormGroup>
 
             <FormGroup>
-                <Label for="ownerId">Owner ID</Label>
+                <Label for="ownerId">{$t("interface.owner-id")}</Label>
                 <InputGroup>
                     <Input
                         type="text"
@@ -195,15 +196,15 @@
             </FormGroup>
 
             <FormGroup>
-                <Label for="comment">Comment / Description</Label>
+                <Label for="comment">{$t("interface.comment-description")}</Label>
                 <Input
                     type="text"
                     id="comment"
                     bind:value={comment}
-                    placeholder="e.g., OVH Production"
+                    placeholder={$t("interface.e-g-ovh-production")}
                 />
                 <small class="text-muted">
-                    A description to help identify this provider
+                    {$t("interface.a-description-to-help-identify-this-provider")}
                 </small>
             </FormGroup>
 
@@ -214,11 +215,11 @@
                     {:else}
                         <Icon name="check-circle" class="me-2"></Icon>
                     {/if}
-                    Save Changes
+                    {$t("interface.save-changes")}
                 </Button>
                 <Button type="button" color="secondary" outline href="/users/{uid}" disabled={loading || deleting}>
                     <Icon name="arrow-left" class="me-2"></Icon>
-                    Back to User
+                    {$t("interface.back-to-user")}
                 </Button>
                 <div class="ms-auto">
                     <Button
@@ -229,7 +230,7 @@
                         disabled={loading || deleting}
                     >
                         <Icon name="trash" class="me-2"></Icon>
-                        Delete Provider
+                        {$t("interface.delete-provider")}
                     </Button>
                 </div>
             </div>
@@ -239,17 +240,17 @@
 
 <Modal isOpen={showDeleteModal} toggle={() => showDeleteModal = false}>
     <ModalHeader toggle={() => showDeleteModal = false}>
-        Confirm Deletion
+        {$t("interface.confirm-deletion")}
     </ModalHeader>
     <ModalBody>
-        <p>Are you sure you want to delete this provider?</p>
+        <p>{$t("interface.are-you-sure-you-want-to-delete-this-provider")}</p>
         <Alert color="warning" class="mb-0">
-            <strong>Warning:</strong> This action cannot be undone. Deleting this provider may affect domains using it.
+            <strong>{$t("interface.warning")}</strong> {$t("interface.this-action-cannot-be-undone-deleting-this-provider-may-affect-domains-using-it")}
         </Alert>
     </ModalBody>
     <ModalFooter>
         <Button color="secondary" onclick={() => showDeleteModal = false} disabled={deleting}>
-            Cancel
+            {$t("interface.cancel")}
         </Button>
         <Button color="danger" onclick={handleDelete} disabled={deleting}>
             {#if deleting}
@@ -257,7 +258,7 @@
             {:else}
                 <Icon name="trash" class="me-2"></Icon>
             {/if}
-            Delete Provider
+            {$t("interface.delete-provider")}
         </Button>
     </ModalFooter>
 </Modal>

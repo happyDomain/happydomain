@@ -1,0 +1,10 @@
+{
+    "svcinfo": {
+        "abstract": {
+            "DomainVerification": {
+                "name": "Overenie domény",
+                "description": "Záznam na preukázanie kontroly nad doménou tretej strane."
+            }
+        }
+    }
+}

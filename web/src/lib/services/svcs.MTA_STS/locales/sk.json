@@ -1,0 +1,118 @@
+{
+    "compliance": {
+        "mta_sts": {
+            "wrong-owner-name": {
+                "title": "Záznam MTA-STS nie je na _mta-sts.{{name}}",
+                "detail": "Záznamy MTA-STS musia byť zverejnené na _mta-sts.<domain>."
+            },
+            "parse-error": {
+                "title": "Záznam MTA-STS sa nepodarilo spracovať",
+                "detail": "Hodnota TXT nezodpovedá záznamu MTA-STS vo formáte kľúč=hodnota."
+            },
+            "missing-version": {
+                "title": "Chýba v=STSv1",
+                "detail": "Záznam TXT MTA-STS musí začínať v=STSv1."
+            },
+            "invalid-version": {
+                "title": "Nepodporovaná verzia MTA-STS „{{version}}“",
+                "detail": "RFC 8461 definuje iba „STSv1“."
+            },
+            "missing-id": {
+                "title": "Chýba identifikátor politiky (id=)",
+                "detail": "MTA-STS vyžaduje identifikátor politiky; zmeň ho pri každej zmene súboru politiky."
+            },
+            "invalid-id": {
+                "title": "Neplatný identifikátor politiky „{{id}}“",
+                "detail": "Podľa RFC 8461, časti 3.1, musí id obsahovať 1 až 32 písmen alebo číslic."
+            },
+            "policy-dns-error": {
+                "title": "Hostiteľa mta-sts nemožno vyhľadať",
+                "detail": "Vyhľadanie názvu mta-sts.<domain> v DNS zlyhalo. Zverejni záznam A/AAAA, aby bola politika na {{url}} dostupná."
+            },
+            "policy-tls-error": {
+                "title": "Nadviazanie TLS s hostiteľom politiky zlyhalo",
+                "detail": "{{error}}"
+            },
+            "policy-not-found": {
+                "title": "Na {{url}} nie je súbor politiky",
+                "detail": "RFC 8461, časť 3.3: politika MUSÍ byť poskytovaná na tejto URL. Zverejni súbor alebo odstráň záznam TXT."
+            },
+            "policy-http-error": {
+                "title": "Načítanie politiky vrátilo HTTP {{code}}",
+                "detail": "Hostiteľ politiky odpovedal stavom mimo rozsahu 2xx; príjemcovia budú politiku považovať za chýbajúcu."
+            },
+            "policy-redirect": {
+                "title": "Hostiteľ politiky sa pokúsil o presmerovanie (HTTP {{code}})",
+                "detail": "RFC 8461, časť 3.3, zakazuje presmerovania URL politiky. Poskytuj súbor priamo na {{url}}."
+            },
+            "policy-fetch-error": {
+                "title": "Politiku sa nepodarilo načítať",
+                "detail": "{{error}}"
+            },
+            "policy-too-large": {
+                "title": "Obsah politiky je príliš veľký",
+                "detail": "Súbor na {{url}} presahuje limit 64 KiB. Politiky MTA-STS sú veľmi malé; skráť súbor."
+            },
+            "policy-missing-version": {
+                "title": "V súbore politiky chýba položka version",
+                "detail": "Na začiatok {{url}} pridaj riadok 'version: STSv1'."
+            },
+            "policy-invalid-version": {
+                "title": "Neznáma verzia politiky „{{version}}“",
+                "detail": "RFC 8461 definuje iba „STSv1“."
+            },
+            "policy-missing-mode": {
+                "title": "V súbore politiky chýba položka mode",
+                "detail": "Do {{url}} pridaj riadok 'mode: enforce' (alebo testing / none)."
+            },
+            "policy-invalid-mode": {
+                "title": "Neznámy režim politiky „{{mode}}“",
+                "detail": "Režim musí byť jeden z: enforce, testing, none."
+            },
+            "policy-mode-none": {
+                "title": "Režim politiky je „none“ (MTA-STS je prakticky vypnuté)",
+                "detail": "Príjemcovia sa budú správať, akoby nebola zverejnená žiadna politika. Keď politike dôveruješ, prejdi na enforce."
+            },
+            "policy-mode-testing": {
+                "title": "Režim politiky je „testing“",
+                "detail": "Príjemcovia budú hlásiť chyby, ale poštu doručia. Keď sú hlásenia bez chýb, prejdi na enforce."
+            },
+            "policy-missing-mx": {
+                "title": "V politike chýbajú položky mx",
+                "detail": "Politika {{mode}} musí uvádzať aspoň jeden vzor mx; inak nemožno doručiť žiadnu poštu."
+            },
+            "policy-missing-max-age": {
+                "title": "V súbore politiky chýba max_age",
+                "detail": "Pridaj riadok 'max_age: <seconds>'. Pri zavádzaní sú bežné hodnoty od 86400 (1 deň) do 604800 (1 týždeň), neskôr vyššie."
+            },
+            "policy-invalid-max-age": {
+                "title": "max_age politiky „{{maxAge}}“ je mimo rozsahu",
+                "detail": "max_age musí byť od 0 do 31557600 sekúnd (1 rok)."
+            },
+            "policy-short-max-age": {
+                "title": "max_age politiky je krátke ({{maxAge}} s)",
+                "detail": "RFC 8461 odporúča aspoň jeden týždeň. Krátke hodnoty obmedzujú využitie vyrovnávacej pamäte a nútia príjemcov často načítavať politiku."
+            },
+            "zone-no-mx": {
+                "title": "Politika uvádza vzory mx, ale zóna nemá záznamy MX",
+                "detail": "Príjemcovia odmietnu poštu pre túto doménu, pretože žiadny MX v koreni nezodpovedá politike na {{url}}."
+            },
+            "zone-mx-not-covered": {
+                "title": "MX „{{host}}“ nezodpovedá žiadnemu vzoru mx v politike",
+                "detail": "Odosielatelia vynucujúci politiku {{mode}} na {{url}} odmietnu doručenie tomuto hostiteľovi. Pridaj do politiky zodpovedajúcu položku mx."
+            },
+            "policy-mx-unused": {
+                "title": "Vzor mx „{{pattern}}“ nezodpovedá žiadnemu MX v zóne",
+                "detail": "Vzor uvedený na {{url}} nezodpovedá žiadnemu záznamu MX. Odstráň položku alebo pridaj chýbajúci záznam MX."
+            }
+        }
+    },
+    "svcinfo": {
+        "svcs": {
+            "MTA_STS": {
+                "name": "MTA-STS",
+                "description": "Vynútené zabezpečenie prenosu pošty SMTP cez TLS."
+            }
+        }
+    }
+}

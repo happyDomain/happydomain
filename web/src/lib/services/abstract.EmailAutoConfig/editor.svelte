@@ -207,42 +207,42 @@
 
     // ── UI metadata ──────────────────────────────────────────────────────
 
-    const authChoices = [
-        { value: "password-cleartext", label: "Password (cleartext, over TLS)" },
-        { value: "password-encrypted", label: "Password (encrypted)" },
+    const authChoices = $derived([
+        { value: "password-cleartext", label: $t("interface.password-cleartext-over-tls") },
+        { value: "password-encrypted", label: $t("interface.password-encrypted") },
         { value: "OAuth2", label: "OAuth2" },
         { value: "NTLM", label: "NTLM" },
-    ];
+    ]);
 
-    const incomingProtocols = [
-        { value: "imaps", label: "IMAPS (port 993, TLS)" },
-        { value: "imap", label: "IMAP (port 143, STARTTLS or plain)" },
-        { value: "pop3s", label: "POP3S (port 995, TLS)" },
-        { value: "pop3", label: "POP3 (port 110, STARTTLS or plain)" },
-    ];
+    const incomingProtocols = $derived([
+        { value: "imaps", label: $t("interface.imaps-port-993-tls") },
+        { value: "imap", label: $t("interface.imap-port-143-starttls-or-plain") },
+        { value: "pop3s", label: $t("interface.pop3s-port-995-tls") },
+        { value: "pop3", label: $t("interface.pop3-port-110-starttls-or-plain") },
+    ]);
 
-    const outgoingProtocols = [
-        { value: "submission", label: "Submission (port 587, STARTTLS)" },
-        { value: "submissions", label: "Submissions (port 465, TLS)" },
-    ];
+    const outgoingProtocols = $derived([
+        { value: "submission", label: $t("interface.submission-port-587-starttls") },
+        { value: "submissions", label: $t("interface.submissions-port-465-tls") },
+    ]);
 
-    const usernameFormats = [
-        { value: "%EMAILADDRESS%", label: "Full email address (user@example.com)" },
-        { value: "%EMAILLOCALPART%", label: "Local part only (user)" },
-    ];
+    const usernameFormats = $derived([
+        { value: "%EMAILADDRESS%", label: $t("interface.full-email-address-user-example-com") },
+        { value: "%EMAILLOCALPART%", label: $t("interface.local-part-only-user") },
+    ]);
 
     let portWarning = $derived.by(() => {
         const issues: string[] = [];
         if (incomingPort && (incomingPort < 1 || incomingPort > 65535))
-            issues.push("Incoming port must be between 1 and 65535");
+            issues.push($t("interface.incoming-port-must-be-between-1-and-65535"));
         if (outgoingPort && (outgoingPort < 1 || outgoingPort > 65535))
-            issues.push("Outgoing port must be between 1 and 65535");
+            issues.push($t("interface.outgoing-port-must-be-between-1-and-65535"));
         const inDef = incomingDefaults[incomingType];
         const outDef = outgoingDefaults[outgoingType];
         if (incomingPort && inDef && incomingPort !== inDef)
-            issues.push(`Non-standard port ${incomingPort} for ${incomingType}`);
+            issues.push($t("interface.non-standard-port-arg0-for-arg1", { arg0: incomingPort, arg1: incomingType }));
         if (outgoingPort && outDef && outgoingPort !== outDef)
-            issues.push(`Non-standard port ${outgoingPort} for ${outgoingType}`);
+            issues.push($t("interface.non-standard-port-arg0-for-arg1", { arg0: outgoingPort, arg1: outgoingType }));
         return issues;
     });
 </script>
@@ -450,7 +450,7 @@
             label: $t("services.email-autoconfig.display-name", {
                 default: "Provider Display Name",
             }),
-            placeholder: "Example Mail",
+            placeholder: $t("interface.example-mail"),
             type: "string",
         }}
         bind:value={value.displayName}
@@ -462,7 +462,7 @@
         specs={{
             id: "displayShortName",
             label: $t("services.email-autoconfig.display-short-name", { default: "Short Name" }),
-            placeholder: "Example",
+            placeholder: $t("interface.example"),
             type: "string",
         }}
         bind:value={value.displayShortName}

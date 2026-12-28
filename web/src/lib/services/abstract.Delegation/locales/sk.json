@@ -1,0 +1,70 @@
+{
+    "compliance": {
+        "ns": {
+            "no-nameserver": {
+                "title": "Delegovanie nemá žiadny menný server",
+                "detail": "Delegovanie bez záznamu NS spôsobí nedostupnosť subdomény. Pridaj aspoň jeden menný server, ideálne dva."
+            },
+            "single-nameserver": {
+                "title": "„{{subdomain}}“ je delegovaná iba na jeden menný server",
+                "detail": "RFC 1034 vyžaduje aspoň dva menné servery na samostatných strojoch: pri jednom bude subdoména nedostupná počas každého jeho výpadku."
+            },
+            "invalid-target": {
+                "title": "Neplatný menný server „{{target}}“",
+                "detail": "Menný server musí byť zadaný platným názvom hostiteľa podľa RFC 1035."
+            },
+            "duplicate-target": {
+                "title": "Duplicitný menný server „{{target}}“",
+                "detail": "Rovnaký menný server je uvedený viackrát. Ponechaj iba jeden záznam."
+            },
+            "missing-glue": {
+                "title": "„{{target}}“ potrebuje pomocný záznam glue",
+                "detail": "Tento menný server je v doméne „{{subdomain}}“, teda v zóne, ktorú obsluhuje. DNS resolver nájde jeho adresu iba tu, v nadradenej zóne. Pridaj službu Server s jeho záznamami A/AAAA alebo použi menný server mimo delegovanej subdomény."
+            },
+            "target-is-cname": {
+                "title": "Menný server „{{target}}“ je alias",
+                "detail": "RFC 2181, časť 10.3, vyžaduje, aby cieľ záznamu NS bol názov hostiteľa, nikdy CNAME."
+            },
+            "target-no-address": {
+                "title": "Menný server „{{target}}“ nemá v tejto zóne záznam A/AAAA",
+                "detail": "Pridaj pre tento názov službu Server alebo skontroluj úplný doménový názov menného servera."
+            },
+            "ds-without-ns": {
+                "title": "Záznam DS bez menného servera",
+                "detail": "DS oznamuje resolverom, že delegovaná zóna je podpísaná. Bez príslušných záznamov NS zlyhá overenie celého podstromu namiesto jeho jednoduchej nedostupnosti."
+            },
+            "ds-invalid-keytag": {
+                "title": "Identifikátor kľúča DS „{{keytag}}“ je mimo rozsahu",
+                "detail": "Identifikátor kľúča je 16-bitové celé číslo bez znamienka (0..65535)."
+            },
+            "ds-unknown-digest-type": {
+                "title": "Neznámy typ odtlačku DS „{{digesttype}}“",
+                "detail": "Definované typy odtlačkov sú SHA-1 (1), SHA-256 (2), GOST (3) a SHA-384 (4). Skopíruj záznam DS od registrátora alebo zo svojho podpisovacieho nástroja."
+            },
+            "ds-digest-length": {
+                "title": "Odtlačok DS má mať {{expected}} hexadecimálnych znakov, nie {{got}}",
+                "detail": "Odtlačok nezodpovedá uvedenému typu, preto žiadny resolver nedokáže delegovanie overiť. Skopíruj záznam DS zo svojho podpisovacieho nástroja znova."
+            },
+            "ds-sha1": {
+                "title": "Tento DS používa odtlačok SHA-1",
+                "detail": "RFC 8624 označuje SHA-1 za zastaraný. Zverejni odtlačok SHA-256 a over, či register ešte vyžaduje aj SHA-1."
+            },
+            "ds-deprecated-algorithm": {
+                "title": "Algoritmus DS {{algorithm}} je zastaraný",
+                "detail": "RFC 8624 neodporúča tento podpisový algoritmus. Vymeň kľúč delegovanej zóny za ECDSAP256SHA256 (13) alebo ED25519 (15)."
+            },
+            "ds-duplicate": {
+                "title": "Duplicitný záznam DS pre identifikátor kľúča {{keytag}}",
+                "detail": "Rovnaký odtlačok je zverejnený dvakrát. Ponechaj iba jeden záznam."
+            }
+        }
+    },
+    "svcinfo": {
+        "abstract": {
+            "Delegation": {
+                "name": "Delegovanie",
+                "description": "Deleguj túto subdoménu na iný menný server"
+            }
+        }
+    }
+}

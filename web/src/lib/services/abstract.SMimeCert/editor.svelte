@@ -95,9 +95,9 @@
         index="username"
         specs={{
             id: "username",
-            label: "Username",
+            label: $t("interface.username"),
             description:
-                "Email username (e.g., 'user' for user@domain.com). Its SHA-256 hash, truncated to 28 bytes, will be computed automatically.",
+                $t("interface.email-username-e-g-user-for-user-domain-com-its-sha-256-hash-truncated-to-28-bytes-will-be"),
             type: "string",
             placeholder: "user",
         }}
@@ -109,10 +109,10 @@
         index="name-hash"
         specs={{
             id: "name-hash",
-            label: "Name Hash",
+            label: $t("interface.name-hash"),
             description: value["username"]
-                ? "SHA-256 hash of the username, truncated to 28 bytes (used as subdomain prefix)"
-                : "SHA-256 hash of the username, truncated to 28 bytes (in hex). Edit directly or provide username above.",
+                ? $t("interface.sha-256-hash-of-the-username-truncated-to-28-bytes-used-as-subdomain-prefix")
+                : $t("interface.sha-256-hash-of-the-username-truncated-to-28-bytes-in-hex-edit-directly-or-provide-usernam"),
             type: "string",
             placeholder: "c93f1e400f26708f98cb19d936620da35eec8f72e57f9eec01c1afd6",
         }}
@@ -124,10 +124,10 @@
         index="certificate"
         specs={{
             id: "certificate",
-            label: "Certificate",
-            description: "Base64-encoded S/MIME certificate data",
+            label: $t("interface.certificate"),
+            description: $t("interface.base64-encoded-s-mime-certificate-data"),
             type: "string",
-            placeholder: "Enter the S/MIME certificate",
+            placeholder: $t("interface.enter-the-s-mime-certificate"),
         }}
         bind:value={value["smimea"]!.Certificate}
     />

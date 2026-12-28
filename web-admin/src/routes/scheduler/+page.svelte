@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { t } from "$lib/translations";
     import { onMount } from "svelte";
     import {
         Badge,
@@ -60,7 +61,7 @@
             if (err) throw new Error(String(err));
             status = data ?? null;
         } catch (e: any) {
-            error = e.message ?? "Unknown error";
+            error = e.message ?? $t("interface.unknown-error-2");
         } finally {
             loading = false;
         }
@@ -76,7 +77,7 @@
             if (err) throw new Error(String(err));
             status = data ?? null;
         } catch (e: any) {
-            error = e.message ?? "Unknown error";
+            error = e.message ?? $t("interface.unknown-error-2");
         } finally {
             toggling = false;
         }
@@ -90,7 +91,7 @@
             if (err) throw new Error(String(err));
             await fetchStatus();
         } catch (e: any) {
-            error = e.message ?? "Unknown error";
+            error = e.message ?? $t("interface.unknown-error-2");
         } finally {
             rescheduling = false;
         }
@@ -104,9 +105,9 @@
         <Col>
             <h1 class="display-5">
                 <Icon name="clock-history"></Icon>
-                Scheduler
+                {$t("interface.scheduler")}
             </h1>
-            <p class="text-muted lead">Monitor and control the checker scheduler</p>
+            <p class="text-muted lead">{$t("interface.monitor-and-control-the-checker-scheduler")}</p>
         </Col>
     </Row>
 
@@ -120,7 +121,7 @@
     {#if loading}
         <div class="d-flex align-items-center gap-2">
             <Spinner size="sm" />
-            <span>Loading scheduler status...</span>
+            <span>{$t("interface.loading-scheduler-status")}</span>
         </div>
     {:else if status}
         <Card class="mb-4">
@@ -128,11 +129,11 @@
                 <div class="d-flex justify-content-between align-items-center">
                     <span>
                         <Icon name="info-circle-fill"></Icon>
-                        Scheduler Status
+                        {$t("interface.scheduler-status")}
                     </span>
                     <div class="d-flex gap-2">
                         <Button size="sm" color="secondary" outline onclick={fetchStatus}>
-                            <Icon name="arrow-clockwise"></Icon> Refresh
+                            <Icon name="arrow-clockwise"></Icon> {$t("interface.refresh")}
                         </Button>
                         <Button
                             size="sm"
@@ -143,10 +144,8 @@
                             {#if toggling}
                                 <Spinner size="sm" />
                             {:else if status.running}
-                                <Icon name="stop-fill"></Icon> Stop
-                            {:else}
-                                <Icon name="play-fill"></Icon> Start
-                            {/if}
+                                <Icon name="stop-fill"></Icon> {$t("interface.stop")}{:else}
+                                <Icon name="play-fill"></Icon> {$t("interface.start")}{/if}
                         </Button>
                         <Button
                             size="sm"
@@ -158,8 +157,7 @@
                             {#if rescheduling}
                                 <Spinner size="sm" />
                             {:else}
-                                <Icon name="calendar2-check"></Icon> Rebuild queue
-                            {/if}
+                                <Icon name="calendar2-check"></Icon> {$t("interface.rebuild-queue")}{/if}
                         </Button>
                     </div>
                 </div>
@@ -167,15 +165,15 @@
             <CardBody>
                 <div class="d-flex gap-4 align-items-center">
                     <div>
-                        <small class="text-muted d-block">Status</small>
+                        <small class="text-muted d-block">{$t("interface.status")}</small>
                         {#if status.running}
-                            <Badge color="success"><Icon name="play-fill"></Icon> Running</Badge>
+                            <Badge color="success"><Icon name="play-fill"></Icon> {$t("interface.running")}</Badge>
                         {:else}
-                            <Badge color="secondary"><Icon name="stop-fill"></Icon> Stopped</Badge>
+                            <Badge color="secondary"><Icon name="stop-fill"></Icon> {$t("interface.stopped")}</Badge>
                         {/if}
                     </div>
                     <div>
-                        <small class="text-muted d-block">Jobs in queue</small>
+                        <small class="text-muted d-block">{$t("interface.jobs-in-queue")}</small>
                         <strong>{status.job_count ?? 0}</strong>
                     </div>
                 </div>
@@ -185,7 +183,7 @@
         <Card>
             <CardHeader>
                 <Icon name="list-ol"></Icon>
-                Next scheduled jobs
+                {$t("interface.next-scheduled-jobs")}
                 <Badge color="secondary" class="ms-2">{status.next_jobs?.length ?? 0}</Badge>
             </CardHeader>
             <CardBody class="p-0">
@@ -193,17 +191,17 @@
                     <Table hover class="mb-0">
                         <thead>
                             <tr>
-                                <th>Checker</th>
-                                <th>Target</th>
-                                <th>Interval</th>
-                                <th>Next run</th>
+                                <th>{$t("interface.checker")}</th>
+                                <th>{$t("interface.target")}</th>
+                                <th>{$t("interface.interval")}</th>
+                                <th>{$t("interface.next-run")}</th>
                             </tr>
                         </thead>
                         <tbody>
                             {#if !status.next_jobs || status.next_jobs.length === 0}
                                 <tr>
                                     <td colspan="4" class="text-center text-muted py-3">
-                                        No jobs scheduled
+                                        {$t("interface.no-jobs-scheduled")}
                                     </td>
                                 </tr>
                             {:else}
@@ -219,7 +217,7 @@
                                                     color="info"
                                                     class="me-1"
                                                 >
-                                                    domain
+                                                    {$t("interface.domain-2")}
                                                 </Badge>
                                             {/if}
                                             {#if job.target?.serviceId}
@@ -228,7 +226,7 @@
                                                     color="warning"
                                                     class="me-1"
                                                 >
-                                                    service
+                                                    {$t("interface.service")}
                                                 </Badge>
                                             {/if}
                                             {#if job.target?.userId}
@@ -237,7 +235,7 @@
                                                     color="secondary"
                                                     class="me-1"
                                                 >
-                                                    user
+                                                    {$t("interface.user-2")}
                                                 </Badge>
                                             {/if}
                                             {#if !job.target?.domainId && !job.target?.serviceId && !job.target?.userId}

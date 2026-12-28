@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { t } from "$lib/translations";
     import TableRecords from "$lib/components/records/TableRecords.svelte";
     import DomainNameInput from "$lib/components/inputs/DomainName.svelte";
     import RawInput from "$lib/components/inputs/raw.svelte";
@@ -44,18 +45,18 @@
     }
 
     // Service type configurations with their prefixes
-    const services = [
-        { key: "submission", prefix: "_submission._tcp", label: "Email Submission" },
+    const services = $derived([
+        { key: "submission", prefix: "_submission._tcp", label: $t("interface.email-submission") },
         {
             key: "submissions",
             prefix: "_submissions._tcp",
-            label: "Email Submission over TLS (RFC 8314)",
+            label: $t("interface.email-submission-over-tls-rfc-8314"),
         },
         { key: "imap", prefix: "_imap._tcp", label: "IMAP" },
-        { key: "imaps", prefix: "_imaps._tcp", label: "IMAP over TLS" },
+        { key: "imaps", prefix: "_imaps._tcp", label: $t("interface.imap-over-tls") },
         { key: "pop3", prefix: "_pop3._tcp", label: "POP3" },
-        { key: "pop3s", prefix: "_pop3s._tcp", label: "POP3 over TLS" },
-    ];
+        { key: "pop3s", prefix: "_pop3s._tcp", label: $t("interface.pop3-over-tls") },
+    ]);
 
     // One-time init: split records from srv into per-service arrays
     {
@@ -91,15 +92,7 @@
             rrtype="SRV"
         >
             {#snippet header(field: string)}
-                {#if field == "Priority"}
-                    Priority
-                {:else if field == "Weight"}
-                    Weight
-                {:else if field == "Port"}
-                    Port
-                {:else if field == "Target"}
-                    Target
-                {/if}
+                {#if field == "Priority"}{$t("interface.priority")}{:else if field == "Weight"}{$t("interface.weight")}{:else if field == "Port"}{$t("interface.port")}{:else if field == "Target"}{$t("interface.target")}{/if}
             {/snippet}
             {#snippet field(idx: number, field: string)}
                 {@const serviceArray = (value as any)[service.key] as Array<dnsTypeSRV>}

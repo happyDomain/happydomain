@@ -127,7 +127,7 @@
             {$t("domains.actions.upload")}
         </DropdownItem>
         <DropdownItem divider />
-        <DropdownItem disabled title="Coming soon...">
+        <DropdownItem disabled title={$t("interface.coming-soon")}>
             {$t("domains.actions.share")}
         </DropdownItem>
         <DropdownItem on:click={() => ctrlDomainDelete.Open()}>

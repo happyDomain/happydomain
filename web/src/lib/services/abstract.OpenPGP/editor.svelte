@@ -99,9 +99,9 @@
         index="username"
         specs={{
             id: "username",
-            label: "Username",
+            label: $t("interface.username"),
             description:
-                "Email username (e.g., 'user' for user@domain.com). Its SHA-256 hash, truncated to 28 bytes, will be computed automatically.",
+                $t("interface.email-username-e-g-user-for-user-domain-com-its-sha-256-hash-truncated-to-28-bytes-will-be"),
             type: "string",
             placeholder: "user",
         }}
@@ -113,10 +113,10 @@
         index="name-hash"
         specs={{
             id: "name-hash",
-            label: "Name Hash",
+            label: $t("interface.name-hash"),
             description: value["username"]
-                ? "SHA-256 hash of the username, truncated to 28 bytes (used as subdomain prefix)"
-                : "SHA-256 hash of the username, truncated to 28 bytes (in hex). Edit directly or provide username above.",
+                ? $t("interface.sha-256-hash-of-the-username-truncated-to-28-bytes-used-as-subdomain-prefix")
+                : $t("interface.sha-256-hash-of-the-username-truncated-to-28-bytes-in-hex-edit-directly-or-provide-usernam"),
             type: "string",
             placeholder: "c93f1e400f26708f98cb19d936620da35eec8f72e57f9eec01c1afd6",
         }}
@@ -129,10 +129,10 @@
             index="public-key"
             specs={{
                 id: "public-key",
-                label: "Public Key",
-                description: "Base64-encoded OpenPGP public key data",
+                label: $t("interface.public-key"),
+                description: $t("interface.base64-encoded-openpgp-public-key-data"),
                 type: "string",
-                placeholder: "Enter the OpenPGP public key",
+                placeholder: $t("interface.enter-the-openpgp-public-key"),
             }}
             bind:value={value["openpgpkey"].PublicKey}
         />

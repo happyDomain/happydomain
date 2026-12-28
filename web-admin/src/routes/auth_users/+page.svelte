@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { t } from "$lib/translations";
     import {
         Button,
         Col,
@@ -42,7 +43,7 @@
     let searchQuery = $state("");
 
     async function sendInvitation() {
-        const email = prompt("Enter the email address to invite:");
+        const email = prompt($t("interface.enter-the-email-address-to-invite"));
         if (!email) {
             return;
         }
@@ -57,13 +58,13 @@
             // Refresh the auth users list
             authUsersQ = getAuth();
             toasts.addToast({
-                message: `Invitation sent to "${email}" successfully`,
+                message: $t("interface.invitation-sent-to-arg0-successfully", { arg0: email }),
                 type: "success",
                 timeout: 5000,
             });
         } catch (error) {
             toasts.addErrorToast({
-                message: "Failed to send invitation: " + error,
+                message: $t("interface.failed-to-send-invitation") + error,
                 timeout: 10000,
             });
         }
@@ -75,23 +76,23 @@
         <Col md={8}>
             <h1 class="display-5">
                 <Icon name="shield-lock-fill"></Icon>
-                Auth User Management
+                {$t("interface.auth-user-management")}
             </h1>
             <p class="d-flex gap-3 align-items-center text-muted">
-                <span class="lead"> Manage all authentication accounts </span>
+                <span class="lead"> {$t("interface.manage-all-authentication-accounts")} </span>
                 {#await authUsersQ then authUsersR}
-                    <span>Total: {authUsersR.data?.length ?? 0} auth users</span>
+                    <span>{$t("interface.total-2")} {authUsersR.data?.length ?? 0} {$t("interface.auth-users")}</span>
                 {/await}
             </p>
         </Col>
         <Col md={4} class="text-end d-flex gap-2 justify-content-md-end align-items-start">
             <Button color="primary" outline onclick={sendInvitation}>
                 <Icon name="envelope-plus"></Icon>
-                Send Invitation
+                {$t("interface.send-invitation")}
             </Button>
             <Button color="primary" href="/auth_users/new">
                 <Icon name="plus-circle"></Icon>
-                Create Auth User
+                {$t("interface.create-auth-user")}
             </Button>
         </Col>
     </Row>
@@ -102,13 +103,13 @@
                 <InputGroupText>
                     <Icon name="search"></Icon>
                 </InputGroupText>
-                <Input type="text" placeholder="Search auth users..." bind:value={searchQuery} />
+                <Input type="text" placeholder={$t("interface.search-auth-users")} bind:value={searchQuery} />
             </InputGroup>
         </Col>
     </Row>
 
     {#await authUsersQ}
-        Please wait...
+        {$t("interface.please-wait")}
     {:then authUsersR}
         {@const authUsers = authUsersR.data}
         <div class="table-responsive">
@@ -116,10 +117,10 @@
                 <thead>
                     <tr>
                         <th>ID</th>
-                        <th>Email</th>
-                        <th>Created</th>
-                        <th>Last login</th>
-                        <th>Actions</th>
+                        <th>{$t("interface.email")}</th>
+                        <th>{$t("interface.created")}</th>
+                        <th>{$t("interface.last-login")}</th>
+                        <th>{$t("interface.actions")}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -145,7 +146,7 @@
                                     onclick={async () => {
                                         if (
                                             confirm(
-                                                `Are you sure you want to delete auth user "${authUser.email}"?`,
+                                                $t("interface.are-you-sure-you-want-to-delete-auth-user-arg0", { arg0: authUser.email }),
                                             )
                                         ) {
                                             try {
@@ -159,13 +160,13 @@
                                                 // Refresh the auth users list
                                                 authUsersQ = getAuth();
                                                 toasts.addToast({
-                                                    message: `Auth user "${authUser.email}" has been deleted successfully`,
+                                                    message: $t("interface.auth-user-arg0-has-been-deleted-successfully", { arg0: authUser.email }),
                                                     type: "success",
                                                     timeout: 5000,
                                                 });
                                             } catch (error) {
                                                 toasts.addErrorToast({
-                                                    message: "Failed to delete auth user: " + error,
+                                                    message: $t("interface.failed-to-delete-auth-user") + error,
                                                     timeout: 10000,
                                                 });
                                             }

@@ -12,7 +12,7 @@
 
 <AuthCard
     src="/img/signup.webp"
-    alt="A person with a backpack walking into a greenhouse, overlooking a green city"
+    alt={$t("interface.a-person-with-a-backpack-walking-into-a-greenhouse-overlooking-a-green-city")}
 >
     <h1 class="h2 mb-2">{$t("account.signup.title")}</h1>
     <p class="text-body-secondary mb-4">{$t("account.signup.join-call")}</p>

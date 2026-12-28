@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { t } from "$lib/translations";
     import { goto } from '$app/navigation';
     import { authLinks } from '$links';
 
@@ -64,19 +65,19 @@
             }
 
             if (!response.ok) {
-                alert("Backup failed!");
+                alert($t("interface.backup-failed"));
                 return;
             }
 
             downloadBlob(await response.blob(), "happydomain-backup.json", "application/json");
         } catch (err) {
             console.error("Error:", err);
-            alert("Backup failed!");
+            alert($t("interface.backup-failed"));
         }
     }
 
     async function restoreBackup() {
-        if (!confirm("Warning: This will overwrite the existing data. Continue?"))
+        if (!confirm($t("interface.warning-this-will-overwrite-the-existing-data-continue")))
             return;
 
         if (!file) return;
@@ -88,7 +89,7 @@
             try {
                 datajson = JSON.parse(text);
             } catch {
-                alert("The file is not valid JSON!");
+                alert($t("interface.the-file-is-not-valid-json"));
                 return;
             }
 
@@ -97,22 +98,22 @@
                 throw new Error((response.error as any)?.errmsg || String(response.error));
             }
 
-            alert("Database restored successfully!");
+            alert($t("interface.database-restored-successfully"));
         } catch (err) {
             console.error("Error:", err);
-            alert("Restore failed!");
+            alert($t("interface.restore-failed"));
         }
     }
 </script>
 
 <div class="card {className}">
     <div class="card-body">
-        <h3 class="h5 mb-3">Backup and restore</h3>
+        <h3 class="h5 mb-3">{$t("interface.backup-and-restore")}</h3>
         <div class="row g-3">
             <div class="col-12">
                 <button type="button" class="btn btn-primary w-100" onclick={downloadBackup}>
                     <i class="bi bi-download me-2"></i>
-                    Download Database Backup
+                    {$t("interface.download-database-backup")}
                 </button>
             </div>
             <div class="col-12">
@@ -130,7 +131,7 @@
                         onclick={restoreBackup}
                     >
                         <i class="bi bi-upload me-2"></i>
-                        Restore
+                        {$t("interface.restore")}
                     </button>
                 </div>
             </div>

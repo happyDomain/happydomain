@@ -90,12 +90,12 @@
                 }
             })
             .catch((e) => {
-                console.warn("Failed to load execution observations", e);
+                console.warn($t("interface.failed-to-load-execution-observations"), e);
                 reportViewMode.set("rules");
             });
         getScopedExecutionResults(scopeArg, checkerIdArg, execIdArg)
             .then((e) => (evaluationData = e))
-            .catch((e) => console.warn("Failed to load execution results", e));
+            .catch((e) => console.warn($t("interface.failed-to-load-execution-results"), e));
         if (execution.status === 3) {
             reportViewMode.set("rules");
         } else if (checkerInfo.has_html_report) {
@@ -112,7 +112,7 @@
                     metricsData = m;
                 })
                 .catch((e) => {
-                    console.warn("Failed to load execution metrics", e);
+                    console.warn($t("interface.failed-to-load-execution-metrics"), e);
                     if ($reportViewMode == "metrics") reportViewMode.set("rules");
                     disableMetrics.set(true);
                 });
@@ -138,7 +138,7 @@
                     loading = false;
                 }
             } catch (e) {
-                console.warn("Failed to poll execution status", e);
+                console.warn($t("interface.failed-to-poll-execution-status"), e);
             }
         }, 3000);
     }

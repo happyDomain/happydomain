@@ -1,0 +1,58 @@
+{
+    "compliance": {
+        "srv": {
+            "invalid-owner": {
+                "title": "„{{name}}“ nie je platný názov služby",
+                "detail": "RFC 2782 určuje názov záznamu SRV ako _service._protocol, napríklad _sip._tcp. Softvér hľadajúci službu ju pod iným názvom nenájde."
+            },
+            "unavailable-with-others": {
+                "title": "Cieľ „.“ nemôže existovať spolu so skutočným cieľom",
+                "detail": "RFC 2782 používa cieľ „.“ na oznámenie, že služba určite nie je dostupná. Odstráň ho alebo ho ponechaj ako jediný záznam v množine."
+            },
+            "invalid-target": {
+                "title": "Neplatný cieľ „{{target}}“",
+                "detail": "Cieľ záznamu SRV musí byť platný názov hostiteľa alebo „.“ na oznámenie nedostupnej služby."
+            },
+            "invalid-priority": {
+                "title": "Priorita „{{value}}“ je mimo rozsahu",
+                "detail": "Priorita záznamu SRV je 16-bitové celé číslo bez znamienka (0..65535). Najnižšia má prednosť."
+            },
+            "invalid-weight": {
+                "title": "Váha „{{value}}“ je mimo rozsahu",
+                "detail": "Váha záznamu SRV je 16-bitové celé číslo bez znamienka (0..65535). Rozdeľuje záťaž medzi záznamy s rovnakou prioritou."
+            },
+            "invalid-port": {
+                "title": "Port „{{value}}“ je mimo rozsahu",
+                "detail": "Číslo portu je 16-bitové celé číslo bez znamienka (0..65535)."
+            },
+            "port-zero": {
+                "title": "Port 0 pri skutočnom cieli",
+                "detail": "Na porte 0 nemôže služba počúvať. Použi port služby alebo cieľ „.“ na oznámenie nedostupnosti."
+            },
+            "target-is-cname": {
+                "title": "Cieľ „{{target}}“ je alias",
+                "detail": "RFC 2782 vyžaduje, aby cieľ záznamu SRV bol názov hostiteľa, nikdy CNAME."
+            },
+            "target-no-address": {
+                "title": "Cieľ „{{target}}“ nemá v tejto zóne záznam A/AAAA",
+                "detail": "Pridaj pre tento názov službu Server alebo skontroluj úplný doménový názov cieľa."
+            },
+            "duplicate": {
+                "title": "Duplicitný cieľ „{{target}}“ na porte {{port}}",
+                "detail": "Rovnaký hostiteľ a port sa vyskytuje viackrát. Ponechaj iba jeden záznam."
+            },
+            "zero-weight-mixed": {
+                "title": "Váha 0 popri nenulových váhach pri priorite {{priority}}",
+                "detail": "V rámci rovnakej priority sa záťaž rozdeľuje podľa váh: záznam s váhou 0 sa vyberie iba pri nedostupnosti všetkých ostatných záznamov danej priority. Ak má prijímať časť prevádzky, priraď mu váhu."
+            }
+        }
+    },
+    "svcinfo": {
+        "svcs": {
+            "UnknownSRV": {
+                "name": "Záznam služby",
+                "description": "Oznamuje príslušnému softvéru existenciu danej služby v doméne."
+            }
+        }
+    }
+}

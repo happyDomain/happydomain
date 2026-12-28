@@ -1,0 +1,10 @@
+{
+    "svcinfo": {
+        "abstract": {
+            "CardDAV": {
+                "name": "CardDAV (adresár kontaktov)",
+                "description": "Oznám server adresára kontaktov CardDAV pre doménu pomocou záznamov SRV (RFC 6764)."
+            }
+        }
+    }
+}

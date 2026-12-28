@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { t } from "$lib/translations";
     import {
         Col,
         Container,
@@ -37,10 +38,10 @@
         <Col md={8}>
             <h1 class="display-5">
                 <Icon name="key"></Icon>
-                Session Management
+                {$t("interface.session-management")}
             </h1>
             <p class="lead text-muted">
-                Manage all user sessions
+                {$t("interface.manage-all-user-sessions")}
             </p>
         </Col>
     </Row>

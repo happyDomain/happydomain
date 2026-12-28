@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { t } from "$lib/translations";
     import TableRecords from "$lib/components/records/TableRecords.svelte";
     import DomainNameInput from "$lib/components/inputs/DomainName.svelte";
     import RawInput from "$lib/components/inputs/raw.svelte";
@@ -75,8 +76,8 @@
         index="service"
         specs={{
             id: "service",
-            label: "Service Name",
-            description: "The symbolic name of the desired service",
+            label: $t("interface.service-name"),
+            description: $t("interface.the-symbolic-name-of-the-desired-service"),
             type: "string",
             placeholder: "http",
         }}
@@ -88,8 +89,8 @@
         index="protocol"
         specs={{
             id: "protocol",
-            label: "Protocol",
-            description: "Protocol used to establish the connection",
+            label: $t("interface.protocol-2"),
+            description: $t("interface.protocol-used-to-establish-the-connection"),
             type: "string",
             choices: ["tcp", "udp"],
         }}
@@ -104,15 +105,7 @@
         rrtype="SRV"
     >
         {#snippet header(field: string)}
-            {#if field == "Priority"}
-                Priority
-            {:else if field == "Weight"}
-                Weight
-            {:else if field == "Port"}
-                Port
-            {:else if field == "Target"}
-                Target
-            {/if}
+            {#if field == "Priority"}{$t("interface.priority")}{:else if field == "Weight"}{$t("interface.weight")}{:else if field == "Port"}{$t("interface.port")}{:else if field == "Target"}{$t("interface.target")}{/if}
         {/snippet}
         {#snippet field(idx: number, field: string)}
             {#if srvArray && srvArray[idx]}

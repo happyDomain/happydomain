@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { formMessage } from "$lib/form-messages";
     import { run } from "svelte/legacy";
 
     import ResourceInput from "$lib/components/inputs/Resource.svelte";
@@ -49,9 +50,9 @@
 </script>
 
 <div {...rest}>
-    {#if form.beforeText}
+    {#if formMessage($t, form.beforeText)}
         <p class="lead text-indent">
-            {form.beforeText}
+            {formMessage($t, form.beforeText)}
         </p>
     {:else}
         <p>
@@ -73,9 +74,9 @@
         {/each}
     {/if}
 
-    {#if form.afterText}
+    {#if formMessage($t, form.afterText)}
         <p>
-            {form.afterText}
+            {formMessage($t, form.afterText)}
         </p>
     {/if}
 </div>

@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { t } from "$lib/translations";
     import { untrack } from "svelte";
 
     import type { Domain } from "$lib/model/domain";
@@ -54,16 +55,16 @@
 </script>
 
 <div>
-    <h4 class="text-primary pb-1 border-bottom border-1">MTA Strict Transport Security</h4>
+    <h4 class="text-primary pb-1 border-bottom border-1">{$t("interface.mta-strict-transport-security")}</h4>
     <BasicInput
         edit
         index="v"
         specs={{
             id: "v",
-            label: "Version",
+            label: $t("interface.version"),
             placeholder: "STSv1",
             type: "string",
-            description: "Defines the version of STS to use.",
+            description: $t("interface.defines-the-version-of-sts-to-use"),
         }}
         bind:value={val.v}
     />
@@ -73,10 +74,10 @@
         index="id"
         specs={{
             id: "id",
-            label: "Policy Identifier",
+            label: $t("interface.policy-identifier"),
             placeholder: "20160831085700Z",
             type: "string",
-            description: "A short string used to track policy updates.",
+            description: $t("interface.a-short-string-used-to-track-policy-updates"),
         }}
         bind:value={val.id}
     />

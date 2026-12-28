@@ -1,0 +1,70 @@
+{
+    "compliance": {
+        "bimi": {
+            "wrong-owner-name": {
+                "title": "Záznam BIMI má nesprávny názov „{{name}}“",
+                "detail": "Záznamy BIMI musia byť zverejnené na <selector>._bimi.<domain>."
+            },
+            "missing-selector": {
+                "title": "Chýba selektor",
+                "detail": "Záznamy BIMI musia byť zverejnené ako <selector>._bimi.<domain>. Použi „default“, ak nezverejňuješ viacero log."
+            },
+            "invalid-selector": {
+                "title": "Neplatný selektor „{{selector}}“",
+                "detail": "Selektory smú obsahovať iba písmená, číslice, spojovníky a podčiarkovníky."
+            },
+            "invalid-version": {
+                "title": "Nepodporovaná verzia BIMI „{{version}}“",
+                "detail": "Aktuálny návrh definuje iba „BIMI1“."
+            },
+            "missing-location": {
+                "title": "Chýba URL loga (l=)",
+                "detail": "BIMI vyžaduje URL loga odkazujúce na súbor SVG Tiny PS."
+            },
+            "location-not-https": {
+                "title": "URL loga nepoužíva HTTPS",
+                "detail": "Poštoví klienti načítavajú logá BIMI iba cez HTTPS."
+            },
+            "location-not-svg": {
+                "title": "URL loga nekončí na .svg",
+                "detail": "BIMI vyžaduje logá SVG Tiny Portable/Secure. URL má odkazovať na súbor .svg."
+            },
+            "authority-not-https": {
+                "title": "URL VMC nepoužíva HTTPS",
+                "detail": "URL certifikátu Verified Mark Certificate musí používať HTTPS."
+            },
+            "authority-not-pem": {
+                "title": "URL VMC nekončí na .pem",
+                "detail": "Verified Mark Certificate sa zvyčajne zverejňuje ako súbor PEM."
+            },
+            "evidence-not-https": {
+                "title": "URL dôkazového dokumentu nepoužíva HTTPS",
+                "detail": "URL dôkazového dokumentu má používať HTTPS."
+            },
+            "missing-vmc": {
+                "title": "Chýba Verified Mark Certificate (a=)",
+                "detail": "Gmail a Yahoo vyžadujú certifikát VMC na zobrazenie loga BIMI."
+            },
+            "declination": {
+                "title": "Odmietnutie účasti v BIMI",
+                "detail": "Tento záznam príjemcom výslovne oznamuje, že doména sa rozhodla nezúčastniť BIMI."
+            },
+            "no-dmarc": {
+                "title": "Nie je zverejnený žiadny záznam DMARC",
+                "detail": "BIMI vyžaduje záznam DMARC s vynucovanou politikou (quarantine alebo reject)."
+            },
+            "weak-dmarc-policy": {
+                "title": "Politika DMARC je pre BIMI príliš slabá",
+                "detail": "Poštoví klienti rešpektujú BIMI iba pri DMARC nastavenom na quarantine alebo reject."
+            }
+        }
+    },
+    "svcinfo": {
+        "svcs": {
+            "BIMI": {
+                "name": "BIMI",
+                "description": "Identifikácia značky v e-mailoch; zobrazuje logo značky v podporovaných poštových klientoch."
+            }
+        }
+    }
+}

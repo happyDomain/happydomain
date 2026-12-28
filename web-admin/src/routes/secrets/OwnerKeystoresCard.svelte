@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { t } from "$lib/translations";
     import {
         Badge,
         Button,
@@ -98,7 +99,7 @@
             const failed = reports.flatMap((r) => r.errors ?? []);
             if (failed.length > 0) {
                 toasts.addErrorToast({
-                    message: `Some objects could not move:\n${failed.join("\n")}`,
+                    message: $t("interface.some-objects-could-not-move-arg0", { arg0: failed.join("\n") }),
                 });
             }
         } catch (e) {
@@ -110,14 +111,14 @@
     }
 
     function label(ks: UsecaseKeystoreUsage): string {
-        return ks.scope === "instance" ? `Instance (${ks.kind})` : `${ks.name} (${ks.kind})`;
+        return ks.scope === "instance" ? $t("interface.instance-arg0", { arg0: ks.kind }) : `${ks.name} (${ks.kind})`;
     }
 </script>
 
 <Card class={className}>
     <CardHeader>
         <Icon name="safe"></Icon>
-        Keystores of an owner
+        {$t("interface.keystores-of-an-owner")}
     </CardHeader>
     <CardBody>
         <form
@@ -131,16 +132,16 @@
                 <Input
                     type="text"
                     bind:value={owner}
-                    placeholder="User identifier, or instance"
-                    aria-label="Owner"
+                    placeholder={$t("interface.user-identifier-or-instance")}
+                    aria-label={$t("interface.owner")}
                 />
                 <Button type="submit" color="primary" disabled={loading || !owner}>
                     {#if loading}<Spinner size="sm" />{:else}<Icon name="search"></Icon>{/if}
-                    Load
+                    {$t("interface.load")}
                 </Button>
             </InputGroup>
             <small class="text-muted">
-                A user identifier, or <code>instance</code> for the options of the admin scope.
+                {$t("interface.a-user-identifier-or")} <code>{$t("interface.instance-2")}</code> {$t("interface.for-the-options-of-the-admin-scope")}
             </small>
         </form>
 
@@ -149,9 +150,9 @@
                 <Table hover size="sm" class="mb-0">
                     <thead>
                         <tr>
-                            <th>Keystore</th>
-                            <th>Holds</th>
-                            <th class="text-end">Actions</th>
+                            <th>{$t("interface.keystore")}</th>
+                            <th>{$t("interface.holds")}</th>
+                            <th class="text-end">{$t("interface.actions")}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -164,19 +165,19 @@
                                 <td>
                                     {label(ks)}
                                     {#if ks.default}<Badge color="primary" class="ms-1"
-                                            >default</Badge
+                                            >{$t("interface.default-2")}</Badge
                                         >{/if}
                                     {#if !ks.unattended}<Badge color="warning" class="ms-1"
-                                            >needs its owner</Badge
+                                            >{$t("interface.needs-its-owner")}</Badge
                                         >{/if}
                                     {#if !ks.available}<Badge color="danger" class="ms-1"
-                                            >store not configured</Badge
+                                            >{$t("interface.store-not-configured")}</Badge
                                         >{/if}
                                     <small class="d-block text-muted"><code>{ks.ref}</code></small>
                                 </td>
                                 <td class="small">
                                     {#if objects.length === 0}
-                                        <span class="text-muted">nothing</span>
+                                        <span class="text-muted">{$t("interface.nothing")}</span>
                                     {:else}
                                         {#each objects as o (`${o.objectType}|${o.objectId}`)}
                                             <div>{o.objectType}: {o.label || o.objectId}</div>
@@ -194,7 +195,7 @@
                                                 onclick={() =>
                                                     act(
                                                         ks.ref!,
-                                                        `Make ${label(ks)} the default keystore of ${loadedOwner}?`,
+                                                        $t("interface.make-arg0-the-default-keystore-of-arg1", { arg0: label(ks), arg1: loadedOwner }),
                                                         () =>
                                                             putSecretsOwnersByOwnerKeystoresDefault(
                                                                 {
@@ -204,7 +205,7 @@
                                                             ),
                                                     )}
                                             >
-                                                Default
+                                                {$t("interface.default")}
                                             </Button>
                                         {/if}
                                         {#if objects.length > 0 && targets.length > 0}
@@ -213,9 +214,9 @@
                                                     type="select"
                                                     bsSize="sm"
                                                     bind:value={migrateTo[ks.ref!]}
-                                                    aria-label="Migrate to"
+                                                    aria-label={$t("interface.migrate-to")}
                                                 >
-                                                    <option value="">Migrate to...</option>
+                                                    <option value="">{$t("interface.migrate-to-2")}</option>
                                                     {#each targets as target (target.ref)}
                                                         <option value={target.ref}
                                                             >{label(target)}</option
@@ -229,7 +230,7 @@
                                                     onclick={() =>
                                                         act(
                                                             ks.ref!,
-                                                            `Move what ${label(ks)} holds into the chosen keystore?`,
+                                                            $t("interface.move-what-arg0-holds-into-the-chosen-keystore", { arg0: label(ks) }),
                                                             () =>
                                                                 postSecretsOwnersByOwnerKeystoresByRefMigrate(
                                                                     {
@@ -244,7 +245,7 @@
                                                                 ),
                                                         )}
                                                 >
-                                                    Migrate
+                                                    {$t("interface.migrate")}
                                                 </Button>
                                             </InputGroup>
                                         {/if}
@@ -254,13 +255,13 @@
                                                 color="danger"
                                                 outline
                                                 title={objects.length > 0
-                                                    ? "Migrate what it holds first"
-                                                    : "Delete"}
+                                                    ? $t("interface.migrate-what-it-holds-first")
+                                                    : $t("interface.delete")}
                                                 disabled={busy !== null || objects.length > 0}
                                                 onclick={() =>
                                                     act(
                                                         ks.ref!,
-                                                        `Delete ${label(ks)} of ${loadedOwner}? Whatever it still holds would no longer open.`,
+                                                        $t("interface.delete-arg0-of-arg1-whatever-it-still-holds-would-no-longer-open", { arg0: label(ks), arg1: loadedOwner }),
                                                         () =>
                                                             deleteSecretsOwnersByOwnerKeystoresByRef(
                                                                 {

@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { t } from "$lib/translations";
     import { page } from "$app/state";
     import { Alert, Button, Col, Container, Icon, Row, Spinner } from "@sveltestrap/sveltestrap";
 
@@ -43,7 +44,7 @@
         <Col>
             <h1 class="display-5">
                 <Icon name="pencil"></Icon>
-                Edit User
+                {$t("interface.edit-user")}
             </h1>
         </Col>
     </Row>
@@ -51,7 +52,7 @@
     {#await userQ}
         <div class="text-center my-5">
             <Spinner color="primary" />
-            <p class="mt-3">Loading user...</p>
+            <p class="mt-3">{$t("interface.loading-user")}</p>
         </div>
     {:then userR}
         {@const user = userR.data}
@@ -70,23 +71,23 @@
             </Row>
         {:else}
             <Alert color="warning">
-                <h4 class="alert-heading">User not found</h4>
-                <p>The requested user could not be found.</p>
+                <h4 class="alert-heading">{$t("interface.user-not-found")}</h4>
+                <p>{$t("interface.the-requested-user-could-not-be-found")}</p>
                 <hr />
                 <Button type="button" color="secondary" outline href="/users">
                     <Icon name="arrow-left"></Icon>
-                    Back to Users
+                    {$t("interface.back-to-users")}
                 </Button>
             </Alert>
         {/if}
     {:catch error}
         <Alert color="danger">
-            <h4 class="alert-heading">Error loading user</h4>
+            <h4 class="alert-heading">{$t("interface.error-loading-user")}</h4>
             <p>{error}</p>
             <hr />
             <Button type="button" color="secondary" outline href="/users">
                 <Icon name="arrow-left"></Icon>
-                Back to Users
+                {$t("interface.back-to-users")}
             </Button>
         </Alert>
     {/await}

@@ -1,0 +1,10 @@
+{
+    "svcinfo": {
+        "svcs": {
+            "NAPTR": {
+                "name": "Ukazovateľ mennej autority",
+                "description": "Pravidlá prepisu doménového názvu na URI alebo iný doménový názov pre služby, ktoré ich využívajú, napríklad ENUM alebo SIP (RFC 3403)."
+            }
+        }
+    }
+}

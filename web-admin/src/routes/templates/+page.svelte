@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { t } from "$lib/translations";
     import { Button, Col, Container, Icon, Row, Spinner } from "@sveltestrap/sveltestrap";
 
     import ModalNewTemplate, {
@@ -38,23 +39,23 @@
         <Col md={8}>
             <h1 class="display-5">
                 <Icon name="files"></Icon>
-                Zone Templates
+                {$t("interface.zone-templates")}
             </h1>
             <p class="d-flex gap-3 align-items-center text-muted">
-                <span class="lead">Templates offered to every user</span>
+                <span class="lead">{$t("interface.templates-offered-to-every-user")}</span>
                 {#await templatesQ then templates}
-                    <span>Total: {templates.length} templates</span>
+                    <span>{$t("interface.total-2")} {templates.length} {$t("interface.templates-2")}</span>
                 {/await}
             </p>
         </Col>
         <Col md={4} class="d-flex flex-column gap-2 align-items-end justify-content-center">
             <Button color="primary" on:click={() => ctrlNewTemplate.Open()}>
                 <Icon name="plus-lg"></Icon>
-                New template
+                {$t("interface.new-template")}
             </Button>
             <Button color="secondary" outline on:click={() => ctrlNewTemplate.OpenImport()}>
                 <Icon name="upload"></Icon>
-                Import a zone file
+                {$t("interface.import-a-zone-file")}
             </Button>
         </Col>
     </Row>
@@ -63,21 +64,21 @@
         <div class="text-center py-5"><Spinner /></div>
     {:then templates}
         {#if templates.length === 0}
-            <p class="text-center text-muted">No global template yet: users only see their own.</p>
+            <p class="text-center text-muted">{$t("interface.no-global-template-yet-users-only-see-their-own")}</p>
         {:else}
             <!-- Global templates have no edit nor delete button in the list: they are managed from their page. -->
             <TemplateTable items={templates} onedit={() => {}} ondelete={() => {}} />
         {/if}
     {:catch err}
         <div class="alert alert-danger">
-            Unable to load the templates: {err}
+            {$t("interface.unable-to-load-the-templates")} {err}
             <Button
                 size="sm"
                 color="danger"
                 outline
                 on:click={() => (templatesQ = listGlobalTemplates())}
             >
-                Try again
+                {$t("interface.try-again")}
             </Button>
         </div>
     {/await}

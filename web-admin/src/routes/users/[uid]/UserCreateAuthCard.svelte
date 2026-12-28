@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { t } from "$lib/translations";
     import {
         Alert,
         Button,
@@ -73,7 +74,7 @@
     async function createAuth() {
         if (
             !confirm(
-                `Create an authentication account for "${email}"? A new password will be generated.`,
+                $t("interface.create-an-authentication-account-for-arg0-a-new-password-will-be-generated", { arg0: email }),
             )
         ) {
             return;
@@ -97,12 +98,12 @@
             generatedPassword = data.password || "";
             existingAuth = (data.authUser as HappydnsUserAuth) ?? existingAuth;
             toasts.addToast({
-                message: `Auth account created for "${email}".`,
+                message: $t("interface.auth-account-created-for-arg0", { arg0: email }),
                 type: "success",
                 timeout: 5000,
             });
         } catch (err) {
-            errorMessage = "Failed to create auth account: " + err;
+            errorMessage = $t("interface.failed-to-create-auth-account") + err;
             toasts.addErrorToast({ message: errorMessage, timeout: 10000 });
         } finally {
             loading = false;
@@ -113,13 +114,13 @@
         try {
             await navigator.clipboard.writeText(generatedPassword);
             toasts.addToast({
-                message: "Password copied to clipboard.",
+                message: $t("interface.password-copied-to-clipboard"),
                 type: "success",
                 timeout: 3000,
             });
         } catch (err) {
             toasts.addErrorToast({
-                message: "Unable to copy password: " + err,
+                message: $t("interface.unable-to-copy-password") + err,
                 timeout: 5000,
             });
         }
@@ -128,7 +129,7 @@
 
 <Card class="mb-4">
     <CardHeader>
-        <h5 class="mb-0">Authentication account</h5>
+        <h5 class="mb-0">{$t("interface.authentication-account")}</h5>
     </CardHeader>
     <CardBody>
         {#if errorMessage}
@@ -139,8 +140,7 @@
             <Alert color="success">
                 <p class="mb-2">
                     <Icon name="check-circle" class="me-1" />
-                    Auth account created. Share this password with the user — it
-                    won't be shown again.
+                    {$t("interface.auth-account-created-share-this-password-with-the-user-it-won-t-be-shown-again")}
                 </p>
                 <InputGroup>
                     <Input type="text" value={generatedPassword} readonly />
@@ -152,11 +152,11 @@
         {:else if checking}
             <div class="text-center text-muted">
                 <Spinner size="sm" class="me-2" />
-                Checking existing auth account…
+                {$t("interface.checking-existing-auth-account")}
             </div>
         {:else if existingAuth}
             <p class="mb-2">
-                An authentication account already exists for
+                {$t("interface.an-authentication-account-already-exists-for")}
                 <strong>{existingAuth.email}</strong>.
             </p>
             <Button
@@ -165,13 +165,11 @@
                 href={`/auth_users/${existingAuth.id}`}
             >
                 <Icon name="box-arrow-up-right" class="me-2" />
-                Open auth account
+                {$t("interface.open-auth-account")}
             </Button>
         {:else}
             <p class="text-muted small mb-3">
-                Create a <code>UserAuth</code> tied to this user's email so they
-                can log in with a password. A random password will be generated
-                and shown once.
+                {$t("interface.create-a")} <code>UserAuth</code> {$t("interface.tied-to-this-user-s-email-so-they-can-log-in-with-a-password-a-random-password-will-be-gen")}
             </p>
             <Button color="primary" on:click={createAuth} disabled={loading}>
                 {#if loading}
@@ -179,7 +177,7 @@
                 {:else}
                     <Icon name="key" class="me-2" />
                 {/if}
-                Create auth account
+                {$t("interface.create-auth-account")}
             </Button>
         {/if}
     </CardBody>

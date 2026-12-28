@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { t } from "$lib/translations";
     import {
         Alert,
         Button,
@@ -37,18 +38,18 @@
     let isDeleting = $state(false);
 
     async function handleDeleteAllSessions() {
-        if (confirm('Are you sure you want to delete ALL sessions? This will log out all users!')) {
+        if (confirm($t("interface.are-you-sure-you-want-to-delete-all-sessions-this-will-log-out-all-users"))) {
             isDeleting = true;
             try {
                 await deleteSessions();
                 toasts.addToast({
-                    message: 'All sessions have been deleted successfully',
+                    message: $t("interface.all-sessions-have-been-deleted-successfully"),
                     type: 'success',
                     timeout: 5000,
                 });
             } catch (error) {
                 toasts.addErrorToast({
-                    message: 'Failed to delete sessions: ' + error,
+                    message: $t("interface.failed-to-delete-sessions") + error,
                     timeout: 10000,
                 });
             } finally {
@@ -60,12 +61,12 @@
 
 <Card>
     <CardHeader>
-        <h5 class="mb-0">Delete All Sessions</h5>
+        <h5 class="mb-0">{$t("interface.delete-all-sessions")}</h5>
     </CardHeader>
     <CardBody>
         <Alert color="warning" class="mb-3">
             <Icon name="exclamation-triangle" class="me-2"></Icon>
-            <strong>Warning:</strong> This action will delete all active sessions and log out all users.
+            <strong>{$t("interface.warning")}</strong> {$t("interface.this-action-will-delete-all-active-sessions-and-log-out-all-users")}
         </Alert>
 
         <Button
@@ -74,7 +75,7 @@
             onclick={handleDeleteAllSessions}
         >
             <Icon name="trash" class="me-2"></Icon>
-            {isDeleting ? 'Deleting...' : 'Delete All Sessions'}
+            {isDeleting ? $t("interface.deleting") : $t("interface.delete-all-sessions-2")}
         </Button>
     </CardBody>
 </Card>

@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { t } from "$lib/translations";
     import { page } from "$app/state";
     import { Alert, Button, Col, Container, Icon, Row, Spinner } from "@sveltestrap/sveltestrap";
 
@@ -45,7 +46,7 @@
         <Col>
             <h1 class="display-5">
                 <Icon name="pencil"></Icon>
-                Edit Auth User
+                {$t("interface.edit-auth-user")}
             </h1>
         </Col>
     </Row>
@@ -53,7 +54,7 @@
     {#await authUserQ}
         <div class="text-center my-5">
             <Spinner color="primary" />
-            <p class="mt-3">Loading auth user...</p>
+            <p class="mt-3">{$t("interface.loading-auth-user")}</p>
         </div>
     {:then authUserR}
         {@const authUser = authUserR.data}
@@ -73,23 +74,23 @@
             </Row>
         {:else}
             <Alert color="warning">
-                <h4 class="alert-heading">Auth user not found</h4>
-                <p>The requested auth user could not be loaded.</p>
+                <h4 class="alert-heading">{$t("interface.auth-user-not-found")}</h4>
+                <p>{$t("interface.the-requested-auth-user-could-not-be-loaded")}</p>
                 <hr />
                 <Button type="button" color="secondary" outline href="/auth_users">
                     <Icon name="arrow-left"></Icon>
-                    Back to Auth Users
+                    {$t("interface.back-to-auth-users")}
                 </Button>
             </Alert>
         {/if}
     {:catch error}
         <Alert color="danger">
-            <h4 class="alert-heading">Error loading auth user</h4>
+            <h4 class="alert-heading">{$t("interface.error-loading-auth-user")}</h4>
             <p>{error}</p>
             <hr />
             <Button type="button" color="secondary" outline href="/auth_users">
                 <Icon name="arrow-left"></Icon>
-                Back to Auth Users
+                {$t("interface.back-to-auth-users")}
             </Button>
         </Alert>
     {/await}

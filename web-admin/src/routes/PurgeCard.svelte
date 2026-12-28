@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { t } from "$lib/translations";
     import { postPurge } from "$lib/api-admin";
     import { toasts } from "$lib/stores/toasts";
 
@@ -35,7 +36,7 @@
 
     async function purgeDatabase() {
         if (!checkers && !expiredSessions && !notificationRecords) return;
-        if (!confirm("The selected data will be deleted for good. Continue?")) return;
+        if (!confirm($t("interface.the-selected-data-will-be-deleted-for-good-continue"))) return;
 
         isProcessing = true;
 
@@ -54,14 +55,14 @@
             if (err && typeof report?.error !== "string")
                 throw new Error(report?.errmsg || String(err));
 
-            const deleted = `Deleted ${report?.checkers ?? 0} checker keys, ${report?.expired_sessions ?? 0} expired sessions and ${report?.notification_records ?? 0} notification record keys.`;
+            const deleted = $t("interface.deleted-arg0-checker-keys-arg1-expired-sessions-and-arg2-notification-record-keys", { arg0: report?.checkers ?? 0, arg1: report?.expired_sessions ?? 0, arg2: report?.notification_records ?? 0 });
 
             if (err) {
                 toasts.addErrorToast({
-                    title: "Purge partly failed",
+                    title: $t("interface.purge-partly-failed"),
                     message:
                         `${report.error} ${deleted}` +
-                        (compact && !report.compacted ? " Storage not compacted." : ""),
+                        (compact && !report.compacted ? $t("interface.storage-not-compacted") : ""),
                     timeout: 30000,
                 });
                 return;
@@ -69,19 +70,19 @@
 
             toasts.addToast({
                 type: "success",
-                title: "Database purged",
+                title: $t("interface.database-purged"),
                 message:
                     deleted +
                     (compact
                         ? report?.compacted
-                            ? " Storage compacted."
-                            : " This storage backend cannot be compacted."
+                            ? $t("interface.storage-compacted")
+                            : $t("interface.this-storage-backend-cannot-be-compacted")
                         : ""),
                 timeout: 10000,
             });
         } catch (err) {
             toasts.addErrorToast({
-                message: err instanceof Error ? err.message : "Unknown error occurred",
+                message: err instanceof Error ? err.message : $t("interface.unknown-error-occurred"),
                 timeout: 10000,
             });
         } finally {
@@ -92,9 +93,9 @@
 
 <div class="card border-danger h-100 {className}">
     <div class="card-body">
-        <h3 class="h5 mb-3">Purge low value data</h3>
+        <h3 class="h5 mb-3">{$t("interface.purge-low-value-data")}</h3>
         <p class="text-muted mb-3">
-            Frees space by deleting data the server recreates by itself or whose loss is minor.
+            {$t("interface.frees-space-by-deleting-data-the-server-recreates-by-itself-or-whose-loss-is-minor")}
         </p>
         <div class="form-check">
             <input
@@ -105,7 +106,7 @@
                 disabled={isProcessing}
             />
             <label class="form-check-label" for="purge-checkers">
-                Checker data: executions, evaluations, observations and their cache, discovery data
+                {$t("interface.checker-data-executions-evaluations-observations-and-their-cache-discovery-data")}
             </label>
         </div>
         <div class="form-check">
@@ -116,7 +117,7 @@
                 bind:checked={expiredSessions}
                 disabled={isProcessing}
             />
-            <label class="form-check-label" for="purge-sessions">Expired sessions</label>
+            <label class="form-check-label" for="purge-sessions">{$t("interface.expired-sessions")}</label>
         </div>
         <div class="form-check mb-3">
             <input
@@ -127,7 +128,7 @@
                 disabled={isProcessing}
             />
             <label class="form-check-label" for="purge-notifrecs">
-                History of sent notifications
+                {$t("interface.history-of-sent-notifications")}
             </label>
         </div>
         <button
@@ -137,7 +138,7 @@
             onclick={purgeDatabase}
         >
             <i class="bi bi-trash me-2"></i>
-            {isProcessing ? "Purging..." : "Purge Database"}
+            {isProcessing ? $t("interface.purging") : $t("interface.purge-database")}
         </button>
     </div>
 </div>

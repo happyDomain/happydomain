@@ -1,0 +1,65 @@
+{
+    "resources": {
+        "CAA": {
+            "intro": "Záznamy CAA určujú certifikačné autority, ktoré smú vydať certifikáty pre túto doménu. Neuvedená autorita musí vydanie odmietnuť, čím sa obmedzia následky chyby alebo napadnutia.",
+            "summary": "Čo aktuálne povoľuje táto politika",
+            "kinds": {
+                "issue": {
+                    "title": "Certifikáty TLS",
+                    "kind": "certifikáty TLS",
+                    "help": "Certifikáty zabezpečujúce HTTPS a ostatné služby TLS tejto domény a jej subdomén."
+                },
+                "issuewild": {
+                    "title": "Zástupné certifikáty TLS",
+                    "kind": "zástupné certifikáty",
+                    "help": "Jeden certifikát pokrývajúci všetky subdomény naraz, napríklad *.example.com."
+                },
+                "issuemail": {
+                    "title": "Certifikáty S/MIME",
+                    "kind": "certifikáty S/MIME",
+                    "help": "Slúžia na podpisovanie a šifrovanie e-mailov odosielaných z adresy tejto domény."
+                },
+                "issuevmc": {
+                    "title": "Certifikáty Verified Mark (VMC)",
+                    "kind": "certifikáty Verified Mark",
+                    "help": "Slúžia na zobrazenie overeného loga pri tvojich správach v poštových schránkach."
+                }
+            },
+            "mode": {
+                "any": "Ľubovoľná autorita",
+                "restricted": "Iba vybrané autority",
+                "none": "Nikto",
+                "inherit": "Rovnaké ako certifikáty TLS"
+            },
+            "explain": {
+                "any": "Ľubovoľná certifikačná autorita smie pre túto doménu vydať {{kind}}. Platí to, keď nie je nič zverejnené, a ide o najvoľnejšie nastavenie.",
+                "restricted": "Iba nižšie uvedené autority smú pre túto doménu vydať {{kind}}. Všetky ostatné musia vydanie odmietnuť.",
+                "none": "Žiadna autorita nesmie pre túto doménu vydať {{kind}}. Vyber to, ak ich určite nepoužívaš.",
+                "inherit": "Zástupné certifikáty sa riadia pravidlom pre certifikáty TLS uvedeným vyššie. Tu nastav pravidlo, iba ak má byť prísnejšie."
+            },
+            "pick-one": "Zatiaľ nie je vybraná žiadna autorita: kým zoznam zostane prázdny, môže certifikát vydať ktorákoľvek.",
+            "unnamed-issuer": "nepomenovaná autorita",
+            "add-issuer": "Pridať túto autoritu",
+            "add-parameter": "Pridať parameter",
+            "incident-response": "Hlásenie incidentov",
+            "incident-response-text": "Kam má certifikačná autorita hlásiť pokus o porušenie tejto politiky?",
+            "iodef-mail": "E-mailom",
+            "iodef-webhook": "Na webhook",
+            "add-iodef": "Pridať tento cieľ",
+            "contact-info": "Kontaktné údaje",
+            "contact-info-text": "Zverejnené, aby ťa certifikačná autorita mohla kontaktovať v súvislosti s certifikátmi. Samo osebe nič nepovoľuje.",
+            "contactemail": "E-mailová adresa",
+            "contactphone": "Telefónne číslo",
+            "add-contactemail": "Pridať e-mailovú adresu",
+            "add-contactphone": "Pridať telefónne číslo"
+        }
+    },
+    "svcinfo": {
+        "svcs": {
+            "CAAPolicy": {
+                "name": "Oprávnenie certifikačných autorít",
+                "description": "Oznám certifikačným autoritám, či smú vydať digitálne certifikáty pre konkrétny doménový názov."
+            }
+        }
+    }
+}

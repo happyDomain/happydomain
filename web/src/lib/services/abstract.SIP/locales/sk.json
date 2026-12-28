@@ -1,0 +1,10 @@
+{
+    "svcinfo": {
+        "abstract": {
+            "SIP": {
+                "name": "SIP / VoIP",
+                "description": "Sprístupni koncové body SIP/VoIP pre svoju doménu (hlas, video, správy)."
+            }
+        }
+    }
+}

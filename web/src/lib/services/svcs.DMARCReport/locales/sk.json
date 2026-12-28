@@ -1,0 +1,10 @@
+{
+    "svcinfo": {
+        "svcs": {
+            "DMARCReport": {
+                "name": "Povolenie príjmu hlásení DMARC",
+                "description": "Umožni doméne prijímať hlásenia DMARC za inú doménu."
+            }
+        }
+    }
+}

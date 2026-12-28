@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { t } from "$lib/translations";
     import { resolve } from "$app/paths";
     import { goto } from '$app/navigation';
     import {
@@ -101,14 +102,14 @@
             if (err) throw new Error((err as any)?.errmsg || String(err));
 
             toasts.addToast({
-                message: `Auth user "${email}" has been updated successfully`,
+                message: $t("interface.auth-user-arg0-has-been-updated-successfully", { arg0: email }),
                 type: 'success',
                 timeout: 5000,
             });
 
             goto(resolve("/auth_users"));
         } catch (error) {
-            errorMessage = 'Failed to update auth user: ' + error;
+            errorMessage = $t("interface.failed-to-update-auth-user") + error;
             toasts.addErrorToast({
                 message: errorMessage,
                 timeout: 10000,
@@ -121,7 +122,7 @@
 
 <Card class="mb-4">
     <CardHeader>
-        <h5 class="mb-0">Auth User Information</h5>
+        <h5 class="mb-0">{$t("interface.auth-user-information")}</h5>
     </CardHeader>
     <CardBody>
         {#if errorMessage}
@@ -132,7 +133,7 @@
 
         <Form on:submit={handleSubmit}>
             <FormGroup>
-                <Label for="userId">User ID</Label>
+                <Label for="userId">{$t("interface.user-id")}</Label>
                 <Input
                     type="text"
                     id="userId"
@@ -143,7 +144,7 @@
             </FormGroup>
 
             <FormGroup>
-                <Label for="email">Email</Label>
+                <Label for="email">{$t("interface.email")}</Label>
                 <Input
                     type="email"
                     id="email"
@@ -154,7 +155,7 @@
             </FormGroup>
 
             <FormGroup>
-                <Label for="createdAt">Created At</Label>
+                <Label for="createdAt">{$t("interface.created-at")}</Label>
                 <Input
                     type="datetime-local"
                     id="createdAt"
@@ -163,7 +164,7 @@
             </FormGroup>
 
             <FormGroup>
-                <Label for="lastLoggedIn">Last Logged In</Label>
+                <Label for="lastLoggedIn">{$t("interface.last-logged-in")}</Label>
                 <Input
                     type="datetime-local"
                     id="lastLoggedIn"
@@ -172,12 +173,12 @@
             </FormGroup>
 
             <FormGroup>
-                <Label for="emailVerification">Email Verification</Label>
+                <Label for="emailVerification">{$t("interface.email-verification")}</Label>
                 <Input
                     type="datetime-local"
                     id="emailVerification"
                     bind:value={emailVerification}
-                    placeholder="Not verified"
+                    placeholder={$t("interface.not-verified-2")}
                 />
             </FormGroup>
 
@@ -185,7 +186,7 @@
                 type="checkbox"
                 id="allowCommercials"
                 bind:checked={allowCommercials}
-                label="Allow Commercial Communications"
+                label={$t("interface.allow-commercial-communications")}
             />
 
             <div class="d-flex gap-2 mt-4">
@@ -195,10 +196,10 @@
                     {:else}
                         <Icon name="check-circle" class="me-2"></Icon>
                     {/if}
-                    Save Changes
+                    {$t("interface.save-changes")}
                 </Button>
                 <Button type="button" color="secondary" outline href="/auth_users" disabled={loading}>
-                    Cancel
+                    {$t("interface.cancel")}
                 </Button>
             </div>
         </Form>
