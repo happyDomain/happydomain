@@ -31,7 +31,7 @@
 </script>
 
 <script lang="ts">
-    import { resolve } from "$app/paths";
+    import { domainLinks } from "$links";
 
     import { Badge, Icon } from "@sveltestrap/sveltestrap";
 
@@ -88,10 +88,7 @@
         {#each group.zids as zid (zid)}
             {@const meta = domain.zone_meta![zid]}
             <a
-                href={resolve("/domains/[dn]/history/[zid]", {
-                    dn,
-                    zid: encodeURIComponent(zid),
-                })}
+                href={domainLinks().historyVersion(dn, encodeURIComponent(zid))}
                 class="timeline-entry d-block text-decoration-none text-body"
                 class:fw-bold={zid === selected}
                 class:bg-primary-subtle={zid === selected}

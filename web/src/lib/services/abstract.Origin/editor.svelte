@@ -25,6 +25,7 @@
     import { t } from "$lib/translations";
     import type { Domain } from "$lib/model/domain";
     import type { AbstractOriginBody } from "$lib/services_bodies";
+    import { getRrtype, newRR, type dnsTypeSOA } from "$lib/dns_rr";
     import SOA from "$lib/components/records/SOA.svelte";
     import TableRecords from "$lib/components/records/TableRecords.svelte";
     import DomainNameInput from "$lib/components/inputs/DomainName.svelte";
@@ -36,6 +37,11 @@
     }
 
     let { dn, origin, value = $bindable() }: Props = $props();
+
+    // A standalone generator starts with an empty body. Initialize only the
+    // missing records before binding them to children with default values.
+    if (!value.soa) value.soa = newRR("", getRrtype("SOA")) as dnsTypeSOA;
+    if (value.ns === undefined) value.ns = [];
 </script>
 
 <div>

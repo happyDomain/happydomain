@@ -107,6 +107,12 @@
                 </thead>
                 <tbody>
                     {#each sorted as row}
+                        {@const timestamp = [row.user?.last_seen, row.user?.created_at].find(
+                            (value) =>
+                                value &&
+                                Number.isFinite(Date.parse(value)) &&
+                                new Date(value).getFullYear() > 1,
+                        )}
                         <tr>
                             <td>
                                 <a href={resolve("/users/[uid]", { uid: row.user?.id ?? "" })}
@@ -114,20 +120,12 @@
                                 >
                             </td>
                             <td>
-                                {new Intl.DateTimeFormat(undefined, {
-                                    dateStyle: "short",
-                                    timeStyle: "medium",
-                                }).format(
-                                    new Date(
-                                        row.user?.last_seen &&
-                                            new Date(row.user?.last_seen).getFullYear() > 1
-                                            ? row.user.last_seen
-                                            : row.user?.created_at &&
-                                                new Date(row.user?.created_at).getFullYear() > 1
-                                              ? row.user?.created_at
-                                              : null,
-                                    ),
-                                )}
+                                {timestamp
+                                    ? new Intl.DateTimeFormat(undefined, {
+                                          dateStyle: "short",
+                                          timeStyle: "medium",
+                                      }).format(new Date(timestamp))
+                                    : "—"}
                             </td>
                             <td>{row.provider_count ?? 0}</td>
                             <td>{row.domain_count ?? 0}</td>

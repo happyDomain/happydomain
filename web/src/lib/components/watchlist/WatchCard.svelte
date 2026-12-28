@@ -22,7 +22,7 @@
 -->
 
 <script lang="ts">
-    import { resolve } from "$app/paths";
+    import { utilityLinks } from "$links";
     import { Badge, Button, Card, CardBody, Input, Spinner } from "@sveltestrap/sveltestrap";
 
     import { checkDomainWatch, deleteDomainWatch, updateDomainWatch } from "$lib/api/watchlist";
@@ -283,9 +283,7 @@
                             size="sm"
                             color="secondary"
                             outline
-                            href={resolve("/whois/[[domain]]", {
-                                domain: encodeURIComponent(watch.domain ?? ""),
-                            })}
+                            href={utilityLinks().whois(encodeURIComponent(watch.domain ?? ""))}
                             title={$t("watchlist.details")}
                         >
                             <i class="bi bi-info-circle"></i>

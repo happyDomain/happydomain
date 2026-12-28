@@ -45,6 +45,12 @@
 
     let { domain, links, serviceContext }: Props = $props();
 
+    let executionId = $derived(
+        "execId" in page.params && typeof page.params.execId === "string"
+            ? page.params.execId
+            : undefined,
+    );
+
     let scope: CheckerScope = $derived(
         serviceContext
             ? {
@@ -65,7 +71,7 @@
     });
 </script>
 
-{#if page.params.execId}
+{#if executionId}
     <a
         href={links.executions!(page.params.checkerId!)}
         class="sidebar-back d-flex align-items-center gap-1 mt-3 text-muted text-decoration-none fw-semibold"
@@ -75,7 +81,7 @@
     </a>
     <ExecutionSidebarContent
         checkerId={page.params.checkerId!}
-        execId={page.params.execId}
+        execId={executionId}
         {links}
         {scope}
     />

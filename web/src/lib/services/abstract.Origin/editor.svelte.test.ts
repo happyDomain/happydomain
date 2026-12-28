@@ -67,6 +67,45 @@ function mount(nameServers: dnsTypeNS[] | null) {
 }
 
 describe("Origin editor", () => {
+    it("opens an empty generator and keeps edits in its SOA record", async () => {
+        const user = userEvent.setup();
+        const value = $state({} as AbstractOriginBody);
+        const { container } = render(Editor, { dn: "", origin, value });
+        const input = (id: string) => container.querySelector<HTMLInputElement>("#" + id)!;
+
+        expect(value.ns).toEqual([]);
+        expect(value.soa.Ns).toBe("");
+        expect(value.soa.Serial).toBe(0);
+        await user.type(input("spec-soa_mname-mname"), "ns1.example.com.");
+        await user.type(input("spec-soa_rname-rname"), "hostmaster");
+        await user.clear(input("spec-soa_serial-serial"));
+        await user.type(input("spec-soa_serial-serial"), "2026122801");
+        await user.clear(input("spec-soa_refresh-refresh"));
+        await user.type(input("spec-soa_refresh-refresh"), "6h");
+        await user.tab();
+
+        expect(value.soa.Ns).toBe("ns1.example.com.");
+        expect(value.soa.Mbox).toBe("hostmaster");
+        expect(value.soa.Serial).toBe(2026122801);
+        expect(value.soa.Refresh).toBe(21600);
+    });
+
+    it("accepts the null fields returned when initializing a new origin service", async () => {
+        const user = userEvent.setup();
+        const value = $state({ soa: null, ns: null } as unknown as AbstractOriginBody);
+        render(Editor, { dn: "", origin, value });
+        expect(value.soa.Ns).toBe("");
+        await user.click(screen.getByRole("button", { name: /New row/ }));
+        expect(value.ns).toHaveLength(1);
+    });
+
+    it("does not replace or rewrite an existing SOA on opening", () => {
+        const before = structuredClone(soa);
+        const { value } = mount([ns("ns1")]);
+        expect(value.soa).toEqual(before);
+        expect(value.ns).toEqual([ns("ns1")]);
+    });
+
     it("adds a name server to a zone that has none yet", async () => {
         const user = userEvent.setup();
         const { value, input } = mount(null);

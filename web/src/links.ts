@@ -87,6 +87,8 @@ export function domainLinks() {
         service: (dn: string, subdomain: string, serviceid: string) =>
             resolve("/domains/[dn]/zone/[subdomain]/[serviceid]", { dn, subdomain, serviceid }),
         history: (dn: string) => resolve("/domains/[dn]/history", { dn }),
+        historyVersion: (dn: string, zid: string) =>
+            resolve("/domains/[dn]/history/[zid]", { dn, zid }),
         historySubdomain: (dn: string, zid: string, subdomain: string) =>
             resolve("/domains/[dn]/history/[zid]/zone/[subdomain]", { dn, zid, subdomain }),
         historyService: (dn: string, zid: string, subdomain: string, serviceid: string) =>
@@ -119,5 +121,12 @@ export function providerLinks() {
 export function authLinks() {
     return {
         login: () => resolve("/login"),
+    };
+}
+
+export function utilityLinks() {
+    return {
+        watchlist: () => resolve("/watchlist"),
+        whois: (domain: string) => resolve("/whois/[[domain]]", { domain }),
     };
 }

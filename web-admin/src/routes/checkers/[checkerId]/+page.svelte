@@ -41,37 +41,30 @@
     import { page } from "$app/state";
 
     import { toasts } from "$lib/stores/toasts";
-    import {
-        getCheckersByCheckerId,
-        getCheckersByCheckerIdOptions,
-        putCheckersByCheckerIdOptions,
-    } from "$lib/api-base";
-    import type { HappydnsCheckerOptionDocumentation } from "$lib/api-base";
+    import { getChecker, getCheckerOptions, replaceCheckerOptions } from "./backend";
+    import type { CheckerCheckerOptionDocumentation } from "$lib/api-base";
     import ResourceInput from "$lib/components/inputs/Resource.svelte";
     import { availabilityBadges, formatDuration, getOrphanedOptionKeys, filterValidOptions } from "$lib/utils";
 
     let checkerId = $derived(page.params.checkerId!);
 
-    let checkerQ = $derived(getCheckersByCheckerId({ path: { checkerId } }));
-    let checkerOptionsQ = $derived(getCheckersByCheckerIdOptions({ path: { checkerId } }));
+    let checkerQ = $derived(getChecker(checkerId));
+    let checkerOptionsQ = $derived(getCheckerOptions(checkerId));
     let optionValues = $state<Record<string, unknown>>({});
     let saving = $state(false);
 
     $effect(() => {
         checkerOptionsQ.then((optionsR) => {
-            optionValues = { ...((optionsR.data as Record<string, unknown>) || {}) };
+            optionValues = { ...(optionsR.data ?? {}) };
         });
     });
 
     async function saveOptions() {
         saving = true;
         try {
-            const { error: err } = await putCheckersByCheckerIdOptions({
-                path: { checkerId },
-                body: optionValues,
-            });
+            const { error: err } = await replaceCheckerOptions(checkerId, optionValues);
             if (err) throw new Error((err as any)?.errmsg || String(err));
-            checkerOptionsQ = getCheckersByCheckerIdOptions({ path: { checkerId } });
+            checkerOptionsQ = getCheckerOptions(checkerId);
             toasts.addToast({
                 message: $t("interface.checker-options-updated-successfully", {  }),
                 type: "success",
@@ -87,15 +80,12 @@
         }
     }
 
-    async function cleanOrphanedOptions(adminOpts: HappydnsCheckerOptionDocumentation[]) {
+    async function cleanOrphanedOptions(adminOpts: CheckerCheckerOptionDocumentation[]) {
         saving = true;
         try {
-            const { error: err } = await putCheckersByCheckerIdOptions({
-                path: { checkerId },
-                body: filterValidOptions(optionValues, adminOpts),
-            });
+            const { error: err } = await replaceCheckerOptions(checkerId, filterValidOptions(optionValues, adminOpts));
             if (err) throw new Error((err as any)?.errmsg || String(err));
-            checkerOptionsQ = getCheckersByCheckerIdOptions({ path: { checkerId } });
+            checkerOptionsQ = getCheckerOptions(checkerId);
             toasts.addToast({
                 message: $t("interface.orphaned-options-removed-successfully", {  }),
                 type: "success",
@@ -199,7 +189,7 @@
                                         {checker.rules.length}
                                     </Badge>
                                 </div>
-                                {#if checker.rules.reduce((acc, rule) => acc + rule.options?.adminOpts?.length, 0) > 0}
+                                {#if checker.rules.reduce((acc, rule) => acc + (rule.options?.adminOpts?.length ?? 0), 0) > 0}
                                     <Button
                                         color="success"
                                         size="sm"

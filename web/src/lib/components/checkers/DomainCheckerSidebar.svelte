@@ -55,7 +55,7 @@
     );
 
     let onResults = $derived(
-        page.route.id?.includes("/executions") === true && !page.params.execId,
+        page.route.id?.includes("/executions") === true && !("execId" in page.params && page.params.execId),
     );
 
     function isCheckVisible(checkerInfo: NonNullable<typeof $checkers>[string]): boolean {

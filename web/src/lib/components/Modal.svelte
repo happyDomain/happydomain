@@ -77,6 +77,8 @@
     });
 </script>
 
-<Modal {isOpen} {...rest} id={wrapperId} on:open={() => onopen?.()}>
+<!-- The wrapper owns initial focus; a second autofocus after the transition
+     would interrupt someone already typing in a field. -->
+<Modal {isOpen} {...rest} autoFocus={false} id={wrapperId} on:open={() => onopen?.()}>
     {@render children?.()}
 </Modal>

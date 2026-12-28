@@ -80,9 +80,12 @@ export function trapFocus(container: HTMLElement, id: string): () => void {
 
     stack.push(container);
 
-    // Focus the dialog itself rather than its first control, so screen readers
-    // announce its name and role before its content.
-    container.focus({ preventScroll: true });
+    // The portal may appear a frame after the user has already focused a field.
+    // Keep that focus: moving it now would interrupt typing. Otherwise announce
+    // the dialog itself before its content.
+    if (!container.contains(document.activeElement)) {
+        container.focus({ preventScroll: true });
+    }
 
     function onKeydown(event: KeyboardEvent) {
         if (event.key !== "Tab" || stack[stack.length - 1] !== container) return;

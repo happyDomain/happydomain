@@ -54,6 +54,9 @@
 
     let { class: className }: Props = $props();
 
+    // Shared by applications with different route tables.
+    let routeId: string | null = $derived(page.route.id);
+
     function logout() {
         APILogout().then(
             async () => {
@@ -113,21 +116,21 @@
                 </DropdownToggle>
                 <DropdownMenu end>
                     <DropdownItem
-                        active={page.route && page.route.id == "/domains"}
+                        active={page.route && routeId == "/domains"}
                         href="/domains/"
                     >
                         <Icon name="globe2" class="me-2" />
                         {$t("menu.my-domains")}
                     </DropdownItem>
                     <DropdownItem
-                        active={page.route && page.route.id == "/providers"}
+                        active={page.route && routeId == "/providers"}
                         href="/providers/"
                     >
                         <Icon name="hdd-network" class="me-2" />
                         {$t("menu.my-providers")}
                     </DropdownItem>
                     <DropdownItem
-                        active={page.route && page.route.id == "/watchlist"}
+                        active={page.route && routeId == "/watchlist"}
                         href="/watchlist"
                     >
                         <Icon name="clock-history" class="me-2" />
@@ -142,21 +145,21 @@
                     </DropdownItem>
                     <DropdownItem divider />
                     <DropdownItem
-                        active={page.route && page.route.id == "/providers/features"}
+                        active={page.route && routeId == "/providers/features"}
                         href="/providers/features"
                     >
                         <Icon name="buildings" class="me-2" />
                         {$t("menu.provider-features")}
                     </DropdownItem>
                     <DropdownItem
-                        active={page.route && page.route.id == "/resolver/[[domain]]"}
+                        active={page.route && routeId == "/resolver/[[domain]]"}
                         href="/resolver"
                     >
                         <Icon name="search" class="me-2" />
                         {$t("menu.dns-resolver")}
                     </DropdownItem>
                     <DropdownItem
-                        active={page.route && page.route.id == "/whois/[[domain]]"}
+                        active={page.route && routeId == "/whois/[[domain]]"}
                         href="/whois"
                     >
                         <Icon name="info-circle" class="me-2" />
@@ -164,7 +167,7 @@
                     </DropdownItem>
                     <DropdownItem
                         active={page.route &&
-                            (page.route.id == "/checkers" ||
+                            (routeId == "/checkers" ||
                                 page.route.id?.startsWith("/checkers/"))}
                         href="/checkers"
                     >
@@ -172,7 +175,7 @@
                         {$t("menu.checkers")}
                     </DropdownItem>
                     <DropdownItem divider />
-                    <DropdownItem active={page.route && page.route.id == "/me"} href="/me">
+                    <DropdownItem active={page.route && routeId == "/me"} href="/me">
                         <Icon name="gear" class="me-2" />
                         {$t("menu.my-account")}
                     </DropdownItem>
@@ -198,7 +201,7 @@
             {#if !$appConfig.disable_registration}
                 <Button
                     class="d-none d-md-inline-block btn-sm"
-                    outline={!page.route || page.route.id != "/register"}
+                    outline={!page.route || routeId != "/register"}
                     color="dark"
                     href="/register"
                 >
@@ -208,7 +211,7 @@
             {/if}
             <Button
                 class="d-none d-md-inline-block btn-sm"
-                outline={!page.route || page.route.id != "/login"}
+                outline={!page.route || routeId != "/login"}
                 color="primary"
                 href="/login"
             >
