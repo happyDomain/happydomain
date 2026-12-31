@@ -70,6 +70,8 @@ git.happydns.org/checker-sdk-go v1.12.0 h1:s3eMCNjHjfYFL5scAtLhijwlvR9mQTApPjCta
 git.happydns.org/checker-sdk-go v1.12.0/go.mod h1:yPYu3Vdg1KbYY8G7XUuFzZJNAKKVofsHRRAVOJ4g/Ks=
 git.happydns.org/checker-sdk-go v1.13.0 h1:UJaUIiDTa8+FLPVEjiuD2IaBG6IncK0yYNwVQ8f/uHo=
 git.happydns.org/checker-sdk-go v1.13.0/go.mod h1:jQc8337/cKrD8s5mVrBSQt0tm6X6xzw+SIYYTm4Misw=
+git.happydns.org/checker-sdk-go v1.14.0 h1:nJ1EY0Y8qwE7m03Gg4dwZcY0W2iazibl9eDThN3RAP8=
+git.happydns.org/checker-sdk-go v1.14.0/go.mod h1:Njla6HILx0bCXYXzTJ1MIPAFIjiAHV7PsEo1am5otIA=
 git.happydns.org/checker-sip v0.2.0 h1:ZBYZO/ocBhdFKM70xEZOL/v4OJ36BWU6wPVBcS871NM=
 git.happydns.org/checker-sip v0.2.0/go.mod h1:B32Nq41GrRWHvWzueZXLFsDSqDvndocaGdEl59meMrM=
 git.happydns.org/checker-smtp v0.1.0 h1:Sa3adUCXvuI83p/clwq3+/M+6l+WiBppqcuw+nVtdP0=
