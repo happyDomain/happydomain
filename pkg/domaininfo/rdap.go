@@ -32,7 +32,7 @@ import (
 )
 
 func GetDomainRDAPInfo(ctx context.Context, domain string) (*DomainInfo, error) {
-	client := &rdap.Client{}
+	client := newRDAPClient(rdapHTTPClient)
 	req := rdap.NewDomainRequest(domain).WithContext(ctx)
 	resp, err := client.Do(req)
 	var domainInfo *rdap.Domain

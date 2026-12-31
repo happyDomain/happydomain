@@ -26,14 +26,13 @@ import (
 	"errors"
 	"time"
 
-	"github.com/likexian/whois"
 	"github.com/likexian/whois-parser"
 
 	"git.happydns.org/happyDomain/pkg/domaininfo/types"
 )
 
 func GetDomainWhoisInfo(ctx context.Context, domain string) (*DomainInfo, error) {
-	client := whois.NewClient()
+	client := newWhoisClient(ctx, nil)
 
 	// The whois library has no context support; derive a timeout from the
 	// context deadline so we at least honour it approximately.
