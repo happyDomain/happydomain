@@ -66,12 +66,12 @@
 
 <div>
     <h4 class="text-primary pb-1 border-bottom border-1">
-        Domains allowed to send DMARC reports here
+        {$t("interface.domains-allowed-to-send-dmarc-reports-here")}
     </h4>
     <table class="table table-striped table-hover">
         <thead>
             <tr>
-                <th>Domain</th>
+                <th>{$t("interface.domain")}</th>
                 <th></th>
             </tr>
         </thead>

@@ -1,0 +1,10 @@
+{
+    "svcinfo": {
+        "abstract": {
+            "Kerberos": {
+                "name": "Kerberos",
+                "description": "Oznám oblasť Kerberos (KDC, kadmin, kpasswd) prostredníctvom DNS."
+            }
+        }
+    }
+}

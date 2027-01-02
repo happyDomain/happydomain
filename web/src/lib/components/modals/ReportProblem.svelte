@@ -68,7 +68,7 @@
 
     async function copyReport() {
         try {
-            if (!navigator.clipboard) throw new Error("clipboard unavailable");
+            if (!navigator.clipboard) throw new Error($t("interface.clipboard-unavailable"));
             await navigator.clipboard.writeText(reportMarkdown(description, diagnostics));
             copied = true;
             copyFailed = false;

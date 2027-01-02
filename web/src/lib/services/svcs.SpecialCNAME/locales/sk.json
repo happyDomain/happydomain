@@ -1,0 +1,10 @@
+{
+    "svcinfo": {
+        "svcs": {
+            "SpecialCNAME": {
+                "name": "Alias služby",
+                "description": "Alias služby smerujúci na inú doménu alebo službu."
+            }
+        }
+    }
+}

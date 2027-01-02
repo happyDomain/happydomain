@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { formMessage } from "$lib/form-messages";
     import { createEventDispatcher, onMount, tick } from "svelte";
 
     import { Input, ListGroup, ListGroupItem, Spinner } from "@sveltestrap/sveltestrap";
@@ -72,7 +73,7 @@
             const provider = providers[ptype];
             return (
                 provider.name.toLowerCase().includes(needle) ||
-                provider.description.toLowerCase().includes(needle) ||
+                formMessage($t, provider.description).toLowerCase().includes(needle) ||
                 (provider.website ?? "").toLowerCase().includes(needle)
             );
         }),
@@ -107,7 +108,7 @@
             </div>
             <div class="align-self-center" style="line-height: 1.1">
                 <strong>{provider.name}</strong> &ndash;
-                <small class="text-muted" title={provider.description}>{provider.description}</small
+                <small class="text-muted" title={formMessage($t, provider.description)}>{formMessage($t, provider.description)}</small
                 >
             </div>
         </ListGroupItem>

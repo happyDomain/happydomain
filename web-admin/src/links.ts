@@ -39,6 +39,7 @@ export function domainLinks() {
         subdomain: (_dn: string, _subdomain: string) => resolve("/domains"),
         service: (_dn: string, _subdomain: string, _serviceid: string) => resolve("/domains"),
         history: (_dn: string) => resolve("/domains"),
+        historyVersion: (_dn: string, _zid: string) => resolve("/domains"),
         historySubdomain: (_dn: string, _zid: string, _subdomain: string) => resolve("/domains"),
         historyService: (_dn: string, _zid: string, _subdomain: string, _serviceid: string) =>
             resolve("/domains"),
@@ -79,5 +80,13 @@ export function providerLinks() {
 export function authLinks() {
     return {
         login: () => resolve("/login"),
+    };
+}
+
+// These user-only tools are not mounted by the administrative application.
+export function utilityLinks() {
+    return {
+        watchlist: () => resolve("/domains"),
+        whois: (_domain: string) => resolve("/domains"),
     };
 }

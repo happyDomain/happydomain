@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { t } from "$lib/translations";
     import TableRecords from "$lib/components/records/TableRecords.svelte";
     import DomainNameInput from "$lib/components/inputs/DomainName.svelte";
     import RawInput from "$lib/components/inputs/raw.svelte";
@@ -66,15 +67,7 @@
     rrtype="SRV"
 >
     {#snippet header(field: string)}
-        {#if field == "Priority"}
-            Priority
-        {:else if field == "Weight"}
-            Weight
-        {:else if field == "Port"}
-            Port
-        {:else if field == "Target"}
-            Target
-        {/if}
+        {#if field == "Priority"}{$t("interface.priority")}{:else if field == "Weight"}{$t("interface.weight")}{:else if field == "Port"}{$t("interface.port")}{:else if field == "Target"}{$t("interface.target")}{/if}
     {/snippet}
     {#snippet field(idx: number, field: string)}
         {#if recordsArray && recordsArray[idx]}

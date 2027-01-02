@@ -19,7 +19,8 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-import { writable } from "svelte/store";
+import { get, writable } from "svelte/store";
+import { t } from "$lib/translations";
 import { Toast, type NewToast } from "$lib/model/toast";
 import { diagnostics } from "$lib/stores/diagnostics";
 
@@ -47,7 +48,7 @@ function createToastsStore() {
     };
 
     const addErrorToast = (o: NewToast) => {
-        if (!o.title) o.title = "An error occured!";
+        if (!o.title) o.title = get(t)("interface.generic-error-title");
         if (!o.type) o.type = "error";
 
         // Only errors we didn't anticipate are worth remembering: expected

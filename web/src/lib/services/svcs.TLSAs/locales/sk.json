@@ -1,0 +1,10 @@
+{
+    "svcinfo": {
+        "svcs": {
+            "TLSAs": {
+                "name": "Záznamy TLSA",
+                "description": "Zverejni certifikáty TLS poskytované tvojimi službami."
+            }
+        }
+    }
+}

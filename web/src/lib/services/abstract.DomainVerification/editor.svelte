@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { t } from "$lib/translations";
     import BasicInput from "$lib/components/inputs/basic.svelte";
     import type { Domain } from "$lib/model/domain";
     import type { AbstractDomainVerificationBody } from "$lib/services_bodies";
@@ -56,8 +57,8 @@
 
     let where = $derived(
         provider?.label
-            ? `The record is published on ${provider.label}${dn ? "." + dn : ""}.`
-            : "The record is published on the domain itself.",
+            ? $t("interface.the-record-is-published-on-arg0-arg1", { arg0: provider.label, arg1: dn ? "." + dn : "" })
+            : $t("interface.the-record-is-published-on-the-domain-itself"),
     );
 </script>
 
@@ -68,8 +69,8 @@
         index="provider"
         specs={{
             id: "provider",
-            label: "Provider",
-            description: provider ? where : "Pick the provider, or paste its value below.",
+            label: $t("interface.provider"),
+            description: provider ? where : $t("interface.pick-the-provider-or-paste-its-value-below"),
             type: "string",
             choices: providerNames,
         }}
@@ -85,8 +86,8 @@
         index="verification-value"
         specs={{
             id: "verification-value",
-            label: "Value",
-            description: "The whole value the provider asks you to publish.",
+            label: $t("interface.value-2"),
+            description: $t("interface.the-whole-value-the-provider-asks-you-to-publish"),
             type: "string",
             placeholder: provider?.prefix ? provider.prefix + "…" : "google-site-verification=…",
         }}

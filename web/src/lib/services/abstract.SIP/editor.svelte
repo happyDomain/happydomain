@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { t } from "$lib/translations";
     import TableRecords from "$lib/components/records/TableRecords.svelte";
     import DomainNameInput from "$lib/components/inputs/DomainName.svelte";
     import RawInput from "$lib/components/inputs/raw.svelte";
@@ -54,11 +55,11 @@
 
     // Service type configurations. Order drives the display order: TLS first
     // (recommended), then TCP, then UDP (legacy).
-    const services = [
-        { key: "sips-tcp", prefix: "_sips._tcp", label: "SIPS (SIP over TLS)" },
-        { key: "sip-tcp", prefix: "_sip._tcp", label: "SIP over TCP" },
-        { key: "sip-udp", prefix: "_sip._udp", label: "SIP over UDP" },
-    ];
+    const services = $derived([
+        { key: "sips-tcp", prefix: "_sips._tcp", label: $t("interface.sips-sip-over-tls") },
+        { key: "sip-tcp", prefix: "_sip._tcp", label: $t("interface.sip-over-tcp") },
+        { key: "sip-udp", prefix: "_sip._udp", label: $t("interface.sip-over-udp") },
+    ]);
 
     // One-time init: split records into per-service arrays
     {
@@ -93,15 +94,7 @@
             rrtype="SRV"
         >
             {#snippet header(field: string)}
-                {#if field == "Priority"}
-                    Priority
-                {:else if field == "Weight"}
-                    Weight
-                {:else if field == "Port"}
-                    Port
-                {:else if field == "Target"}
-                    Target
-                {/if}
+                {#if field == "Priority"}{$t("interface.priority")}{:else if field == "Weight"}{$t("interface.weight")}{:else if field == "Port"}{$t("interface.port")}{:else if field == "Target"}{$t("interface.target")}{/if}
             {/snippet}
             {#snippet field(idx: number, field: string)}
                 {#if valueData[service.key] && valueData[service.key][idx]}

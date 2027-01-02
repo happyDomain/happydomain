@@ -1,0 +1,10 @@
+{
+    "svcinfo": {
+        "svcs": {
+            "Orphan": {
+                "name": "Nerozpoznaný záznam",
+                "description": "Záznam, ktorý HappyDomain zatiaľ nespracúva. Požiadaj nás o jeho podporu."
+            }
+        }
+    }
+}

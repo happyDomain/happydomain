@@ -72,7 +72,7 @@
             if (s.has_metrics) {
                 getScopedCheckerMetrics(scope, checkerId)
                     .then((m) => (metricsData = m))
-                    .catch((e) => console.warn("Failed to load checker metrics", e));
+                    .catch((e) => console.warn($t("interface.failed-to-load-checker-metrics"), e));
             }
         });
     });

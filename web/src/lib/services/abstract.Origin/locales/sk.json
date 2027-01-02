@@ -1,0 +1,58 @@
+{
+    "compliance": {
+        "soa": {
+            "empty-mname": {
+                "title": "SOA neobsahuje primárny menný server",
+                "detail": "Zadaj názov menného servera, ktorý uchováva pôvodnú kópiu zóny."
+            },
+            "invalid-mname": {
+                "title": "Neplatný primárny menný server „{{mname}}“",
+                "detail": "Primárny menný server musí byť zadaný platným názvom hostiteľa podľa RFC 1035."
+            },
+            "mname-is-cname": {
+                "title": "Primárny menný server „{{mname}}“ je alias",
+                "detail": "Menný server musí byť uvedený názvom hostiteľa, nikdy záznamom CNAME (RFC 2181, časť 10.3)."
+            },
+            "empty-rname": {
+                "title": "SOA neobsahuje kontaktnú adresu",
+                "detail": "Zadaj e-mail osoby zodpovednej za zónu vo formáte doménového názvu."
+            },
+            "rname-has-at": {
+                "title": "Kontakt „{{rname}}“ obsahuje znak „@“",
+                "detail": "V SOA sa „@“ v adrese nahrádza bodkou: použi „{{suggestion}}“. Bodky v časti pred „@“ musia byť uvedené so spätnou lomkou."
+            },
+            "invalid-rname": {
+                "title": "Neplatný kontakt „{{rname}}“",
+                "detail": "Kontakt je adresa zapísaná ako doménový názov: prvá časť je úsek pred „@“, zvyšok musí tvoriť platnú doménu."
+            },
+            "invalid-timer": {
+                "title": "Neplatné trvanie „{{value}}“",
+                "detail": "Časové hodnoty SOA sú trvania v sekundách od 0 do 4294967295."
+            },
+            "refresh-too-short": {
+                "title": "Interval obnovy {{refresh}} s je veľmi krátky",
+                "detail": "Sekundárne menné servery v tomto intervale zisťujú zmeny zóny. RFC 1912 odporúča aspoň {{min}} sekúnd: pri kratšom intervale sa väčšinou pýtajú zbytočne."
+            },
+            "retry-not-below-refresh": {
+                "title": "Interval opakovania nie je kratší ako interval obnovy",
+                "detail": "Po neúspešnej obnove sa sekundárny menný server pokúsi znova o {{retry}} s. Malo by to byť skôr ako jeho pravidelná kontrola každých {{refresh}} s."
+            },
+            "expire-too-short": {
+                "title": "Zóna prestane platiť už po {{expire}} s",
+                "detail": "Sekundárny menný server by po jedinej neúspešnej obnove prestal odpovedať ešte pred ďalším pokusom. Platnosť má byť podstatne dlhšia ako súčet intervalov obnovy a opakovania; RFC 1912 navrhuje 2 až 4 týždne."
+            },
+            "negative-ttl-too-long": {
+                "title": "Záporné odpovede sa uchovávajú {{minttl}} s",
+                "detail": "Resolver si takto dlho pamätá, že názov neexistuje: medzitým vytvorený názov preň zostane neviditeľný. RFC 2308 odporúča jednu až tri hodiny, najviac {{max}} sekúnd."
+            }
+        }
+    },
+    "svcinfo": {
+        "abstract": {
+            "Origin": {
+                "name": "Koreň domény",
+                "description": "Toto je koreň tvojej domény."
+            }
+        }
+    }
+}

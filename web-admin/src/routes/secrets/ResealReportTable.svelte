@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { t } from "$lib/translations";
     import { Badge, Table } from "@sveltestrap/sveltestrap";
 
     import type { SecretResealReport } from "$lib/api-admin";
@@ -37,10 +38,10 @@
     <Table size="sm" class="mb-0">
         <thead>
             <tr>
-                <th>Object type</th>
-                <th class="text-end">Processed</th>
-                <th class="text-end">Changed</th>
-                <th class="text-end">Failed</th>
+                <th>{$t("interface.object-type")}</th>
+                <th class="text-end">{$t("interface.processed")}</th>
+                <th class="text-end">{$t("interface.changed")}</th>
+                <th class="text-end">{$t("interface.failed")}</th>
             </tr>
         </thead>
         <tbody>
@@ -62,7 +63,7 @@
                         <td colspan="4">
                             <details>
                                 <summary class="text-danger small">
-                                    {r.errors.length} error{r.errors.length > 1 ? "s" : ""}
+                                    {r.errors.length} {$t("interface.error-3")}{r.errors.length > 1 ? "s" : ""}
                                 </summary>
                                 <ul class="small mb-0">
                                     {#each r.errors as e, j (j)}

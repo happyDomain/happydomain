@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { t } from "$lib/translations";
     import { Badge, Card, CardBody, CardHeader, Icon } from "@sveltestrap/sveltestrap";
 
     interface Props {
@@ -36,14 +37,14 @@
 <Card class={className}>
     <CardHeader>
         <Icon name="gear-fill"></Icon>
-        Policy
+        {$t("interface.policy")}
     </CardHeader>
     <CardBody>
         <div class="d-flex gap-4 align-items-center mb-3">
             <div>
-                <small class="text-muted d-block">New credentials are stored</small>
+                <small class="text-muted d-block">{$t("interface.new-credentials-are-stored")}</small>
                 {#if policy === "instance"}
-                    <Badge color="success"><Icon name="lock-fill"></Icon> instance</Badge>
+                    <Badge color="success"><Icon name="lock-fill"></Icon> {$t("interface.instance-2")}</Badge>
                 {:else}
                     <Badge color="secondary"
                         ><Icon name="unlock-fill"></Icon> {policy || "unknown"}</Badge
@@ -51,23 +52,18 @@
                 {/if}
             </div>
             <div>
-                <small class="text-muted d-block">Instance keyset</small>
+                <small class="text-muted d-block">{$t("interface.instance-keyset")}</small>
                 {#if hasKeyset}
-                    <Badge color="success">configured</Badge>
+                    <Badge color="success">{$t("interface.configured")}</Badge>
                 {:else}
-                    <Badge color="secondary">not configured</Badge>
+                    <Badge color="secondary">{$t("interface.not-configured")}</Badge>
                 {/if}
             </div>
         </div>
         <p class="text-muted mb-0">
-            {#if policy === "instance"}
-                Every credential saved is encrypted under the instance keyset, held outside the
-                database.
-            {:else}
-                Credentials saved are stored in clear in the database.
-            {/if}
-            The policy is set with <code>secret-policy</code>, the keyset with
-            <code>secret-keyset-file</code>; changing either needs a restart.
+            {#if policy === "instance"}{$t("interface.every-credential-saved-is-encrypted-under-the-instance-keyset-held-outside-the-database")}{:else}{$t("interface.credentials-saved-are-stored-in-clear-in-the-database")}{/if}
+            {$t("interface.the-policy-is-set-with")} <code>secret-policy</code>{$t("interface.the-keyset-with")}
+            <code>secret-keyset-file</code>{$t("interface.changing-either-needs-a-restart")}
         </p>
     </CardBody>
 </Card>

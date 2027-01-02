@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { t } from "$lib/translations";
     import type { Domain } from "$lib/model/domain";
     import type { SvcsMXsBody } from "$lib/services_bodies";
     import TableRecords from "$lib/components/records/TableRecords.svelte";
@@ -43,15 +44,11 @@
 </script>
 
 <div>
-    <h4 class="text-primary pb-1 border-bottom border-1">EMail Servers (MX records)</h4>
+    <h4 class="text-primary pb-1 border-bottom border-1">{$t("interface.email-servers-mx-records")}</h4>
     {#if value["mx"]}
         <TableRecords class="mt-3" {dn} edit rrs={value["mx"] as dnsTypeMX[]} rrtype="MX">
             {#snippet header(field: string)}
-                {#if field == "Mx"}
-                    Target
-                {:else if field == "Preference"}
-                    Preference
-                {/if}
+                {#if field == "Mx"}{$t("interface.target")}{:else if field == "Preference"}{$t("interface.preference")}{/if}
             {/snippet}
             {#snippet field(idx: number, field: string)}
                 {#if value["mx"] && (value["mx"] as dnsTypeMX[])[idx]}

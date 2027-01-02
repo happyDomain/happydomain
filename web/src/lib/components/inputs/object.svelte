@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { formMessage } from "$lib/form-messages";
     // @ts-nocheck - sveltestrap doesn't have proper Svelte 5 snippet types yet
     import { createEventDispatcher } from "svelte";
 
@@ -105,7 +106,7 @@
         {#each innerSpecs as spec, i}
             <TabPane tabId={String(spec.id)} active={i == 0}>
                 <span slot="tab">
-                    {spec.label}
+                    {formMessage($t, spec.label)}
                     {#if innerSpecs && value[spec.id] !== undefined && !spec.required}
                         <button
                             class="btn btn-link btn-sm pe-0 text-muted"
@@ -130,7 +131,7 @@
                             }}
                         >
                             <Icon name="plus" />
-                            {$t("common.add-object", { thing: spec.label })}
+                            {$t("common.add-object", { thing: formMessage($t, spec.label) })}
                         </Button>
                     </div>
                 {:else}

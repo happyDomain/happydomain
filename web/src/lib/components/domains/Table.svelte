@@ -69,7 +69,7 @@
                 <th>{$t("common.domain")}</th>
                 <th>{$t("domaingroups.title")}</th>
                 <th>{$t("domains.view.provider")}</th>
-                <th>Status</th>
+                <th>{$t("interface.status")}</th>
                 <th></th>
             </tr>
         </thead>

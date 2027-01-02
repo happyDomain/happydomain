@@ -13,7 +13,7 @@
 
 <AuthCard
     src="/img/login.webp"
-    alt="A desk with a laptop and a mug in a greenhouse, overlooking a green city"
+    alt={$t("interface.a-desk-with-a-laptop-and-a-mug-in-a-greenhouse-overlooking-a-green-city")}
     mobilePosition="center 65%"
 >
     <h1 class="h2 mb-2">{$t("account.welcome")}</h1>

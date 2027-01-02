@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { t } from "$lib/translations";
     import BasicInput from "$lib/components/inputs/basic.svelte";
     import type { Domain } from "$lib/model/domain";
     import type { AbstractGithubOrgVerifBody } from "$lib/services_bodies";
@@ -71,8 +72,8 @@
         index="organization-name"
         specs={{
             id: "organization-name",
-            label: "Organization Name",
-            description: "Your GitHub organization name",
+            label: $t("interface.organization-name"),
+            description: $t("interface.your-github-organization-name"),
             type: "string",
             placeholder: "my-org",
         }}
@@ -84,10 +85,10 @@
         index="verification-code"
         specs={{
             id: "verification-code",
-            label: "Code",
-            description: "The verification code provided by GitHub",
+            label: $t("interface.code"),
+            description: $t("interface.the-verification-code-provided-by-github"),
             type: "string",
-            placeholder: "Enter the code from GitHub organization settings",
+            placeholder: $t("interface.enter-the-code-from-github-organization-settings"),
         }}
         bind:value={verificationCode}
     />

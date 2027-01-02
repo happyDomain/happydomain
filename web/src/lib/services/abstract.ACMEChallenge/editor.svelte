@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { t } from "$lib/translations";
     import BasicInput from "$lib/components/inputs/basic.svelte";
     import type { Domain } from "$lib/model/domain";
     import type { AbstractACMEChallengeBody } from "$lib/services_bodies";
@@ -63,10 +64,10 @@
         index="challenge-token"
         specs={{
             id: "challenge-token",
-            label: "Challenge Token",
-            description: "The ACME challenge token for domain validation",
+            label: $t("interface.challenge-token"),
+            description: $t("interface.the-acme-challenge-token-for-domain-validation"),
             type: "string",
-            placeholder: "Enter the challenge token from your ACME client",
+            placeholder: $t("interface.enter-the-challenge-token-from-your-acme-client"),
         }}
         bind:value={challengeToken}
     />

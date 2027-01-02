@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { t } from "$lib/translations";
     import { resolve } from "$app/paths";
     import { page } from "$app/state";
     import { goto } from "$app/navigation";
@@ -60,7 +61,7 @@
     let deleting = $state(false);
 
     async function handleDelete() {
-        if (!confirm("Are you sure you want to delete this zone? This action cannot be undone.")) {
+        if (!confirm($t("interface.are-you-sure-you-want-to-delete-this-zone-this-action-cannot-be-undone"))) {
             return;
         }
 
@@ -73,7 +74,7 @@
             if (err) throw new Error((err as any)?.errmsg || String(err));
 
             toasts.addToast({
-                message: `Zone has been deleted successfully`,
+                message: $t("interface.zone-has-been-deleted-successfully", {  }),
                 type: "success",
                 timeout: 5000,
             });
@@ -81,7 +82,7 @@
             goto(resolve("/users/[uid]/domains/[domain]", { uid, domain: domainId }));
         } catch (error) {
             toasts.addErrorToast({
-                message: "Failed to delete zone: " + error,
+                message: $t("interface.failed-to-delete-zone") + error,
                 timeout: 10000,
             });
         } finally {
@@ -97,14 +98,14 @@
         </Button>
         <h1 class="display-5 mb-0">
             <Icon name="file-earmark-text"></Icon>
-            Zone Details
+            {$t("interface.zone-details")}
         </h1>
     </div>
 
     {#await zoneQ}
         <div class="text-center my-5">
             <Spinner color="primary" />
-            <p class="mt-3">Loading zone...</p>
+            <p class="mt-3">{$t("interface.loading-zone")}</p>
         </div>
     {:then zoneR}
         {#if zoneR?.data}
@@ -117,7 +118,7 @@
                             <div class="d-flex justify-content-between align-items-center">
                                 <h5 class="mb-0">
                                     <Icon name="info-circle"></Icon>
-                                    Zone Information
+                                    {$t("interface.zone-information")}
                                 </h5>
                                 <Badge color="primary">{zone.id}</Badge>
                             </div>
@@ -126,12 +127,12 @@
                             <Row>
                                 <Col md={6}>
                                     <dl class="row mb-0">
-                                        <dt class="col-sm-5">Zone ID:</dt>
+                                        <dt class="col-sm-5">{$t("interface.zone-id")}</dt>
                                         <dd class="col-sm-7">
                                             <code class="text-break">{zone.id || "N/A"}</code>
                                         </dd>
 
-                                        <dt class="col-sm-5">Author ID:</dt>
+                                        <dt class="col-sm-5">{$t("interface.author-id")}</dt>
                                         <dd class="col-sm-7">
                                             {#if zone.id_author}
                                                 <a href={resolve("/users/[uid]", { uid: zone.id_author ?? "" })}>
@@ -142,7 +143,7 @@
                                             {/if}
                                         </dd>
 
-                                        <dt class="col-sm-5">Parent Zone:</dt>
+                                        <dt class="col-sm-5">{$t("interface.parent-zone")}</dt>
                                         <dd class="col-sm-7">
                                             {#if zone.parent}
                                                 <a
@@ -151,11 +152,11 @@
                                                     <code class="text-break">{zone.parent}</code>
                                                 </a>
                                             {:else}
-                                                <span class="text-muted">None</span>
+                                                <span class="text-muted">{$t("interface.none")}</span>
                                             {/if}
                                         </dd>
 
-                                        <dt class="col-sm-5">Default TTL:</dt>
+                                        <dt class="col-sm-5">{$t("interface.default-ttl")}</dt>
                                         <dd class="col-sm-7">
                                             <Badge color="info">{zone.default_ttl || 3600}s</Badge>
                                         </dd>
@@ -163,34 +164,34 @@
                                 </Col>
                                 <Col md={6}>
                                     <dl class="row mb-0">
-                                        <dt class="col-sm-5">Last Modified:</dt>
+                                        <dt class="col-sm-5">{$t("interface.last-modified")}</dt>
                                         <dd class="col-sm-7">
                                             {#if zone.last_modified}
                                                 {new Date(zone.last_modified).toLocaleString()}
                                             {:else}
-                                                <span class="text-muted">Unknown</span>
+                                                <span class="text-muted">{$t("interface.unknown")}</span>
                                             {/if}
                                         </dd>
 
-                                        <dt class="col-sm-5">Published:</dt>
+                                        <dt class="col-sm-5">{$t("interface.published")}</dt>
                                         <dd class="col-sm-7">
                                             {#if zone.published}
                                                 {new Date(zone.published).toLocaleString()}
                                             {:else}
                                                 <Badge color="warning">
                                                     <Icon name="clock"></Icon>
-                                                    Unpublished
+                                                    {$t("interface.unpublished")}
                                                 </Badge>
                                             {/if}
                                         </dd>
 
                                         {#if zone.commit_message}
-                                            <dt class="col-sm-5">Commit Message:</dt>
+                                            <dt class="col-sm-5">{$t("interface.commit-message")}</dt>
                                             <dd class="col-sm-7">{zone.commit_message}</dd>
                                         {/if}
 
                                         {#if zone.commit_date}
-                                            <dt class="col-sm-5">Commit Date:</dt>
+                                            <dt class="col-sm-5">{$t("interface.commit-date")}</dt>
                                             <dd class="col-sm-7">
                                                 {new Date(zone.commit_date).toLocaleString()}
                                             </dd>
@@ -207,10 +208,10 @@
                             <div class="d-flex justify-content-between align-items-center">
                                 <h5 class="mb-0">
                                     <Icon name="gear"></Icon>
-                                    DNS Services
+                                    {$t("interface.dns-services")}
                                 </h5>
                                 <Badge color="secondary">
-                                    {Object.keys(zone.services || {}).length} subdomains
+                                    {Object.keys(zone.services || {}).length} {$t("interface.subdomains")}
                                 </Badge>
                             </div>
                         </CardHeader>
@@ -221,7 +222,7 @@
                                         <h5 class="pb-2">
                                             {#if subdomain === ""}
                                                 <span class="font-monospace">@</span>
-                                                <small class="text-muted">root domain</small>
+                                                <small class="text-muted">{$t("interface.root-domain")}</small>
                                             {:else}
                                                 <span class="font-monospace">{subdomain}</span>
                                             {/if}
@@ -233,14 +234,14 @@
                                                 <AccordionItem header={headerText}>
                                                     <div class="small">
                                                         <div class="mb-1">
-                                                            <strong>Service ID:</strong>
+                                                            <strong>{$t("interface.service-id")}</strong>
                                                             <code class="ms-2"
                                                                 >{service._id || "N/A"}</code
                                                             >
                                                         </div>
                                                         {#if service._ttl}
                                                             <div class="mb-1">
-                                                                <strong>TTL:</strong>
+                                                                <strong>{$t("interface.ttl")}</strong>
                                                                 <Badge color="info" class="ms-2"
                                                                     >{service._ttl}s</Badge
                                                                 >
@@ -248,7 +249,7 @@
                                                         {/if}
                                                         {#if service.Service}
                                                             <div class="mt-2">
-                                                                <strong>DNS Records:</strong>
+                                                                <strong>{$t("interface.dns-records")}</strong>
                                                                 <pre
                                                                     class="bg-light p-2 mt-1 mb-0 rounded"><code
                                                                         >{JSON.stringify(
@@ -266,7 +267,7 @@
                                     </div>
                                 {/each}
                             {:else}
-                                <p class="text-muted mb-0">No services configured for this zone.</p>
+                                <p class="text-muted mb-0">{$t("interface.no-services-configured-for-this-zone")}</p>
                             {/if}
                         </CardBody>
                     </Card>
@@ -275,7 +276,7 @@
                     <div class="d-flex gap-2 mb-4">
                         <Button color="secondary" outline href="/users/{uid}/domains/{domainId}">
                             <Icon name="arrow-left"></Icon>
-                            Back to Domain
+                            {$t("interface.back-to-domain")}
                         </Button>
                         <Button
                             color="secondary"
@@ -283,7 +284,7 @@
                             href="/users/{uid}/domains/{domainId}/zones"
                         >
                             <Icon name="clock-history"></Icon>
-                            Back to History
+                            {$t("interface.back-to-history")}
                         </Button>
                         <div class="ms-auto">
                             <Button
@@ -297,7 +298,7 @@
                                 {:else}
                                     <Icon name="trash" class="me-2"></Icon>
                                 {/if}
-                                Delete Zone
+                                {$t("interface.delete-zone")}
                             </Button>
                         </div>
                     </div>
@@ -305,8 +306,8 @@
             </Row>
         {:else}
             <Alert color="danger">
-                <h4 class="alert-heading">Error loading zone</h4>
-                <p>{(zoneR?.error as any)?.errmsg || String(zoneR?.error ?? "The zone response did not contain any data.")}</p>
+                <h4 class="alert-heading">{$t("interface.error-loading-zone")}</h4>
+                <p>{(zoneR?.error as any)?.errmsg || String(zoneR?.error ?? $t("interface.the-zone-response-did-not-contain-any-data"))}</p>
                 <hr />
                 <Button
                     type="button"
@@ -315,18 +316,18 @@
                     href="/users/{uid}/domains/{domainId}"
                 >
                     <Icon name="arrow-left"></Icon>
-                    Back to Domain
+                    {$t("interface.back-to-domain")}
                 </Button>
             </Alert>
         {/if}
     {:catch error}
         <Alert color="danger">
-            <h4 class="alert-heading">Error loading zone</h4>
+            <h4 class="alert-heading">{$t("interface.error-loading-zone")}</h4>
             <p>{error}</p>
             <hr />
             <Button type="button" color="secondary" outline href="/users/{uid}/domains/{domainId}">
                 <Icon name="arrow-left"></Icon>
-                Back to Domain
+                {$t("interface.back-to-domain")}
             </Button>
         </Alert>
     {/await}

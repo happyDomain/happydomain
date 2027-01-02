@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { t } from "$lib/translations";
     import TableRecords from "$lib/components/records/TableRecords.svelte";
     import DomainNameInput from "$lib/components/inputs/DomainName.svelte";
     import RawInput from "$lib/components/inputs/raw.svelte";
@@ -52,10 +53,10 @@
     if (!valueData.paths) valueData.paths = [];
 
     // Prefix order: TLS (recommended) before plaintext (legacy).
-    const services = [
-        { key: "carddavs-tcp", prefix: "_carddavs._tcp", label: "CardDAV over TLS" },
-        { key: "carddav-tcp", prefix: "_carddav._tcp", label: "CardDAV (plaintext)" },
-    ];
+    const services = $derived([
+        { key: "carddavs-tcp", prefix: "_carddavs._tcp", label: $t("interface.carddav-over-tls") },
+        { key: "carddav-tcp", prefix: "_carddav._tcp", label: $t("interface.carddav-plaintext") },
+    ]);
 
     for (const service of services) {
         valueData[service.key] = (valueData.records ?? []).filter(
@@ -123,15 +124,7 @@
             rrtype="SRV"
         >
             {#snippet header(field: string)}
-                {#if field == "Priority"}
-                    Priority
-                {:else if field == "Weight"}
-                    Weight
-                {:else if field == "Port"}
-                    Port
-                {:else if field == "Target"}
-                    Target
-                {/if}
+                {#if field == "Priority"}{$t("interface.priority")}{:else if field == "Weight"}{$t("interface.weight")}{:else if field == "Port"}{$t("interface.port")}{:else if field == "Target"}{$t("interface.target")}{/if}
             {/snippet}
             {#snippet field(idx: number, field: string)}
                 {#if valueData[service.key] && valueData[service.key][idx]}
@@ -162,8 +155,8 @@
             index={service.key + "-path"}
             specs={{
                 id: service.key + "-path",
-                label: "Context path (RFC 6764 §4)",
-                description: "Optional HTTP path advertised via a companion TXT record at this SRV label.",
+                label: $t("interface.context-path-rfc-6764-4"),
+                description: $t("interface.optional-http-path-advertised-via-a-companion-txt-record-at-this-srv-label"),
                 type: "string",
                 placeholder: "/carddav",
             }}

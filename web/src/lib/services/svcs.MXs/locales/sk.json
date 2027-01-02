@@ -1,0 +1,46 @@
+{
+    "compliance": {
+        "mx": {
+            "null-mx-with-others": {
+                "title": "Prázdny MX nemôže existovať spolu s inými záznamami MX",
+                "detail": "RFC 7505 vyžaduje, aby prázdny MX (cieľ „.“) bol jediným záznamom MX v množine."
+            },
+            "null-mx-non-zero-preference": {
+                "title": "Priorita prázdneho MX má byť 0 (zadané: {{preference}})",
+                "detail": "RFC 7505 určuje pre prázdny záznam MX prioritu 0."
+            },
+            "empty-target": {
+                "title": "Záznam MX nemá cieľ",
+                "detail": "Zadaj cieľový názov hostiteľa alebo použi „.“ pre prázdny MX podľa RFC 7505."
+            },
+            "invalid-target": {
+                "title": "Neplatný cieľ MX „{{target}}“",
+                "detail": "Ciele MX musia byť platné názvy hostiteľov podľa RFC 1035."
+            },
+            "invalid-preference": {
+                "title": "Priorita MX „{{preference}}“ je mimo rozsahu",
+                "detail": "Priorita MX musí byť 16-bitové celé číslo bez znamienka (0..65535)."
+            },
+            "duplicate-target": {
+                "title": "Duplicitný cieľ MX „{{target}}“",
+                "detail": "Rovnaký cieľ sa vyskytuje viackrát. Ponechaj iba jeden záznam."
+            },
+            "target-is-cname": {
+                "title": "Cieľ MX „{{target}}“ je CNAME",
+                "detail": "RFC 5321, časť 5.1, zakazuje smerovanie záznamov MX na CNAME."
+            },
+            "target-no-address": {
+                "title": "Cieľ MX „{{target}}“ nemá v tejto zóne záznam A/AAAA",
+                "detail": "Pridaj pre tento názov službu Server alebo skontroluj úplný doménový názov cieľa."
+            }
+        }
+    },
+    "svcinfo": {
+        "svcs": {
+            "MXs": {
+                "name": "E-mailové servery",
+                "description": "Prijíma e-maily pre túto doménu."
+            }
+        }
+    }
+}

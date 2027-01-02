@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { t } from "$lib/translations";
     import { resolve } from "$app/paths";
     import {
         Card,
@@ -49,12 +50,12 @@
         <Col md={8}>
             <h1 class="display-5">
                 <Icon name="puzzle-fill"></Icon>
-                Checkers
+                {$t("interface.checkers")}
             </h1>
             <p class="d-flex gap-3 align-items-center text-muted">
-                <span class="lead"> Manage all checkers </span>
+                <span class="lead"> {$t("interface.manage-all-checkers")} </span>
                 {#await checkersQ then checkersR}
-                    <span>Total: {Object.keys(checkersR.data ?? {}).length} checkers</span>
+                    <span>{$t("interface.total-2")} {Object.keys(checkersR.data ?? {}).length} {$t("interface.checkers-2")}</span>
                 {/await}
             </p>
         </Col>
@@ -66,29 +67,29 @@
                 <InputGroupText>
                     <Icon name="search"></Icon>
                 </InputGroupText>
-                <Input type="text" placeholder="Search checker..." bind:value={searchQuery} />
+                <Input type="text" placeholder={$t("interface.search-checker")} bind:value={searchQuery} />
             </InputGroup>
         </Col>
     </Row>
 
     {#await checkersQ}
-        Please wait...
+        {$t("interface.please-wait")}
     {:then checkersR}
         {@const checkers = checkersR.data}
         <div class="table-responsive">
             <Table hover striped>
                 <thead>
                     <tr>
-                        <th>Plugin Name</th>
-                        <th>Availability</th>
-                        <th>Actions</th>
+                        <th>{$t("interface.plugin-name")}</th>
+                        <th>{$t("interface.availability")}</th>
+                        <th>{$t("interface.actions")}</th>
                     </tr>
                 </thead>
                 <tbody>
                     {#if !checkers || Object.keys(checkers).length == 0}
                         <tr>
                             <td colspan="3" class="text-center text-muted py-2">
-                                No checkers available
+                                {$t("interface.no-checkers-available")}
                             </td>
                         </tr>
                     {:else}
@@ -105,7 +106,7 @@
                                             >
                                         {/each}
                                     {:else}
-                                        <Badge color="secondary">General</Badge>
+                                        <Badge color="secondary">{$t("interface.general")}</Badge>
                                     {/if}
                                 </td>
                                 <td>
@@ -114,7 +115,7 @@
                                         class="btn btn-sm btn-primary"
                                     >
                                         <Icon name="gear-fill"></Icon>
-                                        Manage
+                                        {$t("interface.manage")}
                                     </a>
                                 </td>
                             </tr>
@@ -127,7 +128,7 @@
         <Card body color="danger">
             <p class="mb-0">
                 <Icon name="exclamation-triangle-fill"></Icon>
-                Error loading checkers: {error.message}
+                {$t("interface.error-loading-checkers")} {error.message}
             </p>
         </Card>
     {/await}

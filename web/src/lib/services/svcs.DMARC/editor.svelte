@@ -58,7 +58,7 @@
 
 <div>
     <h4 class="text-primary pb-1 border-bottom border-1">
-        Domain-based Message Authentication, Reporting, and Conformance
+        {$t("interface.domain-based-message-authentication-reporting-and-conformance")}
     </h4>
     <form id="addSvcForm">
         <BasicInput
@@ -66,10 +66,10 @@
             index="v"
             specs={{
                 id: "v",
-                label: "Version",
+                label: $t("interface.version"),
                 placeholder: "DMARCv1",
                 type: "string",
-                description: "Defines the version of DMARC to use",
+                description: $t("interface.defines-the-version-of-dmarc-to-use"),
             }}
             bind:value={val.v}
         />
@@ -79,9 +79,9 @@
             index="p"
             specs={{
                 id: "p",
-                label: "Requested Mail Receiver policy",
+                label: $t("interface.requested-mail-receiver-policy"),
                 type: "string",
-                description: "Indicates the policy to be enacted by the Receiver",
+                description: $t("interface.indicates-the-policy-to-be-enacted-by-the-receiver"),
                 choices: ["none", "quarantine", "reject"],
                 default: "none",
             }}
@@ -93,10 +93,10 @@
             index="sp"
             specs={{
                 id: "sp",
-                label: "Requested Mail Receiver policy for all subdomains",
+                label: $t("interface.requested-mail-receiver-policy-for-all-subdomains"),
                 type: "string",
                 description:
-                    "Indicates the policy to be enacted by the Receiver when it receives mail for a subdomain",
+                    $t("interface.indicates-the-policy-to-be-enacted-by-the-receiver-when-it-receives-mail-for-a-subdomain"),
                 choices: ["none", "quarantine", "reject"],
                 default: "none",
             }}
@@ -104,7 +104,7 @@
         />
 
         <h4 class="mt-1 text-primary pb-1 border-bottom border-1">
-            RUA <small class="text-muted">Addresses for aggregate feedback</small>
+            RUA <small class="text-muted">{$t("interface.addresses-for-aggregate-feedback")}</small>
         </h4>
         <table class="table table-striped table-hover">
             <thead>
@@ -159,7 +159,7 @@
         </table>
 
         <h4 class="mt-1 text-primary pb-1 border-bottom border-1">
-            RUF <small class="text-muted">Addresses for message-specific failure information</small>
+            RUF <small class="text-muted">{$t("interface.addresses-for-message-specific-failure-information")}</small>
         </h4>
 
         <table class="table table-striped table-hover">
@@ -218,7 +218,7 @@
             <Input
                 id="adkim"
                 type="checkbox"
-                label="Strict DKIM Alignment"
+                label={$t("interface.strict-dkim-alignment")}
                 checked={val.adkim == "s"}
                 on:change={() => (val.adkim = val.adkim == "s" ? "r" : "s")}
             />
@@ -228,7 +228,7 @@
             <Input
                 id="aspf"
                 type="checkbox"
-                label="Strict SPF Alignment"
+                label={$t("interface.strict-spf-alignment")}
                 checked={val.aspf == "s"}
                 on:change={() => (val.aspf = val.aspf == "s" ? "r" : "s")}
             />
@@ -239,17 +239,17 @@
             index="ri"
             specs={{
                 id: "ri",
-                label: "Interval between aggregate reports",
+                label: $t("interface.interval-between-aggregate-reports"),
                 type: "time.Duration",
             }}
             bind:value={val.ri}
         />
 
-        <h4 class="mt-1 text-primary pb-1 border-bottom border-1">Failure reporting options</h4>
+        <h4 class="mt-1 text-primary pb-1 border-bottom border-1">{$t("interface.failure-reporting-options")}</h4>
         <table class="table table-striped table-hover">
             <thead>
                 <tr>
-                    <th>Failure reporting options</th>
+                    <th>{$t("interface.failure-reporting-options")}</th>
                 </tr>
             </thead>
             <tbody>
@@ -298,11 +298,11 @@
             </tfoot>
         </table>
 
-        <h4 class="mt-1 text-primary pb-1 border-bottom border-1">Format of the failure reports</h4>
+        <h4 class="mt-1 text-primary pb-1 border-bottom border-1">{$t("interface.format-of-the-failure-reports")}</h4>
         <table class="table table-striped table-hover">
             <thead>
                 <tr>
-                    <th>Format of the failure reports</th>
+                    <th>{$t("interface.format-of-the-failure-reports")}</th>
                 </tr>
             </thead>
             <tbody>
@@ -356,10 +356,10 @@
             index="pct"
             specs={{
                 id: "pct",
-                label: "Policy applies on",
+                label: $t("interface.policy-applies-on"),
                 placeholder: "100",
                 type: "number",
-                description: "Percentage of messages to which the DMARC policy is to be applied.",
+                description: $t("interface.percentage-of-messages-to-which-the-dmarc-policy-is-to-be-applied"),
             }}
             bind:value={val.pct}
         />

@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { t } from "$lib/translations";
     import {
         Alert,
         Badge,
@@ -40,45 +41,38 @@
     import { page } from "$app/state";
 
     import { toasts } from "$lib/stores/toasts";
-    import {
-        getCheckersByCheckerId,
-        getCheckersByCheckerIdOptions,
-        putCheckersByCheckerIdOptions,
-    } from "$lib/api-base";
-    import type { HappydnsCheckerOptionDocumentation } from "$lib/api-base";
+    import { getChecker, getCheckerOptions, replaceCheckerOptions } from "./backend";
+    import type { CheckerCheckerOptionDocumentation } from "$lib/api-base";
     import ResourceInput from "$lib/components/inputs/Resource.svelte";
     import { availabilityBadges, formatDuration, getOrphanedOptionKeys, filterValidOptions } from "$lib/utils";
 
     let checkerId = $derived(page.params.checkerId!);
 
-    let checkerQ = $derived(getCheckersByCheckerId({ path: { checkerId } }));
-    let checkerOptionsQ = $derived(getCheckersByCheckerIdOptions({ path: { checkerId } }));
+    let checkerQ = $derived(getChecker(checkerId));
+    let checkerOptionsQ = $derived(getCheckerOptions(checkerId));
     let optionValues = $state<Record<string, unknown>>({});
     let saving = $state(false);
 
     $effect(() => {
         checkerOptionsQ.then((optionsR) => {
-            optionValues = { ...((optionsR.data as Record<string, unknown>) || {}) };
+            optionValues = { ...(optionsR.data ?? {}) };
         });
     });
 
     async function saveOptions() {
         saving = true;
         try {
-            const { error: err } = await putCheckersByCheckerIdOptions({
-                path: { checkerId },
-                body: optionValues,
-            });
+            const { error: err } = await replaceCheckerOptions(checkerId, optionValues);
             if (err) throw new Error((err as any)?.errmsg || String(err));
-            checkerOptionsQ = getCheckersByCheckerIdOptions({ path: { checkerId } });
+            checkerOptionsQ = getCheckerOptions(checkerId);
             toasts.addToast({
-                message: `Checker options updated successfully`,
+                message: $t("interface.checker-options-updated-successfully", {  }),
                 type: "success",
                 timeout: 5000,
             });
         } catch (error) {
             toasts.addErrorToast({
-                message: "Failed to update options: " + error,
+                message: $t("interface.failed-to-update-options") + error,
                 timeout: 10000,
             });
         } finally {
@@ -86,23 +80,20 @@
         }
     }
 
-    async function cleanOrphanedOptions(adminOpts: HappydnsCheckerOptionDocumentation[]) {
+    async function cleanOrphanedOptions(adminOpts: CheckerCheckerOptionDocumentation[]) {
         saving = true;
         try {
-            const { error: err } = await putCheckersByCheckerIdOptions({
-                path: { checkerId },
-                body: filterValidOptions(optionValues, adminOpts),
-            });
+            const { error: err } = await replaceCheckerOptions(checkerId, filterValidOptions(optionValues, adminOpts));
             if (err) throw new Error((err as any)?.errmsg || String(err));
-            checkerOptionsQ = getCheckersByCheckerIdOptions({ path: { checkerId } });
+            checkerOptionsQ = getCheckerOptions(checkerId);
             toasts.addToast({
-                message: `Orphaned options removed successfully`,
+                message: $t("interface.orphaned-options-removed-successfully", {  }),
                 type: "success",
                 timeout: 5000,
             });
         } catch (error) {
             toasts.addErrorToast({
-                message: "Failed to clean options: " + error,
+                message: $t("interface.failed-to-clean-options") + error,
                 timeout: 10000,
             });
         } finally {
@@ -117,7 +108,7 @@
         <Col>
             <Button color="link" href="/checkers" class="mb-2">
                 <Icon name="arrow-left"></Icon>
-                Back to checkers
+                {$t("interface.back-to-checkers")}
             </Button>
             <h1 class="display-5">
                 <Icon name="puzzle-fill"></Icon>
@@ -130,7 +121,7 @@
         <Card body>
             <p class="text-center mb-0">
                 <span class="spinner-border spinner-border-sm me-2"></span>
-                Loading checker status...
+                {$t("interface.loading-checker-status")}
             </p>
         </Card>
     {:then checkerR}
@@ -140,14 +131,14 @@
                 <Col md={6}>
                     <Card class="mb-3">
                         <CardHeader>
-                            <strong>Checker Information</strong>
+                            <strong>{$t("interface.checker-information")}</strong>
                         </CardHeader>
                         <CardBody>
                             <dl class="row mb-0">
-                                <dt class="col-sm-4">Name:</dt>
+                                <dt class="col-sm-4">{$t("interface.name-2")}</dt>
                                 <dd class="col-sm-8">{checker.name}</dd>
 
-                                <dt class="col-sm-4">Availability:</dt>
+                                <dt class="col-sm-4">{$t("interface.availability-2")}</dt>
                                 <dd class="col-sm-8">
                                     {#if availabilityBadges(checker.availability).length > 0}
                                         <div class="d-flex flex-wrap gap-1">
@@ -158,18 +149,18 @@
                                             {/each}
                                         </div>
                                     {:else}
-                                        <Badge color="secondary">General</Badge>
+                                        <Badge color="secondary">{$t("interface.general")}</Badge>
                                     {/if}
                                     {#if checker.availability?.limitToProviders?.length}
                                         <div class="mt-1 small text-muted">
-                                            Providers: {checker.availability.limitToProviders.join(
+                                            {$t("interface.providers-2")} {checker.availability.limitToProviders.join(
                                                 ", ",
                                             )}
                                         </div>
                                     {/if}
                                     {#if checker.availability?.limitToServices?.length}
                                         <div class="mt-1 small text-muted">
-                                            Services: {checker.availability.limitToServices.join(
+                                            {$t("interface.services")} {checker.availability.limitToServices.join(
                                                 ", ",
                                             )}
                                         </div>
@@ -177,9 +168,9 @@
                                 </dd>
 
                                 {#if checker.interval}
-                                    <dt class="col-sm-4">Interval:</dt>
+                                    <dt class="col-sm-4">{$t("interface.interval-2")}</dt>
                                     <dd class="col-sm-8">
-                                        <span>default {formatDuration(checker.interval.default)}</span>
+                                        <span>{$t("interface.default-2")} {formatDuration(checker.interval.default)}</span>
                                         <span class="text-muted small ms-2">
                                             (min {formatDuration(checker.interval.min)} / max {formatDuration(checker.interval.max)})
                                         </span>
@@ -193,12 +184,12 @@
                         <Card>
                             <CardHeader class="d-flex align-items-center justify-content-between">
                                 <div>
-                                    <strong>Check Rules</strong>
+                                    <strong>{$t("interface.check-rules")}</strong>
                                     <Badge color="secondary" class="ms-2">
                                         {checker.rules.length}
                                     </Badge>
                                 </div>
-                                {#if checker.rules.reduce((acc, rule) => acc + rule.options?.adminOpts?.length, 0) > 0}
+                                {#if checker.rules.reduce((acc, rule) => acc + (rule.options?.adminOpts?.length ?? 0), 0) > 0}
                                     <Button
                                         color="success"
                                         size="sm"
@@ -211,7 +202,7 @@
                                         {:else}
                                             <Icon name="check-circle"></Icon>
                                         {/if}
-                                        Save
+                                        {$t("interface.save")}
                                     </Button>
                                 {/if}
                             </CardHeader>
@@ -263,7 +254,7 @@
                             <CardBody>
                                 <p class="text-center mb-0">
                                     <span class="spinner-border spinner-border-sm me-2"></span>
-                                    Loading options...
+                                    {$t("interface.loading-options")}
                                 </p>
                             </CardBody>
                         </Card>
@@ -273,7 +264,7 @@
                                 <CardBody>
                                     <Alert color="danger" class="mb-0">
                                         <Icon name="exclamation-triangle-fill"></Icon>
-                                        Error loading options: {(optionsR.error as any)?.errmsg || String(optionsR.error)}
+                                        {$t("interface.error-loading-options")} {(optionsR.error as any)?.errmsg || String(optionsR.error)}
                                     </Alert>
                                 </CardBody>
                             </Card>
@@ -282,22 +273,22 @@
                         {@const readOnlyOptGroups = [
                             {
                                 key: "userOpts",
-                                label: "User Options",
+                                label: $t("interface.user-options"),
                                 opts: checker.options?.userOpts || [],
                             },
                             {
                                 key: "domainOpts",
-                                label: "Domain Options",
+                                label: $t("interface.domain-options"),
                                 opts: checker.options?.domainOpts || [],
                             },
                             {
                                 key: "serviceOpts",
-                                label: "Service Options",
+                                label: $t("interface.service-options"),
                                 opts: checker.options?.serviceOpts || [],
                             },
                             {
                                 key: "runOpts",
-                                label: "Run Options",
+                                label: $t("interface.run-options"),
                                 opts: checker.options?.runOpts || [],
                             },
                         ]}
@@ -315,7 +306,7 @@
                                 <div class="d-flex justify-content-between align-items-center">
                                     <div>
                                         <Icon name="exclamation-triangle-fill"></Icon>
-                                        <strong>Orphaned options detected:</strong>
+                                        <strong>{$t("interface.orphaned-options-detected")}</strong>
                                         {orphanedOpts.join(", ")}
                                     </div>
                                     <Button
@@ -325,7 +316,7 @@
                                         disabled={saving}
                                     >
                                         <Icon name="trash"></Icon>
-                                        Clean Up
+                                        {$t("interface.clean-up")}
                                     </Button>
                                 </div>
                             </Alert>
@@ -336,7 +327,7 @@
                                 <CardHeader
                                     class="d-flex align-items-center justify-content-between"
                                 >
-                                    <strong>Admin Options</strong>
+                                    <strong>{$t("interface.admin-options")}</strong>
                                     <Button
                                         form="adminoptsform"
                                         color="success"
@@ -350,7 +341,7 @@
                                         {:else}
                                             <Icon name="check-circle"></Icon>
                                         {/if}
-                                        Save
+                                        {$t("interface.save")}
                                     </Button>
                                 </CardHeader>
                                 <CardBody>
@@ -375,7 +366,7 @@
                             <Card class="mb-3">
                                 <CardHeader>
                                     <strong>{group.label}</strong>
-                                    <Badge color="secondary" class="ms-2">read-only</Badge>
+                                    <Badge color="secondary" class="ms-2">{$t("interface.read-only")}</Badge>
                                 </CardHeader>
                                 <CardBody>
                                     <dl class="row mb-0">
@@ -400,7 +391,7 @@
                                 <CardBody>
                                     <Alert color="info" class="mb-0">
                                         <Icon name="info-circle"></Icon>
-                                        This checker has no configurable options.
+                                        {$t("interface.this-checker-has-no-configurable-options")}
                                     </Alert>
                                 </CardBody>
                             </Card>
@@ -410,7 +401,7 @@
                             <CardBody>
                                 <Alert color="danger" class="mb-0">
                                     <Icon name="exclamation-triangle-fill"></Icon>
-                                    Error loading options: {error.message}
+                                    {$t("interface.error-loading-options")} {error.message}
                                 </Alert>
                             </CardBody>
                         </Card>
@@ -420,13 +411,13 @@
         {:else}
             <Alert color="danger">
                 <Icon name="exclamation-triangle-fill"></Icon>
-                {(checkerR.error as any)?.errmsg || String(checkerR.error ?? "Error: checker data not found")}
+                {(checkerR.error as any)?.errmsg || String(checkerR.error ?? $t("interface.error-checker-data-not-found"))}
             </Alert>
         {/if}
     {:catch error}
         <Alert color="danger">
             <Icon name="exclamation-triangle-fill"></Icon>
-            Error loading checker: {error.message}
+            {$t("interface.error-loading-checker")} {error.message}
         </Alert>
     {/await}
 </Container>

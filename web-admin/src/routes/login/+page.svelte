@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { t } from "$lib/translations";
     import {
         Alert,
         Button,
@@ -79,7 +80,7 @@
 
             if (!response.ok) {
                 const body = await response.json().catch(() => ({}));
-                error = body.errmsg || "Login failed.";
+                error = body.errmsg || $t("interface.login-failed");
                 return;
             }
 
@@ -90,7 +91,7 @@
             // eslint-disable-next-line svelte/no-navigation-without-resolve
             goto(nextTarget());
         } catch (err) {
-            error = (err as Error).message || "Login failed.";
+            error = (err as Error).message || $t("interface.login-failed");
         } finally {
             loading = false;
         }
@@ -100,7 +101,7 @@
 <div class="container" style="max-width: 25rem;">
     <Card>
         <CardBody>
-            <h1 class="h4 text-center mb-3">Admin sign in</h1>
+            <h1 class="h4 text-center mb-3">{$t("interface.admin-sign-in")}</h1>
 
             {#if error}
                 <Alert color="danger">{error}</Alert>
@@ -108,7 +109,7 @@
 
             <Form on:submit={submit}>
                 <FormGroup>
-                    <Label for="admin-password">Password</Label>
+                    <Label for="admin-password">{$t("interface.password")}</Label>
                     <Input
                         id="admin-password"
                         type="password"
@@ -120,11 +121,11 @@
                 </FormGroup>
 
                 <FormGroup>
-                    <Label for="admin-duration">Session duration</Label>
+                    <Label for="admin-duration">{$t("interface.session-duration")}</Label>
                     <Input id="admin-duration" type="select" bind:value={duration} disabled={loading}>
-                        <option value={3600}>1 hour</option>
-                        <option value={28800}>8 hours</option>
-                        <option value={86400}>24 hours</option>
+                        <option value={3600}>{$t("interface.1-hour")}</option>
+                        <option value={28800}>{$t("interface.8-hours")}</option>
+                        <option value={86400}>{$t("interface.24-hours")}</option>
                     </Input>
                 </FormGroup>
 
@@ -132,7 +133,7 @@
                     {#if loading}
                         <Spinner size="sm" />
                     {/if}
-                    Sign in
+                    {$t("interface.sign-in")}
                 </Button>
             </Form>
         </CardBody>

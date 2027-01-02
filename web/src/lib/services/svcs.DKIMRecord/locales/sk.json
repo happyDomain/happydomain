@@ -1,0 +1,110 @@
+{
+    "compliance": {
+        "dkim": {
+            "missing-selector": {
+                "title": "Chýba selektor",
+                "detail": "Záznamy DKIM musia byť zverejnené ako <selector>._domainkey.<domain>."
+            },
+            "invalid-selector": {
+                "title": "Neplatný selektor „{{selector}}“",
+                "detail": "Selektory smú obsahovať iba písmená, číslice, spojovníky a podčiarkovníky."
+            },
+            "selector-label-too-long": {
+                "title": "Príliš dlhá časť selektora ({{length}} oktetov)",
+                "detail": "Časť názvu DNS „{{label}}“ nesmie prekročiť 63 oktetov."
+            },
+            "selector-name-too-long": {
+                "title": "Príliš dlhý názov záznamu ({{length}} oktetov)",
+                "detail": "Názov <selector>._domainkey.<domain> musí mať menej ako 253 oktetov, aby ho bolo možné vyhľadať."
+            },
+            "duplicate-selector": {
+                "title": "Selektor „{{selector}}“ zdieľa tento počet záznamov: {{count}}",
+                "detail": "RFC 6376 §3.6.2.2 umožňuje overovateľovi vybrať ktorýkoľvek bez určeného poradia. Pri výmene kľúčov radšej použi druhý selektor."
+            },
+            "selector-non-ldh": {
+                "title": "Neobvyklá časť selektora „{{label}}“",
+                "detail": "RFC 6376 §3.1 očakáva písmená, číslice a spojovníky vo vnútri názvu. Podčiarkovníky alebo spojovník na začiatku či konci môžu niektorým overovateľom prekážať."
+            },
+            "parse-error": {
+                "title": "Záznam DKIM sa nepodarilo spracovať",
+                "detail": "Hodnota TXT nezodpovedá záznamu DKIM vo formáte kľúč=hodnota."
+            },
+            "invalid-version": {
+                "title": "Nepodporovaná verzia DKIM „{{version}}“",
+                "detail": "RFC 6376 definuje iba „DKIM1“."
+            },
+            "missing-key": {
+                "title": "Chýba verejný kľúč (p=)",
+                "detail": "Každý záznam DKIM musí zverejňovať kľúč. Prázdne p= použi iba na zneplatnenie kľúča."
+            },
+            "revoked-key": {
+                "title": "Prázdny kľúč, tento záznam DKIM je zneplatnený",
+                "detail": "Prázdny parameter p= oznamuje overovateľom, aby tento selektor ignorovali."
+            },
+            "placeholder-key": {
+                "title": "Zástupný kľúč „{{value}}“",
+                "detail": "Tento obsah je príliš krátky alebo sa príliš opakuje na to, aby išlo o verejný kľúč. Nahraď ho kľúčom svojho podpisovacieho nástroja."
+            },
+            "invalid-base64": {
+                "title": "Verejný kľúč nemá platné kódovanie base64",
+                "detail": "p= musí obsahovať SubjectPublicKeyInfo zakódovaný v base64."
+            },
+            "weak-rsa-key": {
+                "title": "Príliš krátky kľúč RSA",
+                "detail": "RFC 8301 zakazuje kľúče RSA kratšie ako 1024 bitov."
+            },
+            "short-rsa-key": {
+                "title": "Kľúč RSA je kratší, ako sa odporúča",
+                "detail": "Podľa RFC 8301 §3.2 použi kľúče RSA s dĺžkou aspoň 2048 bitov."
+            },
+            "ed25519-spki-key": {
+                "title": "Kľúč Ed25519 je zabalený v SubjectPublicKeyInfo",
+                "detail": "RFC 8463 §3 očakáva 32 surových oktetov kľúča; niektorí overovatelia zabalený kľúč odmietajú."
+            },
+            "invalid-ed25519-key-length": {
+                "title": "Neplatná dĺžka kľúča Ed25519 ({{length}} oktetov)",
+                "detail": "Verejný kľúč Ed25519 má dĺžku 32 oktetov (RFC 8463 §3)."
+            },
+            "key-type-mismatch": {
+                "title": "Kľúč nezodpovedá k={{type}}",
+                "detail": "Tento kľúč má dĺžku 32 oktetov: ide o kľúč {{expected}}. Oprav parameter k= alebo zverejni správny kľúč."
+            },
+            "unknown-key-type": {
+                "title": "Neznámy typ kľúča „{{type}}“",
+                "detail": "RFC 6376 definuje „rsa“; RFC 8463 pridáva „ed25519“."
+            },
+            "deprecated-hash": {
+                "title": "Zastaraný hašovací algoritmus „{{hash}}“",
+                "detail": "RFC 8301 zakazuje SHA-1 v podpisoch DKIM."
+            },
+            "unknown-hash": {
+                "title": "Neznámy hašovací algoritmus „{{hash}}“",
+                "detail": "Bežná hodnota je „sha256“ (historicky aj „sha1“)."
+            },
+            "unknown-service-type": {
+                "title": "Nerozpoznaný typ služby „{{type}}“",
+                "detail": "Bežné hodnoty sú „email“ alebo „*“."
+            },
+            "unknown-flag": {
+                "title": "Neznámy príznak „{{flag}}“",
+                "detail": "RFC 6376 definuje iba „y“ (testovanie) a „s“ (prísna zhoda i=)."
+            },
+            "testing-mode": {
+                "title": "Je zapnutý testovací režim (t=y)",
+                "detail": "Overovatelia môžu ignorovať podpisy z tohto selektora. Po nasadení odstráň príznak y."
+            },
+            "deprecated-granularity": {
+                "title": "Parameter g= je zastaraný",
+                "detail": "Granularita bola odstránená v RFC 6376; moderní overovatelia ju ignorujú."
+            }
+        }
+    },
+    "svcinfo": {
+        "svcs": {
+            "DKIMRecord": {
+                "name": "DKIM",
+                "description": "DomainKeys Identified Mail, overenie pôvodu odchádzajúcich e-mailov."
+            }
+        }
+    }
+}

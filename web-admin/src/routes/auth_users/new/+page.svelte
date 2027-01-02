@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { t } from "$lib/translations";
     import { resolve } from "$app/paths";
     import { goto } from '$app/navigation';
     import {
@@ -61,14 +62,14 @@
             if (err) throw new Error((err as any)?.errmsg || String(err));
 
             toasts.addToast({
-                message: `Auth user "${email}" has been created successfully`,
+                message: $t("interface.auth-user-arg0-has-been-created-successfully", { arg0: email }),
                 type: 'success',
                 timeout: 5000,
             });
 
             goto(resolve("/auth_users"));
         } catch (error) {
-            errorMessage = 'Failed to create auth user: ' + error;
+            errorMessage = $t("interface.failed-to-create-auth-user") + error;
             toasts.addErrorToast({
                 message: errorMessage,
                 timeout: 10000,
@@ -84,7 +85,7 @@
         <Col>
             <h1 class="display-5">
                 <Icon name="plus-circle"></Icon>
-                Create New Auth User
+                {$t("interface.create-new-auth-user")}
             </h1>
         </Col>
     </Row>
@@ -93,7 +94,7 @@
         <Col md={8} lg={6}>
             <Card>
                 <CardHeader>
-                    <h5 class="mb-0">Auth User Information</h5>
+                    <h5 class="mb-0">{$t("interface.auth-user-information")}</h5>
                 </CardHeader>
                 <CardBody>
                     {#if errorMessage}
@@ -104,7 +105,7 @@
 
                     <Form on:submit={handleSubmit}>
                         <FormGroup>
-                            <Label for="email">Email *</Label>
+                            <Label for="email">{$t("interface.email-2")}</Label>
                             <Input
                                 type="email"
                                 id="email"
@@ -114,7 +115,7 @@
                                 autofocus
                             />
                             <small class="form-text text-muted">
-                                The email address will be used as the authentication account's login.
+                                {$t("interface.the-email-address-will-be-used-as-the-authentication-account-s-login")}
                             </small>
                         </FormGroup>
 
@@ -125,10 +126,10 @@
                                 {:else}
                                     <Icon name="plus-circle" class="me-2"></Icon>
                                 {/if}
-                                Create Auth User
+                                {$t("interface.create-auth-user")}
                             </Button>
                             <Button type="button" color="secondary" outline href="/auth_users" disabled={loading}>
-                                Cancel
+                                {$t("interface.cancel")}
                             </Button>
                         </div>
                     </Form>

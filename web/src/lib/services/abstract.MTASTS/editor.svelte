@@ -95,7 +95,7 @@
     let preview = $derived(renderPolicy(value));
     let policyUrl = $derived(policyURL(origin.domain));
 
-    const modes = [
+    const modes = $derived([
         {
             value: "testing",
             label: $t("services.mta-sts.mode-testing", {
@@ -112,7 +112,7 @@
             value: "none",
             label: $t("services.mta-sts.mode-none", { default: "None: withdraw the policy" }),
         },
-    ];
+    ]);
 </script>
 
 <div>

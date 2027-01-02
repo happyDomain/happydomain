@@ -162,22 +162,22 @@
 </script>
 
 <div>
-    <h4 class="text-primary pb-1 border-bottom border-1">Sender Policy Framework</h4>
+    <h4 class="text-primary pb-1 border-bottom border-1">{$t("interface.sender-policy-framework")}</h4>
 
     <BasicInput
         edit
         index="v"
         specs={{
             id: "v",
-            label: "Version",
+            label: $t("interface.version"),
             placeholder: "spf1",
             type: "string",
-            description: "Defines the version of SPF to use.",
+            description: $t("interface.defines-the-version-of-spf-to-use"),
         }}
         bind:value={v}
     />
 
-    <h5 class="text-primary pb-1 border-bottom border-1">Directives</h5>
+    <h5 class="text-primary pb-1 border-bottom border-1">{$t("interface.directives")}</h5>
     <ListGroup>
         {#each f as _, i (i)}
             {@const lineIssues = issuesByLine[i] ?? []}
@@ -214,7 +214,7 @@
         {/each}
         <ListGroupItem tag="button" class="text-primary fw-bold" action onclick={addDirective}>
             <Icon name="plus-circle" />
-            Add directive
+            {$t("interface.add-directive")}
         </ListGroupItem>
     </ListGroup>
     {#if lookups}

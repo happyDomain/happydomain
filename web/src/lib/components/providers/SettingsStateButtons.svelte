@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { formMessage } from "$lib/form-messages";
     import { createEventDispatcher } from "svelte";
 
     import { Button, Spinner } from "@sveltestrap/sveltestrap";
@@ -68,7 +69,7 @@
                 {#if previousInProgress}
                     <Spinner size="sm" />
                 {/if}
-                {$t(form.previousButtonText)}
+                {formMessage($t, $t(form.previousButtonText))}
             </Button>
         {/if}
         {#if (!form.nextEditButtonText || !edit) && form.nextButtonText}
@@ -82,7 +83,7 @@
                 {#if nextInProgress}
                     <Spinner size="sm" />
                 {/if}
-                {$t(form.nextButtonText)}
+                {formMessage($t, $t(form.nextButtonText))}
             </Button>
         {/if}
         {#if edit && form.previousEditButtonText}
@@ -97,7 +98,7 @@
                 {#if previousInProgress}
                     <Spinner size="sm" />
                 {/if}
-                {$t(form.previousEditButtonText)}
+                {formMessage($t, $t(form.previousEditButtonText))}
             </Button>
         {/if}
         {#if edit && form.nextEditButtonText}
@@ -111,7 +112,7 @@
                 {#if nextInProgress}
                     <Spinner size="sm" />
                 {/if}
-                {$t(form.nextEditButtonText)}
+                {formMessage($t, $t(form.nextEditButtonText))}
             </Button>
         {/if}
     {:else}

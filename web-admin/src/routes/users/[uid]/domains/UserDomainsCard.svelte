@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { t } from "$lib/translations";
     import {
         Alert,
         Badge,
@@ -52,7 +53,7 @@
         <CardBody>
             <div class="text-center">
                 <Spinner color="primary" size="sm" />
-                <span class="ms-2">Loading domains...</span>
+                <span class="ms-2">{$t("interface.loading-domains")}</span>
             </div>
         </CardBody>
     </Card>
@@ -63,14 +64,14 @@
             <div class="d-flex justify-content-between align-items-center">
                 <h5 class="mb-0">
                     <Icon name="globe"></Icon>
-                    User Domains
+                    {$t("interface.user-domains")}
                 </h5>
-                <Badge color="secondary">{userDomains.length} domains</Badge>
+                <Badge color="secondary">{userDomains.length} {$t("interface.domains-2")}</Badge>
             </div>
         </CardHeader>
         {#if userDomains.length === 0}
             <CardBody>
-                <p class="text-muted mb-0">This user has no domains.</p>
+                <p class="text-muted mb-0">{$t("interface.this-user-has-no-domains")}</p>
             </CardBody>
         {:else}
             <ListGroup flush>
@@ -92,7 +93,7 @@
     <Card>
         <CardBody>
             <Alert color="warning" class="mb-0">
-                Unable to load domains.
+                {$t("interface.unable-to-load-domains")}
             </Alert>
         </CardBody>
     </Card>

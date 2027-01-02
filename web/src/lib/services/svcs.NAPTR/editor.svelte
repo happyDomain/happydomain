@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { t } from "$lib/translations";
     import BasicInput from "$lib/components/inputs/basic.svelte";
     import DomainNameInput from "$lib/components/inputs/DomainName.svelte";
     import type { Domain } from "$lib/model/domain";
@@ -50,8 +51,8 @@
         index="order"
         specs={{
             id: "order",
-            label: "Order",
-            description: "Order in which NAPTR records are processed",
+            label: $t("interface.order"),
+            description: $t("interface.order-in-which-naptr-records-are-processed"),
             type: "uint16",
         }}
         bind:value={value["naptr"]!.Order}
@@ -62,8 +63,8 @@
         index="preference"
         specs={{
             id: "preference",
-            label: "Preference",
-            description: "Preference for records with the same order",
+            label: $t("interface.preference-2"),
+            description: $t("interface.preference-for-records-with-the-same-order"),
             type: "uint16",
         }}
         bind:value={value["naptr"]!.Preference}
@@ -74,8 +75,8 @@
         index="flags"
         specs={{
             id: "flags",
-            label: "Flags",
-            description: "Control aspects of the rewriting and interpretation",
+            label: $t("interface.flags-2"),
+            description: $t("interface.control-aspects-of-the-rewriting-and-interpretation"),
             type: "string",
             placeholder: "S, A, U, P",
         }}
@@ -87,8 +88,8 @@
         index="service"
         specs={{
             id: "service",
-            label: "Service",
-            description: "Service parameters",
+            label: $t("interface.service-2"),
+            description: $t("interface.service-parameters"),
             type: "string",
             placeholder: "E2U+sip",
         }}
@@ -100,8 +101,8 @@
         index="regexp"
         specs={{
             id: "regexp",
-            label: "Regular Expression",
-            description: "Substitution expression applied to the original string",
+            label: $t("interface.regular-expression"),
+            description: $t("interface.substitution-expression-applied-to-the-original-string"),
             type: "string",
         }}
         bind:value={value["naptr"]!.Regexp}
@@ -112,8 +113,8 @@
         index="replacement"
         specs={{
             id: "replacement",
-            label: "Replacement",
-            description: "Next domain name to query",
+            label: $t("interface.replacement"),
+            description: $t("interface.next-domain-name-to-query"),
             type: "string",
             placeholder: "example.com.",
         }}

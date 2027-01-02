@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { t } from "$lib/translations";
     import {
         Badge,
         Card,
@@ -46,14 +47,14 @@
         <div class="d-flex justify-content-between align-items-center">
             <h5 class="mb-0">
                 <Icon name="clock-history"></Icon>
-                Zone History
+                {$t("interface.zone-history")}
             </h5>
-            <Badge color="secondary">{zoneHistory.length} zones</Badge>
+            <Badge color="secondary">{zoneHistory.length} {$t("interface.zones")}</Badge>
         </div>
     </CardHeader>
     {#if zoneHistory.length === 0}
         <CardBody>
-            <p class="text-muted mb-0">No zone history available.</p>
+            <p class="text-muted mb-0">{$t("interface.no-zone-history-available")}</p>
         </CardBody>
     {:else}
         <ListGroup flush>

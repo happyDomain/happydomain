@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { formMessage } from "$lib/form-messages";
     import { Button, Icon, Table, Spinner } from "@sveltestrap/sveltestrap";
 
     import { getServiceSpec } from "$lib/api/service_specs";
@@ -78,12 +79,12 @@
         <Spinner color="primary" />
     </div>
 {:else}
-    {#if !noDecorate && specs && specs.label}
+    {#if !noDecorate && specs && formMessage($t, specs.label)}
         <h4 class="mt-1 text-primary pb-1 border-bottom border-1">
-            {specs.label}
-            {#if specs.description}
+            {formMessage($t, specs.label)}
+            {#if formMessage($t, specs.description)}
                 <small class="text-muted">
-                    {specs.description}
+                    {formMessage($t, specs.description)}
                 </small>
             {/if}
         </h4>
@@ -94,12 +95,12 @@
                 {#if linespecs}
                     {#each linespecs as spec}
                         <th
-                            >{#if spec.label}{spec.label}{:else}{spec.id}{/if}</th
+                            >{#if formMessage($t, spec.label)}{formMessage($t, spec.label)}{:else}{spec.id}{/if}</th
                         >
                     {/each}
                 {:else if specs}
                     <th
-                        >{#if specs.label}{specs.label}{:else}{specs.id}{/if}</th
+                        >{#if formMessage($t, specs.label)}{formMessage($t, specs.label)}{:else}{specs.id}{/if}</th
                     >
                 {/if}
             </tr>

@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { t } from "$lib/translations";
     import TableRecords from "$lib/components/records/TableRecords.svelte";
     import DomainNameInput from "$lib/components/inputs/DomainName.svelte";
     import RawInput from "$lib/components/inputs/raw.svelte";
@@ -41,14 +42,14 @@
     // Each bucket maps to one field on the Go service body. The `key` here
     // matches the JSON tag set on the Kerberos struct (see
     // services/abstract/kerberos.go).
-    const buckets = [
-        { key: "kdc_tcp", prefix: "_kerberos._tcp", label: "KDC (TCP)" },
-        { key: "kdc_udp", prefix: "_kerberos._udp", label: "KDC (UDP)" },
-        { key: "master", prefix: "_kerberos-master._tcp", label: "Master KDC" },
-        { key: "admin", prefix: "_kerberos-adm._tcp", label: "Admin server (kadmin)" },
-        { key: "kpasswd_tcp", prefix: "_kpasswd._tcp", label: "Password change (TCP)" },
-        { key: "kpasswd_udp", prefix: "_kpasswd._udp", label: "Password change (UDP)" },
-    ];
+    const buckets = $derived([
+        { key: "kdc_tcp", prefix: "_kerberos._tcp", label: $t("interface.kdc-tcp") },
+        { key: "kdc_udp", prefix: "_kerberos._udp", label: $t("interface.kdc-udp") },
+        { key: "master", prefix: "_kerberos-master._tcp", label: $t("interface.master-kdc") },
+        { key: "admin", prefix: "_kerberos-adm._tcp", label: $t("interface.admin-server-kadmin") },
+        { key: "kpasswd_tcp", prefix: "_kpasswd._tcp", label: $t("interface.password-change-tcp") },
+        { key: "kpasswd_udp", prefix: "_kpasswd._udp", label: $t("interface.password-change-udp") },
+    ]);
 
     // Initialize empty arrays for buckets the server omitted.
     for (const b of buckets) {
@@ -83,15 +84,7 @@
             rrtype="SRV"
         >
             {#snippet header(field: string)}
-                {#if field == "Priority"}
-                    Priority
-                {:else if field == "Weight"}
-                    Weight
-                {:else if field == "Port"}
-                    Port
-                {:else if field == "Target"}
-                    Target
-                {/if}
+                {#if field == "Priority"}{$t("interface.priority")}{:else if field == "Weight"}{$t("interface.weight")}{:else if field == "Port"}{$t("interface.port")}{:else if field == "Target"}{$t("interface.target")}{/if}
             {/snippet}
             {#snippet field(idx: number, field: string)}
                 {@const bucketArray = (value as any)[bucket.key] as Array<dnsTypeSRV>}

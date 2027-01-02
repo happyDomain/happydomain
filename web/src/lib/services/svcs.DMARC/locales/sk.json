@@ -1,0 +1,186 @@
+{
+    "compliance": {
+        "dmarc": {
+            "wrong-owner-name": {
+                "title": "Záznam DMARC nie je na _dmarc.{{name}}",
+                "detail": "Záznamy DMARC musia byť zverejnené na _dmarc.<domain>."
+            },
+            "duplicate-record": {
+                "title": "Počet záznamov DMARC zverejnených na tomto názve: {{count}}",
+                "detail": "RFC 7489, časť 6.6.3, zastaví vyhľadávanie politiky, ak názov obsahuje viacero záznamov DMARC: nepoužije sa žiadna politika, akoby nebola zverejnená. Ponechaj jediný záznam."
+            },
+            "parse-error": {
+                "title": "Záznam DMARC sa nepodarilo spracovať",
+                "detail": "Hodnota TXT nezodpovedá záznamu DMARC vo formáte kľúč=hodnota."
+            },
+            "missing-version": {
+                "title": "Chýba v=DMARC1",
+                "detail": "Záznam DMARC musí začínať parametrom verzie v=DMARC1."
+            },
+            "invalid-version": {
+                "title": "Nepodporovaná verzia DMARC „{{version}}“",
+                "detail": "RFC 7489 definuje iba „DMARC1“."
+            },
+            "missing-policy": {
+                "title": "Chýba politika (p=)",
+                "detail": "DMARC vyžaduje politiku: none, quarantine alebo reject."
+            },
+            "invalid-policy": {
+                "title": "Neznáma politika „{{policy}}“",
+                "detail": "p= musí mať jednu z hodnôt: none, quarantine, reject."
+            },
+            "invalid-sp": {
+                "title": "Neznáma politika subdomén „{{policy}}“",
+                "detail": "sp= musí mať jednu z hodnôt: none, quarantine, reject."
+            },
+            "sp-weaker-than-p": {
+                "title": "Subdomény zostávajú na sp={{sp}}, hoci doména vynucuje p={{policy}}",
+                "detail": "Pri ľubovoľnom názve pod touto doménou, aj neexistujúcom, možno podvrhnúť odosielateľa bez uplatnenia politiky. Zvýš sp= na úroveň p=."
+            },
+            "sp-same-as-p": {
+                "title": "sp={{policy}} opakuje politiku, ktorú subdomény už dedia",
+                "detail": "Bez sp= sa subdomény riadia p=. Parameter možno odstrániť, ak nemá zachovať túto politiku aj po neskoršej zmene p=."
+            },
+            "sp-on-subdomain": {
+                "title": "Toto sp= sa vzťahuje iba na názvy pod {{name}}",
+                "detail": "Politika subdomén platí pre subdomény názvu, na ktorom je zverejnená, nie pre samotný {{name}}, ktorý sa riadi p= tohto záznamu."
+            },
+            "subdomain-weakens-parent": {
+                "title": "Tunajšie p={{policy}} nahrádza politiku {{inherited}} zdedenú z domény",
+                "detail": "Vyhľadávanie politiky sa zastaví pri prvom nájdenom názve _dmarc, takže tento záznam nahrádza nadradenú politiku namiesto jej doplnenia: subdoména sa stáva slabým miestom domény."
+            },
+            "monitoring-only": {
+                "title": "Politika je p=none (iba sledovanie)",
+                "detail": "Príjemcovia zbierajú hlásenia, ale proti neúspešným správam nezasahujú. Keď hláseniam dôveruješ, prejdi na quarantine alebo reject."
+            },
+            "invalid-alignment": {
+                "title": "Neplatné {{tag}}=\"{{value}}\"",
+                "detail": "Parametre zhody musia byť „r“ (voľná) alebo „s“ (prísna)."
+            },
+            "invalid-pct": {
+                "title": "pct=\"{{pct}}\" je mimo rozsahu",
+                "detail": "pct musí byť celé číslo od 0 do 100."
+            },
+            "partial-deployment": {
+                "title": "DMARC sa uplatňuje na {{pct}} % pošty",
+                "detail": "Politika DMARC sa vzťahuje iba na časť správ, ktoré neprešli overením. Použi to pri zavádzaní a po overení politiky odstráň pct=."
+            },
+            "invalid-ri": {
+                "title": "ri=\"{{ri}}\" je neplatné",
+                "detail": "ri musí byť kladné celé číslo v sekundách (predvolene 86400)."
+            },
+            "invalid-fo": {
+                "title": "Neznáma možnosť hlásenia zlyhaní „{{value}}“",
+                "detail": "fo= prijíma 0, 1, d alebo s (prípadne kombináciu oddelenú dvojbodkami)."
+            },
+            "unknown-rf": {
+                "title": "Neznámy formát hlásenia „{{value}}“",
+                "detail": "RFC 7489 definuje iba afrf."
+            },
+            "empty-uri": {
+                "title": "Prázdna položka {{tag}}",
+                "detail": "Odstráň prázdnu hodnotu alebo ju nahraď cieľovým URI."
+            },
+            "invalid-uri-scheme": {
+                "title": "URI {{tag}} „{{uri}}“ nie je mailto/http",
+                "detail": "URI hlásení DMARC musia používať mailto: (odporúčané) alebo http(s):."
+            },
+            "invalid-mailto": {
+                "title": "Nesprávne URI mailto v {{tag}}: „{{uri}}“",
+                "detail": "Očakáva sa mailto:user@example.com (povolená je voliteľná prípona !size)."
+            },
+            "invalid-http-uri": {
+                "title": "Nesprávne URI {{tag}}: „{{uri}}“",
+                "detail": "Očakáva sa úplná URL, napríklad https://reports.example.com/dmarc (povolená je voliteľná prípona !size)."
+            },
+            "report-uri-insecure": {
+                "title": "Hlásenia sa posielajú na {{host}} cez nešifrované HTTP",
+                "detail": "Hlásenia sa prenášajú otvorene a po ceste ich možno čítať alebo meniť. Použi URL https://."
+            },
+            "report-host-ip-literal": {
+                "title": "{{tag}} smeruje priamo na adresu {{host}}",
+                "detail": "Žiadny certifikát nezodpovedá adrese a podľa RFC 7489, časti 7.1, nezostáva doména, od ktorej by bolo možné získať povolenie na hlásenia. Použi názov hostiteľa."
+            },
+            "invalid-report-host": {
+                "title": "„{{host}}“ nie je platný názov hostiteľa",
+                "detail": "Cieľ {{tag}} nebude možné vyhľadať: skontroluj hostiteľskú časť URL."
+            },
+            "report-host-single-label": {
+                "title": "{{tag}} smeruje na jednoslovný názov hostiteľa {{host}}",
+                "detail": "Názov bez bodky možno vyhľadať iba v miestnej vyhľadávacej doméne, nie zo serverov príjemcov posielajúcich hlásenia."
+            },
+            "unknown-tag": {
+                "title": "Parameter „{{tag}}“ nie je súčasťou DMARC",
+                "detail": "Príjemcovia ignorujú neznáme parametre (RFC 7489, časť 6.3), takže tento nič nemení: odstráň ho alebo skontroluj preklep."
+            },
+            "unknown-tag-suggestion": {
+                "title": "Parameter „{{tag}}“ nie je súčasťou DMARC, nemyslíš {{suggestion}}=?",
+                "detail": "Príjemcovia ignorujú neznáme parametre, takže zamýšľané nastavenie sa vôbec neuplatní."
+            },
+            "later-tag": {
+                "title": "Parameter {{tag}}= nie je definovaný v RFC 7489",
+                "detail": "Pochádza z prebiehajúceho vývoja DMARC: príjemcovia podľa RFC 7489 ho ignorujú, tí podľa novšej špecifikácie ho rešpektujú."
+            },
+            "duplicate-tag": {
+                "title": "Parameter {{tag}}= sa vyskytuje viackrát",
+                "detail": "Nie je určené, ktorý sa použije. Ponechaj iba jeden výskyt, aby záznam znamenal to isté pre každého príjemcu."
+            },
+            "malformed-pair": {
+                "title": "„{{pair}}“ nie je dvojica parameter=hodnota",
+                "detail": "Záznam DMARC je zoznam dvojíc parameter=hodnota oddelených bodkočiarkami (RFC 7489, časť 6.4)."
+            },
+            "empty-tag-value": {
+                "title": "Parameter {{tag}}= nemá hodnotu",
+                "detail": "Prázdny parameter sa ignoruje spolu so zamýšľaným nastavením. Zadaj hodnotu alebo ho odstráň."
+            },
+            "no-alignment-source": {
+                "title": "V tejto zóne sa nenašiel záznam DKIM ani SPF",
+                "detail": "DMARC potrebuje aspoň jeden mechanizmus so zhodnou doménou. Bez záznamu DKIM alebo SPF neprejde žiadna správa overením DMARC."
+            },
+            "no-alignment-source-enforcing": {
+                "title": "p={{policy}}, ale v tejto zóne nie je záznam DKIM ani SPF",
+                "detail": "Každá legitímna správa zlyhá v DMARC a skončí v karanténe alebo bude odmietnutá. Pred vynucovaním zverejni DKIM a/alebo SPF."
+            },
+            "no-dkim-record": {
+                "title": "V tejto zóne nie je selektor DKIM",
+                "detail": "Zhoda SPF sa stratí po preposlaní správy alebo odoslaní cez e-mailovú konferenciu. Zverejni selektor DKIM, aby DMARC naďalej fungoval."
+            },
+            "all-dkim-revoked": {
+                "title": "Všetky selektory DKIM v tejto zóne sú zneplatnené",
+                "detail": "Všetky zverejnené selektory majú prázdne p=, takže nemožno overiť žiadny podpis a DMARC sa spolieha iba na SPF."
+            },
+            "all-dkim-testing": {
+                "title": "Všetky selektory DKIM v tejto zóne sú v testovacom režime",
+                "detail": "Overovatelia môžu ignorovať podpisy zo selektora t=y. Keď je kľúč v produkcii, odstráň príznak y."
+            },
+            "strict-dkim-no-record": {
+                "title": "adkim=s, ale v tejto zóne nie je záznam DKIM",
+                "detail": "Prísna zhoda DKIM vyžaduje presnú zhodu podpisovej domény d=. Bez zverejneného DKIM môže uspieť iba zhoda SPF."
+            },
+            "external-reporting": {
+                "title": "Hlásenia smerujú do externej domény {{domain}}",
+                "detail": "RFC 7489, časť 7.1, vyžaduje, aby {{domain}} zverejnila záznam TXT povoľujúci doručovanie hlásení pre túto doménu."
+            },
+            "report-auth-missing": {
+                "title": "{{domain}} nepovoľuje hlásenia pre túto doménu",
+                "detail": "Na {{queriedName}} sa nenašiel záznam TXT. Bez neho {{destination}} potichu zahodí tvoje hlásenia DMARC."
+            },
+            "report-auth-no-dmarc": {
+                "title": "Povoľovací záznam na {{domain}} je nesprávny",
+                "detail": "{{queriedName}} vrátil záznamy TXT, ale žiadny nezačína v=DMARC1; hlásenia nemusia byť prijaté."
+            },
+            "report-auth-resolver-error": {
+                "title": "Povolenie hlásení na {{domain}} sa nepodarilo overiť",
+                "detail": "Vyhľadanie {{queriedName}} zlyhalo: {{error}}"
+            }
+        }
+    },
+    "svcinfo": {
+        "svcs": {
+            "DMARC": {
+                "name": "DMARC",
+                "description": "Overovanie správ podľa domény, hlásenie výsledkov a uplatňovanie pravidiel."
+            }
+        }
+    }
+}

@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { t } from "$lib/translations";
     import { resolve } from "$app/paths";
     import { goto } from '$app/navigation';
     import {
@@ -98,14 +99,14 @@
             }
 
             toasts.addToast({
-                message: `User "${email}" has been updated successfully`,
+                message: $t("interface.user-arg0-has-been-updated-successfully", { arg0: email }),
                 type: 'success',
                 timeout: 5000,
             });
 
             goto(resolve("/users"));
         } catch (error) {
-            errorMessage = 'Failed to update user: ' + error;
+            errorMessage = $t("interface.failed-to-update-user") + error;
             toasts.addErrorToast({
                 message: errorMessage,
                 timeout: 10000,
@@ -118,7 +119,7 @@
 
 <Card class="mb-4">
     <CardHeader>
-        <h5 class="mb-0">User Information</h5>
+        <h5 class="mb-0">{$t("interface.user-information")}</h5>
     </CardHeader>
     <CardBody>
         {#if errorMessage}
@@ -129,7 +130,7 @@
 
         <Form on:submit={handleSubmit}>
             <FormGroup>
-                <Label for="userId">User ID</Label>
+                <Label for="userId">{$t("interface.user-id")}</Label>
                 <Input
                     type="text"
                     id="userId"
@@ -140,7 +141,7 @@
             </FormGroup>
 
             <FormGroup>
-                <Label for="email">Email *</Label>
+                <Label for="email">{$t("interface.email-2")}</Label>
                 <Input
                     type="email"
                     id="email"
@@ -151,7 +152,7 @@
             </FormGroup>
 
             <FormGroup>
-                <Label for="createdAt">Created At</Label>
+                <Label for="createdAt">{$t("interface.created-at")}</Label>
                 <Input
                     type="datetime-local"
                     id="createdAt"
@@ -160,7 +161,7 @@
             </FormGroup>
 
             <FormGroup>
-                <Label for="lastSeen">Last Seen</Label>
+                <Label for="lastSeen">{$t("interface.last-seen")}</Label>
                 <Input
                     type="datetime-local"
                     id="lastSeen"
@@ -175,10 +176,10 @@
                     {:else}
                         <Icon name="check-circle" class="me-2"></Icon>
                     {/if}
-                    Save Changes
+                    {$t("interface.save-changes")}
                 </Button>
                 <Button type="button" color="secondary" outline href="/users" disabled={loading}>
-                    Cancel
+                    {$t("interface.cancel")}
                 </Button>
             </div>
         </Form>

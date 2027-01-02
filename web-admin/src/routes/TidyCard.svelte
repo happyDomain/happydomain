@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { t } from "$lib/translations";
     import { postTidy } from '$lib/api-admin';
     import { toasts } from '$lib/stores/toasts';
 
@@ -29,7 +30,7 @@
     let isProcessing = $state(false);
 
     async function tidyDatabase() {
-        if (!confirm("This will clean up orphaned records and optimize storage. Continue?"))
+        if (!confirm($t("interface.this-will-clean-up-orphaned-records-and-optimize-storage-continue")))
             return;
 
         isProcessing = true;
@@ -40,12 +41,12 @@
 
             toasts.addToast({
                 type: "success",
-                title: "Database tidied successfully!",
+                title: $t("interface.database-tidied-successfully"),
                 timeout: 5000
             });
         } catch (err) {
             toasts.addErrorToast({
-                message: err instanceof Error ? err.message : "Unknown error occurred",
+                message: err instanceof Error ? err.message : $t("interface.unknown-error-occurred"),
                 timeout: 10000,
             });
         } finally {
@@ -56,9 +57,9 @@
 
 <div class="card {className}">
     <div class="card-body">
-        <h3 class="h5 mb-3">Tidy</h3>
+        <h3 class="h5 mb-3">{$t("interface.tidy")}</h3>
         <p class="text-muted mb-3">
-            Performs cleanup and maintenance operations on the database, removing orphaned records and optimizing storage.
+            {$t("interface.performs-cleanup-and-maintenance-operations-on-the-database-removing-orphaned-records-and-")}
         </p>
         <button
             type="button"
@@ -67,7 +68,7 @@
             onclick={tidyDatabase}
         >
             <i class="bi bi-arrow-repeat me-2"></i>
-            {isProcessing ? "Processing..." : "Tidy Database"}
+            {isProcessing ? $t("interface.processing-2") : $t("interface.tidy-database")}
         </button>
     </div>
 </div>

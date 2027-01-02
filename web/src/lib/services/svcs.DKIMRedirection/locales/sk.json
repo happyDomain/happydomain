@@ -1,0 +1,10 @@
+{
+    "svcinfo": {
+        "svcs": {
+            "DKIMRedirection": {
+                "name": "Externý DKIM",
+                "description": "Záznam DKIM presmerovaný na iný zdroj."
+            }
+        }
+    }
+}

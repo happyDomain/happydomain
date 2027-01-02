@@ -118,7 +118,7 @@
         try {
             current = await getRetrieveZoneProgress(data.domain);
         } catch (err) {
-            console.warn("Failed to poll the progress of the import", err);
+            console.warn($t("interface.failed-to-poll-the-progress-of-the-import"), err);
             return;
         }
 

@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { t } from "$lib/translations";
     import { resolve } from "$app/paths";
     import { goto } from '$app/navigation';
     import {
@@ -67,14 +68,14 @@
             if (err) throw new Error((err as any)?.errmsg || String(err));
 
             toasts.addToast({
-                message: `Domain "${domain}" has been created successfully`,
+                message: $t("interface.domain-arg0-has-been-created-successfully", { arg0: domain }),
                 type: 'success',
                 timeout: 5000,
             });
 
             goto(resolve("/domains"));
         } catch (error) {
-            errorMessage = 'Failed to create domain: ' + error;
+            errorMessage = $t("interface.failed-to-create-domain") + error;
             toasts.addErrorToast({
                 message: errorMessage,
                 timeout: 10000,
@@ -90,7 +91,7 @@
         <Col>
             <h1 class="display-5">
                 <Icon name="plus-circle"></Icon>
-                Create New Domain
+                {$t("interface.create-new-domain")}
             </h1>
         </Col>
     </Row>
@@ -99,7 +100,7 @@
         <Col md={8} lg={6}>
             <Card>
                 <CardHeader>
-                    <h5 class="mb-0">Domain Information</h5>
+                    <h5 class="mb-0">{$t("interface.domain-information")}</h5>
                 </CardHeader>
                 <CardBody>
                     {#if errorMessage}
@@ -110,7 +111,7 @@
 
                     <Form on:submit={handleSubmit}>
                         <FormGroup>
-                            <Label for="domain">Domain Name (FQDN) *</Label>
+                            <Label for="domain">{$t("interface.domain-name-fqdn")}</Label>
                             <Input
                                 type="text"
                                 id="domain"
@@ -120,46 +121,46 @@
                                 autofocus
                             />
                             <small class="form-text text-muted">
-                                The fully qualified domain name to manage.
+                                {$t("interface.the-fully-qualified-domain-name-to-manage")}
                             </small>
                         </FormGroup>
 
                         <FormGroup>
-                            <Label for="group">Group</Label>
+                            <Label for="group">{$t("interface.group")}</Label>
                             <Input
                                 type="text"
                                 id="group"
                                 bind:value={group}
-                                placeholder="production"
+                                placeholder={$t("interface.production")}
                             />
                             <small class="form-text text-muted">
-                                Optional hint string to group domains together.
+                                {$t("interface.optional-hint-string-to-group-domains-together")}
                             </small>
                         </FormGroup>
 
                         <FormGroup>
-                            <Label for="id_owner">Owner ID</Label>
+                            <Label for="id_owner">{$t("interface.owner-id")}</Label>
                             <Input
                                 type="text"
                                 id="id_owner"
                                 bind:value={id_owner}
-                                placeholder="owner-id"
+                                placeholder={$t("interface.owner-id-2")}
                             />
                             <small class="form-text text-muted">
-                                The identifier of the domain's owner.
+                                {$t("interface.the-identifier-of-the-domain-s-owner")}
                             </small>
                         </FormGroup>
 
                         <FormGroup>
-                            <Label for="id_provider">Provider ID</Label>
+                            <Label for="id_provider">{$t("interface.provider-id")}</Label>
                             <Input
                                 type="text"
                                 id="id_provider"
                                 bind:value={id_provider}
-                                placeholder="provider-id"
+                                placeholder={$t("interface.provider-id-2")}
                             />
                             <small class="form-text text-muted">
-                                The identifier of the provider used to access and edit the domain.
+                                {$t("interface.the-identifier-of-the-provider-used-to-access-and-edit-the-domain")}
                             </small>
                         </FormGroup>
 
@@ -170,10 +171,10 @@
                                 {:else}
                                     <Icon name="plus-circle" class="me-2"></Icon>
                                 {/if}
-                                Create Domain
+                                {$t("interface.create-domain")}
                             </Button>
                             <Button type="button" color="secondary" outline href="/domains" disabled={loading}>
-                                Cancel
+                                {$t("interface.cancel")}
                             </Button>
                         </div>
                     </Form>

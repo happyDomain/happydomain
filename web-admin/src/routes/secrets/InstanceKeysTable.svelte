@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { t } from "$lib/translations";
     import {
         Badge,
         Card,
@@ -57,7 +58,7 @@
 <Card class={className}>
     <CardHeader>
         <Icon name="key-fill"></Icon>
-        Instance keys
+        {$t("interface.instance-keys")}
         <Badge color="secondary" class="ms-2">{keys.filter((k) => !isBroken(k)).length}</Badge>
     </CardHeader>
     <CardBody class="p-0">
@@ -66,16 +67,16 @@
                 <thead>
                     <tr>
                         <th>Id</th>
-                        <th>Status</th>
-                        <th>Type</th>
-                        <th class="text-end">Users' keys</th>
+                        <th>{$t("interface.status")}</th>
+                        <th>{$t("interface.type")}</th>
+                        <th class="text-end">{$t("interface.users-keys")}</th>
                     </tr>
                 </thead>
                 <tbody>
                     {#if keys.length === 0}
                         <tr>
                             <td colspan="4" class="text-center text-muted py-3">
-                                No instance keyset configured
+                                {$t("interface.no-instance-keyset-configured")}
                             </td>
                         </tr>
                     {:else}
@@ -88,7 +89,7 @@
                                         <code>{k.id}</code>
                                     {/if}
                                     {#if k.primary}
-                                        <Badge color="primary" class="ms-1">primary</Badge>
+                                        <Badge color="primary" class="ms-1">{$t("interface.primary")}</Badge>
                                     {/if}
                                 </td>
                                 <td><Badge color={statusColor(k)}>{k.status}</Badge></td>
@@ -97,7 +98,7 @@
                                     {k.safes ?? 0}
                                     {#if !k.primary && !isBroken(k) && !k.safes}
                                         <small class="d-block text-muted">
-                                            can be removed (<code
+                                            {$t("interface.can-be-removed")}<code
                                                 >happydomain secret-keyset delete-key &lt;file&gt; {k.id}</code
                                             >)
                                         </small>
@@ -113,9 +114,8 @@
     {#if keys.some(isBroken)}
         <CardFooter class="small text-danger">
             <Icon name="exclamation-triangle-fill"></Icon>
-            <strong>MISSING</strong>: users' keys protected by a key removed from the keyset; put
-            back a copy of the keyset holding it.
-            <strong>UNREADABLE</strong>: users' keys too damaged to tell which key protects them.
+            <strong>{$t("interface.missing")}</strong>{$t("interface.users-keys-protected-by-a-key-removed-from-the-keyset-put-back-a-copy-of-the-keyset-holdin")}
+            <strong>{$t("interface.unreadable")}</strong>{$t("interface.users-keys-too-damaged-to-tell-which-key-protects-them")}
         </CardFooter>
     {/if}
 </Card>

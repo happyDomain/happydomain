@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { t } from "$lib/translations";
     import type { ClassValue } from "svelte/elements";
 
     import BasicInput from "$lib/components/inputs/basic.svelte";
@@ -45,10 +46,10 @@
         index="soa_mname"
         specs={{
               id: "mname",
-              label: "Name Server",
+              label: $t("interface.name-server-2"),
               placeholder: "ns0",
               type: "string",
-              description: "The domain name of the name server that was the original or primary source of data for this zone.",
+              description: $t("interface.the-domain-name-of-the-name-server-that-was-the-original-or-primary-source-of-data-for-thi"),
               }}
         bind:value={value.Ns}
     >
@@ -60,10 +61,10 @@
         index="soa_rname"
         specs={{
               id: "rname",
-              label: "Contact Email",
+              label: $t("interface.contact-email"),
               placeholder: "dnsmaster",
               type: "string",
-              description: "The e-mail address of the person responsible for this zone.",
+              description: $t("interface.the-e-mail-address-of-the-person-responsible-for-this-zone"),
               }}
         bind:value={value.Mbox}
     >
@@ -75,10 +76,10 @@
         index="soa_serial"
         specs={{
               id: "serial",
-              label: "Zone Serial",
+              label: $t("interface.zone-serial"),
               placeholder: "2147483647",
               type: "uint32",
-              description: "The unsigned 32 bit version number of the original copy of the zone.  Zone transfers preserve this value.  This value wraps and should be compared using sequence space arithmetic.",
+              description: $t("interface.the-unsigned-32-bit-version-number-of-the-original-copy-of-the-zone-zone-transfers-preserv"),
               }}
         bind:value={value.Serial}
     />
@@ -88,10 +89,10 @@
         index="soa_refresh"
         specs={{
               id: "refresh",
-              label: "Slave Refresh Time",
+              label: $t("interface.slave-refresh-time"),
               placeholder: "",
               type: "time.Duration",
-              description: "The time interval before the zone should be refreshed by name servers other than the primary.",
+              description: $t("interface.the-time-interval-before-the-zone-should-be-refreshed-by-name-servers-other-than-the-prima"),
               }}
         bind:value={value.Refresh}
     />
@@ -101,10 +102,10 @@
         index="soa_retry"
         specs={{
               id: "retry",
-              label: "Retry Interval on failed refresh",
+              label: $t("interface.retry-interval-on-failed-refresh"),
               placeholder: "",
               type: "time.Duration",
-              description: "The time interval that should elapse before a failed refresh should be retried by a slave name server.",
+              description: $t("interface.the-time-interval-that-should-elapse-before-a-failed-refresh-should-be-retried-by-a-slave-"),
               }}
         bind:value={value.Retry}
     />
@@ -114,10 +115,10 @@
         index="soa_expire"
         specs={{
               id: "expire",
-              label: "Authoritative Expiry",
+              label: $t("interface.authoritative-expiry"),
               placeholder: "",
               type: "time.Duration",
-              description: "Time value that specifies the upper limit on the time interval that can elapse before the zone is no longer authoritative.",
+              description: $t("interface.time-value-that-specifies-the-upper-limit-on-the-time-interval-that-can-elapse-before-the-"),
               }}
         bind:value={value.Expire}
     />
@@ -127,10 +128,10 @@
         index="soa_nxttl"
         specs={{
               id: "nxttl",
-              label: "Negative Caching Time",
+              label: $t("interface.negative-caching-time"),
               placeholder: "",
               type: "time.Duration",
-              description: "Maximal time a resolver should cache a negative authoritative answer (such as NXDOMAIN ...).",
+              description: $t("interface.maximal-time-a-resolver-should-cache-a-negative-authoritative-answer-such-as-nxdomain"),
               }}
         bind:value={value.Minttl}
     />

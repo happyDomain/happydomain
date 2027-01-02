@@ -22,6 +22,8 @@
 -->
 
 <script lang="ts">
+    import { t } from "$lib/translations";
+    import { formMessage } from "$lib/form-messages";
     import { createEventDispatcher, type Snippet } from "svelte";
 
     import { Col, Row } from "@sveltestrap/sveltestrap";
@@ -61,11 +63,11 @@
     <Row {...rest}>
         <label
             for={"spec-" + index + "-" + specs.id}
-            title={specs.label}
+            title={formMessage($t, specs.label)}
             class="col-md-4 col-form-label text-truncate text-md-right text-primary"
         >
-            {#if specs.label}
-                {specs.label}
+            {#if formMessage($t, specs.label)}
+                {formMessage($t, specs.label)}
             {:else}
                 {specs.id}
             {/if}
@@ -86,9 +88,9 @@
                     />
                 {/if}
             </div>
-            {#if specs.description && (showDescription || (specs.choices && specs.choices.length > 0))}
+            {#if formMessage($t, specs.description) && (showDescription || (specs.choices && specs.choices.length > 0))}
                 <p class="text-justify" style="line-height: 1.1">
-                    <small class="text-muted">{specs.description}</small>
+                    <small class="text-muted">{formMessage($t, specs.description)}</small>
                 </p>
             {/if}
         </Col>

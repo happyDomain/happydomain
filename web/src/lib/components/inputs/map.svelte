@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { formMessage } from "$lib/form-messages";
     import { Button, Icon } from "@sveltestrap/sveltestrap";
 
     import MapEntry from "./mapentry.svelte";
@@ -96,13 +97,13 @@
         {/each}
     {:else}
         <div class="my-2 text-center">
-            {$t("common.no-thing", { thing: specs.label })}
+            {$t("common.no-thing", { thing: formMessage($t, specs.label) })}
         </div>
     {/if}
     {#if edit && value && !("" in value)}
         <Button type="button" color="primary" on:click={() => value && (value[""] = {})}>
             <Icon name="plus" />
-            {$t("common.add-new-thing", { thing: specs.label })}
+            {$t("common.add-new-thing", { thing: formMessage($t, specs.label) })}
         </Button>
     {/if}
 {/if}

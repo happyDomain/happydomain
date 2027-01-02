@@ -1,0 +1,50 @@
+{
+    "compliance": {
+        "alias": {
+            "cname-not-alone": {
+                "title": "CNAME musí byť jediným záznamom na „{{subdomain}}“",
+                "detail": "RFC 1034, časť 3.6.2, zakazuje akýkoľvek ďalší záznam pri CNAME. Ak to poskytovateľ podporuje, použi ALIAS, ktorý môže existovať spolu s ostatnými záznamami."
+            },
+            "dname-not-alone": {
+                "title": "DNAME je v konflikte s ostatnými záznamami na „{{subdomain}}“",
+                "detail": "DNAME presmeruje celý podstrom a nemôže existovať spolu s CNAME na rovnakom názve (RFC 6672, časť 2.4)."
+            },
+            "special-cname-not-alone": {
+                "title": "CNAME musí byť jediným záznamom na „{{subdomain}}“",
+                "detail": "Tento názov služby už používa iný záznam. RFC 1034, časť 3.6.2, zakazuje akýkoľvek ďalší záznam pri CNAME."
+            },
+            "cname-at-apex": {
+                "title": "CNAME nemôže byť v koreni domény „{{domain}}“",
+                "detail": "Koreň zóny vždy obsahuje SOA a NS, preto tam CNAME nikdy nemôže byť sám. Ak to poskytovateľ podporuje, použi ALIAS."
+            },
+            "empty-target": {
+                "title": "Alias nemá cieľ",
+                "detail": "Zadaj doménový názov, na ktorý má alias smerovať."
+            },
+            "invalid-target": {
+                "title": "Neplatný cieľ „{{target}}“",
+                "detail": "Cieľ aliasu musí byť platný názov hostiteľa podľa RFC 1035."
+            },
+            "cname-loop": {
+                "title": "Alias odkazuje sám na seba („{{target}}“)",
+                "detail": "Alias na vlastný názov sa nikdy nevyrieši: vyber iný cieľ."
+            },
+            "cname-chain": {
+                "title": "Cieľ „{{target}}“ je sám aliasom",
+                "detail": "Reťazenie aliasov spomaľuje každý dotaz a niektoré resolvery ho odmietajú sledovať. Nasmeruj záznam priamo na konečný názov."
+            },
+            "dangling-target": {
+                "title": "Cieľ „{{target}}“ nemá v tejto zóne žiadny záznam",
+                "detail": "Alias smeruje dovnútra tejto zóny na názov, ktorý nič nezverejňuje. Skontroluj preklepy alebo pridaj príslušné záznamy."
+            }
+        }
+    },
+    "svcinfo": {
+        "svcs": {
+            "Alias": {
+                "name": "Alias",
+                "description": "Priradí alias k inej, kanonickej doméne."
+            }
+        }
+    }
+}

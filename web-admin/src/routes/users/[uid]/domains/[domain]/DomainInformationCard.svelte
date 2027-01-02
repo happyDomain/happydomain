@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { t } from "$lib/translations";
     import { resolve } from "$app/paths";
     import { goto } from '$app/navigation';
     import {
@@ -86,14 +87,14 @@
             if (err) throw new Error((err as any)?.errmsg || String(err));
 
             toasts.addToast({
-                message: `Domain "${domainName}" has been updated successfully`,
+                message: $t("interface.domain-arg0-has-been-updated-successfully", { arg0: domainName }),
                 type: 'success',
                 timeout: 5000,
             });
 
             goto(resolve("/domains"));
         } catch (error) {
-            errorMessage = 'Failed to update domain: ' + error;
+            errorMessage = $t("interface.failed-to-update-domain") + error;
             toasts.addErrorToast({
                 message: errorMessage,
                 timeout: 10000,
@@ -110,7 +111,7 @@
 
 <Card class="mb-4">
     <CardHeader>
-        <h5 class="mb-0">Domain Information</h5>
+        <h5 class="mb-0">{$t("interface.domain-information")}</h5>
     </CardHeader>
     <CardBody>
         {#if errorMessage}
@@ -121,7 +122,7 @@
 
         <Form on:submit={handleSubmit}>
             <FormGroup>
-                <Label for="domainId">Domain ID</Label>
+                <Label for="domainId">{$t("interface.domain-id")}</Label>
                 <Input
                     type="text"
                     id="domainId"
@@ -132,7 +133,7 @@
             </FormGroup>
 
             <FormGroup>
-                <Label for="domainName">Domain Name (FQDN) *</Label>
+                <Label for="domainName">{$t("interface.domain-name-fqdn")}</Label>
                 <Input
                     type="text"
                     id="domainName"
@@ -141,31 +142,31 @@
                     placeholder="example.com"
                 />
                 <small class="form-text text-muted">
-                    The fully qualified domain name.
+                    {$t("interface.the-fully-qualified-domain-name")}
                 </small>
             </FormGroup>
 
             <FormGroup>
-                <Label for="group">Group</Label>
+                <Label for="group">{$t("interface.group")}</Label>
                 <Input
                     type="text"
                     id="group"
                     bind:value={group}
-                    placeholder="production"
+                    placeholder={$t("interface.production")}
                 />
                 <small class="form-text text-muted">
-                    Optional hint string to group domains together.
+                    {$t("interface.optional-hint-string-to-group-domains-together")}
                 </small>
             </FormGroup>
 
             <FormGroup>
-                <Label for="id_owner">Owner ID</Label>
+                <Label for="id_owner">{$t("interface.owner-id")}</Label>
                 <InputGroup>
                     <Input
                         type="text"
                         id="id_owner"
                         bind:value={id_owner}
-                        placeholder="owner-id"
+                        placeholder={$t("interface.owner-id-2")}
                     />
                     <Button
                         color="secondary"
@@ -179,13 +180,13 @@
             </FormGroup>
 
             <FormGroup>
-                <Label for="id_provider">Provider ID</Label>
+                <Label for="id_provider">{$t("interface.provider-id")}</Label>
                 <InputGroup>
                     <Input
                         type="text"
                         id="id_provider"
                         bind:value={id_provider}
-                        placeholder="provider-id"
+                        placeholder={$t("interface.provider-id-2")}
                     />
                     <Button
                         color="secondary"
@@ -205,7 +206,7 @@
                     {:else}
                         <Icon name="check-circle" class="me-2"></Icon>
                     {/if}
-                    Save Changes
+                    {$t("interface.save-changes")}
                 </Button>
                 <Button
                     type="button"
@@ -214,7 +215,7 @@
                     onclick={handleCancel}
                     disabled={loading}
                 >
-                    Cancel
+                    {$t("interface.cancel")}
                 </Button>
             </div>
         </Form>

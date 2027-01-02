@@ -1,0 +1,73 @@
+{
+    "compliance": {
+        "sshfp": {
+            "no-record": {
+                "title": "Nie je zverejnený žiadny odtlačok",
+                "detail": "Táto služba zatiaľ nič nezverejňuje. Načítaj kľúče hostiteľa zo servera alebo pridaj odtlačok ručne."
+            },
+            "unknown-algorithm": {
+                "title": "Neznámy algoritmus kľúča „{{algorithm}}“",
+                "detail": "Definované sú iba RSA (1), DSA (2), ECDSA (3), Ed25519 (4) a Ed448 (6). Klient ignoruje čokoľvek iné."
+            },
+            "unknown-type": {
+                "title": "Neznámy typ odtlačku „{{type}}“",
+                "detail": "Pre záznamy SSHFP sú definované iba SHA-1 (1) a SHA-256 (2)."
+            },
+            "invalid-fingerprint": {
+                "title": "Odtlačok nie je hexadecimálny",
+                "detail": "Odtlačok SSHFP sa zapisuje hexadecimálnymi číslicami bez dvojbodiek a medzier. Odtlačok, ktorý ssh-keyscan vypíše v base64, treba najprv previesť."
+            },
+            "fingerprint-length": {
+                "title": "Odtlačok {{hash}} má mať {{expected}} znakov, nie {{got}}",
+                "detail": "Odtlačok nezodpovedá uvedenému typu, preto klienti odmietnu spojenie, akoby sa zmenil kľúč hostiteľa."
+            },
+            "sha1-only": {
+                "title": "Kľúč {{algorithm}} je zverejnený iba s SHA-1",
+                "detail": "RFC 6594 vyžaduje odtlačok SHA-256. Zverejni ho popri SHA-1, ktorý ešte používajú starší klienti."
+            },
+            "dsa-deprecated": {
+                "title": "Kľúče DSA sú zastarané",
+                "detail": "OpenSSH pred rokmi predvolene vypol DSA a odvtedy jeho podporu odstránil. Zverejni radšej kľúč Ed25519 alebo ECDSA."
+            },
+            "duplicate": {
+                "title": "Duplicitný odtlačok",
+                "detail": "Rovnaký algoritmus, typ a odtlačok sa vyskytuje viackrát. Ponechaj iba jeden záznam."
+            },
+            "owner-is-cname": {
+                "title": "„{{subdomain}}“ je alias",
+                "detail": "CNAME nemôže existovať spolu so záznamami SSHFP svojho názvu (RFC 1034, časť 3.6.2). Zverejni odtlačky na názve, na ktorý alias smeruje."
+            },
+            "no-address": {
+                "title": "„{{subdomain}}“ nemá v tejto zóne záznam A/AAAA",
+                "detail": "SSHFP sa vyhľadáva iba pre názov, ku ktorému sa používateľ pripája. Pridaj pre tento názov službu Server alebo presuň odtlačky na názov stroja."
+            }
+        }
+    },
+    "sshfp": {
+        "algorithm": "Algoritmus",
+        "type": "Typ odtlačku",
+        "fingerprint": "Odtlačok",
+        "retrieve": {
+            "description": "Načítaj kľúče hostiteľa priamo zo servera namiesto ručného kopírovania odtlačkov.",
+            "host": "Server SSH",
+            "port": "Port",
+            "action": "Načítať",
+            "added": "Počet pridaných odtlačkov: {{count}}.",
+            "nothing-new": "Všetky odtlačky ponúkané serverom sú tu už zverejnené.",
+            "status": {
+                "blocked": "Táto inštancia HappyDomain sa nesmie pripojiť k danej adrese.",
+                "connect-error": "Server SSH nie je dostupný.",
+                "handshake-error": "Server odpovedal, ale nejde o server SSH.",
+                "timeout": "Server SSH neodpovedal včas."
+            }
+        }
+    },
+    "svcinfo": {
+        "svcs": {
+            "SSHFPs": {
+                "name": "SSHFP",
+                "description": "Ulož odtlačky kľúčov SSH v DNS."
+            }
+        }
+    }
+}

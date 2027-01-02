@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { formMessage } from "$lib/form-messages";
     import { createEventDispatcher } from "svelte";
 
     import {
@@ -276,7 +277,7 @@
             on:blur={() => dispatch("blur")}
         >
             {#each specs.choices as opt}
-                <option value={opt}>{opt}</option>
+                <option value={opt}>{formMessage($t, opt)}</option>
             {/each}
         </Input>
     {:else if inputtype === "checkbox"}
@@ -336,7 +337,7 @@
                 type="button"
                 disabled={isRedacted}
                 onclick={() => (secretVisible = !secretVisible)}
-                title={isRedacted ? "Hidden by the server" : secretVisible ? "Hide" : "Show"}
+                title={isRedacted ? $t("interface.hidden-by-the-server") : secretVisible ? $t("interface.hide") : $t("interface.show")}
             >
                 <Icon name={secretVisible ? "eye-slash" : "eye"} />
             </Button>
@@ -349,7 +350,7 @@
                 size="sm"
                 type="button"
                 onclick={replaceSecret}
-                title="Replace this secret"
+                title={$t("interface.replace-this-secret")}
             >
                 <Icon name="pencil" />
             </Button>
@@ -360,7 +361,7 @@
                 size="sm"
                 type="button"
                 onclick={keepStoredSecret}
-                title="Keep the current secret"
+                title={$t("interface.keep-the-current-secret")}
             >
                 <Icon name="arrow-counterclockwise" />
             </Button>

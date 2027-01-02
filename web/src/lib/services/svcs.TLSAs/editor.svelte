@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { t } from "$lib/translations";
     import type { Domain } from "$lib/model/domain";
     import type { dnsTypeTLSA } from "$lib/dns_rr";
     import type { SvcsTLSAsBody } from "$lib/services_bodies";
@@ -63,75 +64,75 @@
     });
 
     // Numeric values are the RFC 6698 TLSA fields.
-    const USAGE = [
+    const USAGE = $derived([
         {
             v: 3,
-            label: "DANE-EE — End entity (most common)",
-            hint: "TLSA hash matches the leaf certificate. No CA is required; this profile is recommended for Let's Encrypt with SPKI pinning.",
+            label: $t("interface.dane-ee-end-entity-most-common"),
+            hint: $t("interface.tlsa-hash-matches-the-leaf-certificate-no-ca-is-required-this-profile-is-recommended-for-l"),
         },
         {
             v: 2,
-            label: "DANE-TA — Trust anchor",
-            hint: "TLSA hash matches a CA in the chain you run. PKIX validation is not required.",
+            label: $t("interface.dane-ta-trust-anchor"),
+            hint: $t("interface.tlsa-hash-matches-a-ca-in-the-chain-you-run-pkix-validation-is-not-required"),
         },
         {
             v: 1,
-            label: "PKIX-EE — End entity + PKIX",
-            hint: "Like DANE-EE but the chain must also validate through public trust roots.",
+            label: $t("interface.pkix-ee-end-entity-pkix"),
+            hint: $t("interface.like-dane-ee-but-the-chain-must-also-validate-through-public-trust-roots"),
         },
         {
             v: 0,
-            label: "PKIX-TA — Trust anchor + PKIX",
-            hint: "Like DANE-TA plus PKIX validation. Rarely used.",
+            label: $t("interface.pkix-ta-trust-anchor-pkix"),
+            hint: $t("interface.like-dane-ta-plus-pkix-validation-rarely-used"),
         },
-    ];
-    const SELECTOR = [
+    ]);
+    const SELECTOR = $derived([
         {
             v: 1,
-            label: "SPKI — Public key only (recommended)",
-            hint: "Matches the Subject Public Key Info. Survives cert renewals that keep the same key pair.",
+            label: $t("interface.spki-public-key-only-recommended"),
+            hint: $t("interface.matches-the-subject-public-key-info-survives-cert-renewals-that-keep-the-same-key-pair"),
         },
         {
             v: 0,
-            label: "Cert — Full certificate",
-            hint: "Matches the whole certificate. You must rotate the TLSA at every cert renewal.",
+            label: $t("interface.cert-full-certificate"),
+            hint: $t("interface.matches-the-whole-certificate-you-must-rotate-the-tlsa-at-every-cert-renewal"),
         },
-    ];
-    const MATCHING = [
+    ]);
+    const MATCHING = $derived([
         {
             v: 1,
-            label: "SHA-256 (recommended)",
-            hint: "32-byte hash (64 hex chars). Universally supported.",
+            label: $t("interface.sha256-recommended"),
+            hint: $t("interface.32-byte-hash-64-hex-chars-universally-supported"),
         },
         {
             v: 2,
             label: "SHA-512",
-            hint: "64-byte hash. Stronger; same guarantees as SHA-256 in practice.",
+            hint: $t("interface.64-byte-hash-stronger-same-guarantees-as-sha-256-in-practice"),
         },
         {
             v: 0,
-            label: "Full / exact",
-            hint: "Match the raw bytes. Produces very long records; use only when a hash is not acceptable.",
+            label: $t("interface.full-exact"),
+            hint: $t("interface.match-the-raw-bytes-produces-very-long-records-use-only-when-a-hash-is-not-acceptable"),
         },
-    ];
+    ]);
 
-    const PRESETS = [
+    const PRESETS = $derived([
         {
             id: "le-dane-ee-spki",
-            label: "Let's Encrypt / DANE-EE · SPKI · SHA-256",
+            label: $t("interface.let-s-encrypt-dane-ee-spki-sha-256"),
             u: 3,
             s: 1,
             m: 1,
         },
-        { id: "pkix-ee-spki", label: "Public CA / PKIX-EE · SPKI · SHA-256", u: 1, s: 1, m: 1 },
+        { id: "pkix-ee-spki", label: $t("interface.public-ca-pkix-ee-spki-sha-256"), u: 1, s: 1, m: 1 },
         {
             id: "dane-ta-spki",
-            label: "Self-hosted CA / DANE-TA · SPKI · SHA-256",
+            label: $t("interface.self-hosted-ca-dane-ta-spki-sha-256"),
             u: 2,
             s: 1,
             m: 1,
         },
-    ];
+    ]);
 
     function addRecord() {
         const r: dnsTypeTLSA = {
@@ -175,7 +176,7 @@
             });
             if (!res.ok) {
                 const body = await res.json().catch(() => ({}));
-                throw new Error(body.errmsg || `HTTP ${res.status}`);
+                throw new Error(body.errmsg || $t("interface.http-arg0", { arg0: res.status }));
             }
             const data = await res.json();
             const r = records()[i];
@@ -185,7 +186,7 @@
             const c = data.chain[slot];
             r.Certificate = pickHash(c, r.Selector, r.MatchingType);
         } catch (e: any) {
-            errorMsg = `Fetch failed: ${e.message || e}`;
+            errorMsg = $t("interface.fetch-failed-arg0", { arg0: e.message || e });
         } finally {
             fetching = null;
         }
@@ -219,7 +220,7 @@
             const hash = await hashBytes(target, r.MatchingType);
             r.Certificate = hash;
         } catch (e: any) {
-            errorMsg = `Upload failed: ${e.message || e}`;
+            errorMsg = $t("interface.upload-failed-arg0", { arg0: e.message || e });
         } finally {
             input.value = "";
         }
@@ -232,7 +233,7 @@
     function firstPEMBlock(b: Uint8Array): Uint8Array {
         const text = new TextDecoder().decode(b);
         const m = text.match(/-----BEGIN [^-]+-----([\s\S]+?)-----END /);
-        if (!m) throw new Error("No PEM block found");
+        if (!m) throw new Error($t("interface.no-pem-block-found"));
         const b64 = m[1].replace(/\s+/g, "");
         const bin = atob(b64);
         const out = new Uint8Array(bin.length);
@@ -276,7 +277,7 @@
         const h = await digestHex(algo, b as BufferSource);
         if (h === undefined) {
             throw new Error(
-                "hashing a certificate requires a secure connection (HTTPS or localhost)",
+                $t("interface.hashing-a-certificate-requires-a-secure-connection-https-or-localhost"),
             );
         }
         return h;
@@ -286,7 +287,7 @@
 <div class="d-flex flex-column gap-3">
     <div class="row g-3 align-items-end">
         <div class="col-sm-3">
-            <label for="tlsa-port" class="form-label fw-semibold mb-1">Service Port</label>
+            <label for="tlsa-port" class="form-label fw-semibold mb-1">{$t("interface.service-port")}</label>
             <input
                 id="tlsa-port"
                 class="form-control form-control-sm"
@@ -298,7 +299,7 @@
             />
         </div>
         <div class="col-sm-3">
-            <label for="tlsa-proto" class="form-label fw-semibold mb-1">Protocol</label>
+            <label for="tlsa-proto" class="form-label fw-semibold mb-1">{$t("interface.protocol")}</label>
             <select
                 id="tlsa-proto"
                 class="form-select form-select-sm"
@@ -310,7 +311,7 @@
             </select>
         </div>
         <div class="col-sm-6 text-muted">
-            <small>TLSA owner: <code class="px-1">{fullDn}.{dn || origin.domain}</code></small>
+            <small>{$t("interface.tlsa-owner")} <code class="px-1">{fullDn}.{dn || origin.domain}</code></small>
         </div>
     </div>
 
@@ -320,17 +321,17 @@
 
     {#each records() as rec, i}
         <fieldset class="border rounded p-3">
-            <legend class="float-none w-auto px-2 fs-6 text-secondary">Record #{i + 1}</legend>
+            <legend class="float-none w-auto px-2 fs-6 text-secondary">{$t("interface.record")}{i + 1}</legend>
 
             <div class="mb-3" style="max-width: 28rem;">
-                <label for="tlsa-preset-{i}" class="form-label fw-semibold mb-1">Preset</label>
+                <label for="tlsa-preset-{i}" class="form-label fw-semibold mb-1">{$t("interface.preset")}</label>
                 <select
                     id="tlsa-preset-{i}"
                     class="form-select form-select-sm"
                     disabled={readonly}
                     onchange={(e) => applyPreset(i, (e.currentTarget as HTMLSelectElement).value)}
                 >
-                    <option value="">— Choose a preset —</option>
+                    <option value="">{$t("interface.choose-a-preset")}</option>
                     {#each PRESETS as p}
                         <option value={p.id}>{p.label}</option>
                     {/each}
@@ -340,7 +341,7 @@
             <div class="row g-3">
                 <div class="col-md-4">
                     <label for="tlsa-usage-{i}" class="form-label fw-semibold mb-1"
-                        >Certificate usage</label
+                        >{$t("interface.certificate-usage")}</label
                     >
                     <select
                         id="tlsa-usage-{i}"
@@ -357,7 +358,7 @@
                     >
                 </div>
                 <div class="col-md-4">
-                    <label for="tlsa-sel-{i}" class="form-label fw-semibold mb-1">Selector</label>
+                    <label for="tlsa-sel-{i}" class="form-label fw-semibold mb-1">{$t("interface.selector")}</label>
                     <select
                         id="tlsa-sel-{i}"
                         class="form-select form-select-sm"
@@ -374,7 +375,7 @@
                 </div>
                 <div class="col-md-4">
                     <label for="tlsa-mt-{i}" class="form-label fw-semibold mb-1"
-                        >Matching type</label
+                        >{$t("interface.matching-type")}</label
                     >
                     <select
                         id="tlsa-mt-{i}"
@@ -394,7 +395,7 @@
 
             <div class="mt-3">
                 <label for="tlsa-cert-{i}" class="form-label fw-semibold mb-1"
-                    >Certificate data (hex)</label
+                    >{$t("interface.certificate-data-hex")}</label
                 >
                 <textarea
                     id="tlsa-cert-{i}"
@@ -403,7 +404,7 @@
                     bind:value={rec.Certificate}
                     disabled={readonly}
                     spellcheck="false"
-                    placeholder="Paste a hex-encoded hash, or use the buttons below to compute it."
+                    placeholder={$t("interface.paste-a-hex-encoded-hash-or-use-the-buttons-below-to-compute-it")}
                 ></textarea>
             </div>
 
@@ -417,7 +418,7 @@
                             onclick={() => fetchLive(i)}
                             disabled={fetching !== null}
                         >
-                            {fetching === i ? "Fetching…" : "Fetch from live server"}
+                            {fetching === i ? $t("interface.fetching") : $t("interface.fetch-from-live-server")}
                         </button>
                     {/if}
                     <label
@@ -425,7 +426,7 @@
                         class:disabled={!canHash && rec.MatchingType !== 0}
                         title={canHash || rec.MatchingType === 0
                             ? undefined
-                            : "Hashing a certificate in your browser requires a secure connection: access HappyDomain over HTTPS (or from localhost) to enable it. Matching type 'Full' works without it."}
+                            : $t("interface.hashing-a-certificate-in-your-browser-requires-a-secure-connection-access-happydomain-over")}
                     >
                         <input
                             type="file"
@@ -434,14 +435,14 @@
                             disabled={!canHash && rec.MatchingType !== 0}
                             hidden
                         />
-                        Upload certificate (PEM/DER)
+                        {$t("interface.upload-certificate-pem-der")}
                     </label>
                     <button
                         type="button"
                         class="btn btn-sm btn-danger ms-auto"
                         onclick={() => removeRecord(i)}
                     >
-                        Remove
+                        {$t("interface.remove")}
                     </button>
                 </div>
             {/if}
@@ -454,7 +455,7 @@
             class="btn btn-sm btn-outline-primary align-self-start"
             onclick={addRecord}
         >
-            + Add TLSA record
+            {$t("interface.add-tlsa-record")}
         </button>
     {/if}
 </div>

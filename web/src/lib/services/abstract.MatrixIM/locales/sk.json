@@ -1,0 +1,10 @@
+{
+    "svcinfo": {
+        "abstract": {
+            "MatrixIM": {
+                "name": "Komunikácia Matrix",
+                "description": "Komunikuj cez Matrix pomocou svojej domény."
+            }
+        }
+    }
+}

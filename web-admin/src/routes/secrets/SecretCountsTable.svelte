@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { t } from "$lib/translations";
     import {
         Badge,
         Card,
@@ -98,27 +99,27 @@
 <Card class={className}>
     <CardHeader>
         <Icon name="table"></Icon>
-        Stored credentials
+        {$t("interface.stored-credentials")}
     </CardHeader>
     <CardBody class="p-0">
         <div class="table-responsive">
             <Table hover class="mb-0">
                 <thead>
                     <tr>
-                        <th>Object type</th>
-                        <th class="text-end">Clear</th>
-                        <th class="text-end">Instance</th>
-                        <th class="text-end">User</th>
-                        <th class="text-end">Locked</th>
-                        <th class="text-end">Unreadable</th>
-                        <th class="text-end">Undecodable</th>
+                        <th>{$t("interface.object-type")}</th>
+                        <th class="text-end">{$t("interface.clear")}</th>
+                        <th class="text-end">{$t("interface.instance")}</th>
+                        <th class="text-end">{$t("interface.user")}</th>
+                        <th class="text-end">{$t("interface.locked")}</th>
+                        <th class="text-end">{$t("interface.unreadable-2")}</th>
+                        <th class="text-end">{$t("interface.undecodable")}</th>
                     </tr>
                 </thead>
                 <tbody>
                     {#if types.length === 0}
                         <tr>
                             <td colspan="7" class="text-center text-muted py-3">
-                                No object type holds credentials
+                                {$t("interface.no-object-type-holds-credentials")}
                             </td>
                         </tr>
                     {:else}
@@ -141,7 +142,7 @@
                 {#if types.length > 1}
                     <tfoot>
                         <tr class="fw-bold">
-                            <td>Total</td>
+                            <td>{$t("interface.total")}</td>
                             {@render counters(
                                 totals.clear,
                                 totals.instance,
@@ -157,14 +158,11 @@
         </div>
     </CardBody>
     <CardFooter class="small text-muted">
-        <strong>Clear</strong>: stored in clear.
-        <strong>Instance</strong>: encrypted under the instance keyset, and decrypting.
-        <strong>User</strong>: encrypted in a keystore chosen by its owner, and decrypting; the
-        detail by keystore kind is in the tooltip.
-        <strong>Locked</strong>: encrypted in a keystore only its owner unlocks; whether it decrypts
-        is not known.
-        <strong>Unreadable</strong>: encrypted, but no longer decrypting.
-        <strong>Undecodable</strong>: objects that could not be looked at, such as a provider of a
-        type this version no longer knows; they may hold encrypted credentials.
+        <strong>{$t("interface.clear")}</strong>{$t("interface.stored-in-clear")}
+        <strong>{$t("interface.instance")}</strong>{$t("interface.encrypted-under-the-instance-keyset-and-decrypting")}
+        <strong>{$t("interface.user")}</strong>{$t("interface.encrypted-in-a-keystore-chosen-by-its-owner-and-decrypting-the-detail-by-keystore-kind-is-")}
+        <strong>{$t("interface.locked")}</strong>{$t("interface.encrypted-in-a-keystore-only-its-owner-unlocks-whether-it-decrypts-is-not-known")}
+        <strong>{$t("interface.unreadable-2")}</strong>{$t("interface.encrypted-but-no-longer-decrypting")}
+        <strong>{$t("interface.undecodable")}</strong>{$t("interface.objects-that-could-not-be-looked-at-such-as-a-provider-of-a-type-this-version-no-longer-kn")}
     </CardFooter>
 </Card>

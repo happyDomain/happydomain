@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { t } from "$lib/translations";
     import { resolve } from "$app/paths";
     import { Button, Col, Container, Icon, Row, Table } from "@sveltestrap/sveltestrap";
 
@@ -32,13 +33,13 @@
 
     type SortField = "email" | "last_seen" | "provider_count" | "domain_count" | "zone_count";
 
-    const columns: { field: SortField; label: string }[] = [
-        { field: "email", label: "Email" },
-        { field: "last_seen", label: "Last activity" },
-        { field: "provider_count", label: "Providers" },
-        { field: "domain_count", label: "Domains" },
-        { field: "zone_count", label: "Zones" },
-    ];
+    const columns: { field: SortField; label: string }[] = $derived([
+        { field: "email", label: $t("interface.email-3") },
+        { field: "last_seen", label: $t("interface.last-activity") },
+        { field: "provider_count", label: $t("interface.providers-4") },
+        { field: "domain_count", label: $t("interface.domains-3") },
+        { field: "zone_count", label: $t("interface.zones-2") },
+    ]);
 
     const comparators: Record<
         SortField,
@@ -70,14 +71,14 @@
         <Col>
             <h1 class="display-5">
                 <Icon name="bar-chart-fill"></Icon>
-                User Counts
+                {$t("interface.user-counts")}
             </h1>
-            <p class="text-muted lead">Resource usage per user account</p>
+            <p class="text-muted lead">{$t("interface.resource-usage-per-user-account")}</p>
         </Col>
     </Row>
 
     {#await countsQ}
-        Please wait...
+        {$t("interface.please-wait")}
     {:then countsR}
         {@const rows = countsR.data ?? []}
         {@const sorted = [...rows].sort((a, b) => (sortAsc ? 1 : -1) * comparators[sortBy](a, b))}
@@ -106,6 +107,12 @@
                 </thead>
                 <tbody>
                     {#each sorted as row}
+                        {@const timestamp = [row.user?.last_seen, row.user?.created_at].find(
+                            (value) =>
+                                value &&
+                                Number.isFinite(Date.parse(value)) &&
+                                new Date(value).getFullYear() > 1,
+                        )}
                         <tr>
                             <td>
                                 <a href={resolve("/users/[uid]", { uid: row.user?.id ?? "" })}
@@ -113,20 +120,12 @@
                                 >
                             </td>
                             <td>
-                                {new Intl.DateTimeFormat(undefined, {
-                                    dateStyle: "short",
-                                    timeStyle: "medium",
-                                }).format(
-                                    new Date(
-                                        row.user?.last_seen &&
-                                            new Date(row.user?.last_seen).getFullYear() > 1
-                                            ? row.user.last_seen
-                                            : row.user?.created_at &&
-                                                new Date(row.user?.created_at).getFullYear() > 1
-                                              ? row.user?.created_at
-                                              : null,
-                                    ),
-                                )}
+                                {timestamp
+                                    ? new Intl.DateTimeFormat(undefined, {
+                                          dateStyle: "short",
+                                          timeStyle: "medium",
+                                      }).format(new Date(timestamp))
+                                    : "—"}
                             </td>
                             <td>{row.provider_count ?? 0}</td>
                             <td>{row.domain_count ?? 0}</td>
@@ -137,6 +136,6 @@
             </Table>
         </div>
     {:catch err}
-        <p class="text-danger">Failed to load counts: {err}</p>
+        <p class="text-danger">{$t("interface.failed-to-load-counts")} {err}</p>
     {/await}
 </Container>

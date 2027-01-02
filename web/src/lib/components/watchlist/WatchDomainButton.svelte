@@ -22,7 +22,7 @@
 -->
 
 <script lang="ts">
-    import { resolve } from "$app/paths";
+    import { utilityLinks } from "$links";
     import { Button, Spinner } from "@sveltestrap/sveltestrap";
 
     import { addDomainWatch } from "$lib/api/watchlist";
@@ -79,7 +79,7 @@
 
 {#if $userSession.id}
     {#if watched}
-        <a href={resolve("/watchlist")} class="btn btn-sm btn-outline-success">
+        <a href={utilityLinks().watchlist()} class="btn btn-sm btn-outline-success">
             <i class="bi bi-clock-history me-1"></i>
             {$t("watchlist.button.watched")}
         </a>

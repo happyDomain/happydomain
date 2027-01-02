@@ -1,0 +1,175 @@
+{
+    "compliance": {
+        "spf": {
+            "missing-version": {
+                "title": "Chýba predpona v=spf1",
+                "detail": "Záznam SPF musí začínať parametrom verzie v=spf1."
+            },
+            "wrong-version": {
+                "title": "Nepodporovaná verzia SPF: {{version}}",
+                "detail": "Definované je iba v=spf1. Ostatné verzie nie sú podporované a príjemcovia ich ignorujú."
+            },
+            "no-all-mechanism": {
+                "title": "Chýba mechanizmus 'all' aj presmerovanie",
+                "detail": "Bez koncového mechanizmu 'all' (alebo modifikátora redirect) príjemcovia vrátia neutrálny výsledok pre neznámych odosielateľov. Na koniec pridaj napríklad -all alebo ~all."
+            },
+            "multiple-all": {
+                "title": "Viacero mechanizmov 'all' ({{count}})",
+                "detail": "Vyhodnotí sa iba prvý 'all'; ďalšie nemajú účinok. Ponechaj jediný na konci."
+            },
+            "all-not-last": {
+                "title": "Mechanizmus 'all' nie je posledný",
+                "detail": "Mechanizmy za 'all' sa nevyhodnotia. Presuň 'all' na koniec záznamu."
+            },
+            "redirect-with-all": {
+                "title": "Mechanizmus 'all' potláča modifikátor redirect=",
+                "detail": "Kým je prítomný 'all', redirect= sa nikdy nepoužije. Odstráň 'all', ak chceš presmerovanie, alebo redirect, ak má tento záznam fungovať samostatne."
+            },
+            "multiple-redirect": {
+                "title": "Viacero modifikátorov redirect=",
+                "detail": "V zázname SPF je povolený iba jeden modifikátor redirect; druhý spôsobí permerror."
+            },
+            "ptr-deprecated": {
+                "title": "Mechanizmus ptr je zastaraný",
+                "detail": "Mechanizmus 'ptr' je pomalý a RFC 7208 ho označuje za zastaraný. Použi ip4/ip6 alebo include."
+            },
+            "too-many-lookups": {
+                "title": "Viac ako {{max}} dotazov DNS ({{count}})",
+                "detail": "RFC 7208, časť 4.6.4: záznam SPF nesmie vyžadovať viac ako 10 dotazov DNS. Už miestny súčet include, a, mx, exists, ptr a redirect tento limit prekračuje."
+            },
+            "many-lookups": {
+                "title": "Blíži sa limit dotazov SPF ({{count}}/{{max}})",
+                "detail": "Miestny súčet include, a, mx, exists, ptr a redirect; vnorené vyhodnotenie môže prekročiť pevný limit 10 dotazov."
+            },
+            "exp-missing-value": {
+                "title": "Modifikátor exp= nemá hodnotu",
+                "detail": "exp= musí uvádzať doménu záznamu TXT s vysvetlením, napríklad exp=why.example.com. Nejde o samotnú správu."
+            },
+            "multiple-exp": {
+                "title": "Viacero modifikátorov exp=",
+                "detail": "V zázname SPF je povolený iba jeden modifikátor exp; druhý spôsobí permerror."
+            },
+            "exp-without-fail": {
+                "title": "exp= v zázname, ktorý nikdy nezlyhá",
+                "detail": "Vysvetlenie sa vracia iba pri neúspešnom overení, čo vyžaduje mechanizmus s predponou '-' (napríklad -all). Takto si ho nikto neprečíta."
+            },
+            "invalid-dual-cidr": {
+                "title": "Nesprávne dĺžky prefixov '{{cidr}}' pri {{mechanism}}",
+                "detail": "Mechanizmus a alebo mx prijíma dĺžku prefixu IPv4 za jednou lomkou a IPv6 za dvoma lomkami, v tomto poradí: /24, //64 alebo /24//64."
+            },
+            "dual-cidr-not-allowed": {
+                "title": "Mechanizmus {{mechanism}} neprijíma dĺžku prefixu",
+                "detail": "Iba a a mx zužujú vyhľadané adresy dĺžkou prefixu. Inde je lomka súčasťou doménového názvu a spôsobí jeho neplatnosť."
+            },
+            "invalid-macro": {
+                "title": "Nesprávne makro '{{macro}}'",
+                "detail": "Makro má tvar %{letter}, za ktorým môže nasledovať počet ponechaných častí, 'r' na obrátenie poradia a oddeľovače (napríklad %{ir}, %{d2}). Samotný znak percenta sa zapisuje %%."
+            },
+            "unknown-macro-letter": {
+                "title": "Neznáme písmeno makra '{{letter}}' v {{macro}}",
+                "detail": "RFC 7208, časť 7.1, definuje s (odosielateľ), l (miestna časť), o (doména odosielateľa), d (overovaná doména), i (adresa klienta), p (názov klienta), h (HELO) a v. Čokoľvek iné spôsobí permerror."
+            },
+            "macro-explanation-only": {
+                "title": "Makro '{{macro}}' je dostupné iba vo vysvetlení",
+                "detail": "Písmená c, r a t opisujú samotné overenie a možno ich použiť iba v texte, na ktorý odkazuje exp=, nie v doméne {{mechanism}}."
+            },
+            "macro-ptr-discouraged": {
+                "title": "Makro '{{macro}}' vyžaduje spätné vyhľadávanie",
+                "detail": "%{p} núti overovateľa spätne vyhľadať adresu klienta, čo je pomalé, ľahko podvrhnuteľné a neodporúčané v RFC 7208, časti 7.3. Uprednostni %{i}."
+            },
+            "invalid-target": {
+                "title": "'{{domain}}' nie je platný doménový názov",
+                "detail": "Položka {{mechanism}} musí smerovať na doménový názov z písmen, číslic a spojovníkov, ktorého posledná časť nie je výlučne číselná. Inak overovatelia vrátia permerror a celý záznam neplatí."
+            },
+            "target-not-fqdn": {
+                "title": "'{{domain}}' nie je úplný doménový názov",
+                "detail": "Položka {{mechanism}} sa vyhľadáva presne tak, ako je zadaná, bez pripojenia aktuálnej domény: jediná časť smeruje na doménu najvyššej úrovne. Uveď úplný názov, napríklad {{domain}}.example.com."
+            },
+            "invalid-qualifier": {
+                "title": "Neplatná predpona '{{qualifier}}' pri {{term}}",
+                "detail": "Mechanizmus môže mať iba predponu + (úspech), - (zlyhanie), ~ (mierne zlyhanie) alebo ? (neutrálne). Iný znak spôsobí permerror."
+            },
+            "qualifier-on-modifier": {
+                "title": "Predpona '{{qualifier}}' pri modifikátore {{modifier}}=",
+                "detail": "Predpony sa vzťahujú iba na mechanizmy. Modifikátory ako redirect= a exp= ich nikdy nemajú; odstráň predponu."
+            },
+            "ip-missing-value": {
+                "title": "Mechanizmus '{{mechanism}}' vyžaduje adresu",
+                "detail": "Za ip4 a ip6 musí nasledovať adresa, voliteľne s dĺžkou prefixu (napríklad ip4:192.0.2.0/24)."
+            },
+            "invalid-ip": {
+                "title": "'{{address}}' nie je platná adresa {{expected}}",
+                "detail": "Mechanizmus {{mechanism}} prijíma iba priamo zadanú adresu; čokoľvek iné príjemcovia považujú za permerror a ignorujú celý záznam."
+            },
+            "ip-family-mismatch": {
+                "title": "{{mechanism}} obsahuje adresu {{found}}",
+                "detail": "'{{address}}' je adresa {{found}}, ale {{mechanism}} očakáva {{expected}}. Použi ip4 pre IPv4 a ip6 pre IPv6."
+            },
+            "invalid-cidr": {
+                "title": "Neplatná dĺžka prefixu /{{prefix}} pri {{mechanism}}",
+                "detail": "Dĺžka prefixu {{mechanism}} musí byť číslo od 0 do {{max}}."
+            },
+            "mechanism-missing-value": {
+                "title": "'{{mechanism}}' vyžaduje doménu",
+                "detail": "Za include, exists a redirect musí nasledovať doménový názov (napríklad include:_spf.example.com)."
+            },
+            "duplicate-mechanism": {
+                "title": "Duplicitná položka: {{mechanism}}",
+                "detail": "Opakovanie rovnakého mechanizmu nemá účinok a zbytočne zväčšuje záznam."
+            },
+            "empty-term": {
+                "title": "Prázdna položka SPF",
+                "detail": "Odstráň prázdne položky; nadbytočná medzera vytvára prázdnu direktívu."
+            },
+            "unknown-mechanism": {
+                "title": "Neznámy mechanizmus SPF '{{mechanism}}'",
+                "detail": "RFC 7208, časť 5, definuje all, include, a, mx, ptr, ip4, ip6 a exists. Čokoľvek iné overovatelia považujú za permerror."
+            },
+            "unknown-modifier": {
+                "title": "Neznámy modifikátor SPF '{{modifier}}='",
+                "detail": "RFC pre SPF definujú iba redirect= a exp=. Overovatelia ignorujú neznáme modifikátory, zvyčajne však ide o preklep."
+            },
+            "length-exceeds-txt-string": {
+                "title": "Záznam má dĺžku {{length}} znakov",
+                "detail": "Jeden reťazec TXT môže mať najviac 255 znakov; dlhšie záznamy sa musia rozdeliť na viacero reťazcov v rámci toho istého záznamu."
+            },
+            "recursive-too-many-lookups": {
+                "title": "Vnorené vyhodnotenie SPF prekračuje limit {{max}} dotazov ({{count}})",
+                "detail": "Po vyhodnotení všetkých include a redirect tento záznam vyžaduje viac ako 10 dotazov DNS. Príjemcovia vrátia PermError namiesto jeho vyhodnotenia."
+            },
+            "too-many-void-lookups": {
+                "title": "Viac ako {{max}} prázdnych odpovedí DNS ({{count}})",
+                "detail": "RFC 7208 §4.6.4 zakazuje viac ako dve odpovede NXDOMAIN/NoData pri vyhodnotení SPF; príjemcovia vrátia PermError."
+            },
+            "include-loop": {
+                "title": "Slučka include v SPF na {{domain}}",
+                "detail": "Include alebo redirect odkazuje späť na doménu, ktorá už bola v reťazci vyhodnotená. Preruš slučku."
+            },
+            "include-no-spf": {
+                "title": "{{domain}} nezverejňuje záznam SPF",
+                "detail": "{{mechanism}} smeruje na doménu bez v=spf1. Príjemcovia vrátia permerror a zahodia celú tvoju politiku SPF."
+            },
+            "include-resolver-error": {
+                "title": "{{domain}} sa nepodarilo overiť",
+                "detail": "Resolver narazil na dočasnú chybu alebo vypršal čas pri vyhodnocovaní {{mechanism}}. Skús to neskôr."
+            },
+            "include-error": {
+                "title": "Problém pri vyhľadaní {{domain}}",
+                "detail": "Mechanizmus {{mechanism}} sa nepodarilo úplne vyhodnotiť."
+            }
+        }
+    },
+    "svcinfo": {
+        "svcs": {
+            "SPF": {
+                "name": "SPF",
+                "description": "Sender Policy Framework, overenie doménového názvu pri odosielaní e-mailov."
+            }
+        }
+    },
+    "resources": {
+        "SPF": {
+            "lookups": "{{count}} z {{max}} povolených dotazov DNS vrátane dotazov vnorených záznamov."
+        }
+    }
+}

@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { t } from "$lib/translations";
     import {
         Button,
         Col,
@@ -42,20 +43,20 @@
     let searchQuery = $state("");
 
     async function handleDeleteDomain(domainId: string, domainName: string) {
-        if (confirm(`Are you sure you want to delete domain "${domainName}"?`)) {
+        if (confirm($t("interface.are-you-sure-you-want-to-delete-domain-arg0", { arg0: domainName }))) {
             try {
                 const { error: err } = await deleteDomainsByDomain({ path: { domain: domainId } });
                 if (err) throw new Error((err as any)?.errmsg || String(err));
                 // Refresh the domains list
                 domainsQ = getDomains();
                 toasts.addToast({
-                    message: `Domain "${domainName}" has been deleted successfully`,
+                    message: $t("interface.domain-arg0-has-been-deleted-successfully", { arg0: domainName }),
                     type: "success",
                     timeout: 5000,
                 });
             } catch (error) {
                 toasts.addErrorToast({
-                    message: "Failed to delete domain: " + error,
+                    message: $t("interface.failed-to-delete-domain") + error,
                     timeout: 10000,
                 });
             }
@@ -68,12 +69,12 @@
         <Col md={8}>
             <h1 class="display-5">
                 <Icon name="globe"></Icon>
-                Domain Management
+                {$t("interface.domain-management")}
             </h1>
             <p class="d-flex gap-3 align-items-center text-muted">
-                <span class="lead"> Manage all domains </span>
+                <span class="lead"> {$t("interface.manage-all-domains")} </span>
                 {#await domainsQ then domainsR}
-                    <span>Total: {domainsR.data?.length ?? 0} domains</span>
+                    <span>{$t("interface.total-2")} {domainsR.data?.length ?? 0} {$t("interface.domains-2")}</span>
                 {/await}
             </p>
         </Col>
@@ -85,13 +86,13 @@
                 <InputGroupText>
                     <Icon name="search"></Icon>
                 </InputGroupText>
-                <Input type="text" placeholder="Search domains..." bind:value={searchQuery} />
+                <Input type="text" placeholder={$t("interface.search-domains")} bind:value={searchQuery} />
             </InputGroup>
         </Col>
     </Row>
 
     {#await domainsQ}
-        Please wait...
+        {$t("interface.please-wait")}
     {:then domainsR}
         {@const domains = domainsR.data ?? []}
         <div class="table-responsive">
@@ -99,11 +100,11 @@
                 <thead>
                     <tr>
                         <th>ID</th>
-                        <th>Domain Name</th>
-                        <th>Group</th>
-                        <th>Owner ID</th>
-                        <th>Provider ID</th>
-                        <th>Actions</th>
+                        <th>{$t("interface.domain-name")}</th>
+                        <th>{$t("interface.group")}</th>
+                        <th>{$t("interface.owner-id")}</th>
+                        <th>{$t("interface.provider-id")}</th>
+                        <th>{$t("interface.actions")}</th>
                     </tr>
                 </thead>
                 <tbody>

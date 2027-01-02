@@ -1,0 +1,10 @@
+{
+    "svcinfo": {
+        "abstract": {
+            "LDAP": {
+                "name": "Adresár LDAP",
+                "description": "Sprístupni adresár LDAP pod svojou doménou."
+            }
+        }
+    }
+}

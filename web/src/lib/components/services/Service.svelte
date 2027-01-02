@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { t } from "$lib/translations";
     import type { Snippet } from 'svelte';
 
     import SVCField from './ServiceField.svelte'
@@ -46,6 +47,4 @@
             bind:value={value[field.id]}
         />
     {/each}
-{:else if MODE != "production"}
-    NO FIELD
-{/if}
+{:else if MODE != "production"}{$t("interface.no-field")}{/if}

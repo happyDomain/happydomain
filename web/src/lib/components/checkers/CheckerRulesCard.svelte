@@ -126,7 +126,7 @@
                         id="toggle-all-rules"
                     />
                     <label class="form-check-label" for="toggle-all-rules">
-                        All
+                        {$t("interface.all")}
                     </label>
                 </div>
             </div>

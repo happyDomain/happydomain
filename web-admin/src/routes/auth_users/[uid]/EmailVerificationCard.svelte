@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { t } from "$lib/translations";
     import {
         Badge,
         Button,
@@ -64,13 +65,13 @@
                 await navigator.clipboard.writeText(response.data);
             }
             toasts.addToast({
-                message: 'Validation link generated and copied to clipboard',
+                message: $t("interface.validation-link-generated-and-copied-to-clipboard"),
                 type: 'success',
                 timeout: 5000,
             });
         } catch (error) {
             toasts.addErrorToast({
-                message: 'Failed to generate validation link: ' + error,
+                message: $t("interface.failed-to-generate-validation-link") + error,
                 timeout: 10000,
             });
         } finally {
@@ -84,13 +85,13 @@
             const { error: err } = await postAuthByUidSendValidationEmail({ path: { uid } });
             if (err) throw new Error((err as any)?.errmsg || String(err));
             toasts.addToast({
-                message: 'Validation email sent successfully',
+                message: $t("interface.validation-email-sent-successfully"),
                 type: 'success',
                 timeout: 5000,
             });
         } catch (error) {
             toasts.addErrorToast({
-                message: 'Failed to send validation email: ' + error,
+                message: $t("interface.failed-to-send-validation-email") + error,
                 timeout: 10000,
             });
         } finally {
@@ -99,7 +100,7 @@
     }
 
     async function handleValidateEmail() {
-        if (!confirm('Are you sure you want to mark this email as verified?')) return;
+        if (!confirm($t("interface.are-you-sure-you-want-to-mark-this-email-as-verified"))) return;
 
         actionLoading = 'validate_email';
         try {
@@ -107,13 +108,13 @@
             if (err) throw new Error((err as any)?.errmsg || String(err));
             onRefresh();
             toasts.addToast({
-                message: 'Email marked as verified successfully',
+                message: $t("interface.email-marked-as-verified-successfully"),
                 type: 'success',
                 timeout: 5000,
             });
         } catch (error) {
             toasts.addErrorToast({
-                message: 'Failed to validate email: ' + error,
+                message: $t("interface.failed-to-validate-email") + error,
                 timeout: 10000,
             });
         } finally {
@@ -122,7 +123,7 @@
     }
 
     async function handleUnverifyEmail() {
-        if (!confirm('Are you sure you want to mark this email as unverified?')) return;
+        if (!confirm($t("interface.are-you-sure-you-want-to-mark-this-email-as-unverified"))) return;
 
         actionLoading = 'validate_email';
         try {
@@ -135,13 +136,13 @@
             if (err) throw new Error((err as any)?.errmsg || String(err));
             onRefresh();
             toasts.addToast({
-                message: 'Email marked as unverified successfully',
+                message: $t("interface.email-marked-as-unverified-successfully"),
                 type: 'success',
                 timeout: 5000,
             });
         } catch (error) {
             toasts.addErrorToast({
-                message: 'Failed to unverify email: ' + error,
+                message: $t("interface.failed-to-unverify-email") + error,
                 timeout: 10000,
             });
         } finally {
@@ -154,11 +155,11 @@
     <CardHeader>
         <h5 class="mb-0 d-flex align-items-center gap-2">
             <Icon name={authUser.emailVerification == null ? "envelope-exclamation" : "envelope-check"}></Icon>
-            Email Verification
+            {$t("interface.email-verification")}
             {#if authUser.emailVerification != null}
-                <Badge color="success">Verified</Badge>
+                <Badge color="success">{$t("interface.verified")}</Badge>
             {:else}
-                <Badge color="danger">Not Verified</Badge>
+                <Badge color="danger">{$t("interface.not-verified")}</Badge>
             {/if}
         </h5>
     </CardHeader>
@@ -175,7 +176,7 @@
                 {:else}
                     <Icon name="x-circle" class="me-2"></Icon>
                 {/if}
-                Mark Email as Unverified
+                {$t("interface.mark-email-as-unverified")}
             </Button>
         {:else}
             <Button
@@ -189,7 +190,7 @@
                 {:else}
                     <Icon name="check-circle" class="me-2"></Icon>
                 {/if}
-                Mark Email as Verified
+                {$t("interface.mark-email-as-verified")}
             </Button>
         {/if}
 
@@ -204,7 +205,7 @@
             {:else}
                 <Icon name="link-45deg" class="me-2"></Icon>
             {/if}
-            Generate Validation Link
+            {$t("interface.generate-validation-link")}
         </Button>
 
         <Button
@@ -218,7 +219,7 @@
             {:else}
                 <Icon name="envelope" class="me-2"></Icon>
             {/if}
-            Send Validation Email
+            {$t("interface.send-validation-email")}
         </Button>
     </CardBody>
 </Card>

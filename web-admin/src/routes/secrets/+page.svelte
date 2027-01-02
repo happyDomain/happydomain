@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { t } from "$lib/translations";
     import { onMount } from "svelte";
     import { Button, Card, Col, Container, Icon, Row, Spinner } from "@sveltestrap/sveltestrap";
 
@@ -54,7 +55,7 @@
             if (err) throw new Error((err as { errmsg?: string })?.errmsg || String(err));
             status = data ?? null;
         } catch (e) {
-            error = e instanceof Error ? e.message : "Unknown error";
+            error = e instanceof Error ? e.message : $t("interface.unknown-error");
         } finally {
             loading = false;
         }
@@ -93,18 +94,18 @@
     // Mirrors the checks of DropSafes on the server, which refuses anyway.
     const dropSafesBlocker = $derived.by(() => {
         if (status?.policy !== "plaintext")
-            return "Switch to the plaintext policy, restart, and reseal first.";
+            return $t("interface.switch-to-the-plaintext-policy-restart-and-reseal-first");
         if (totals.sealedInstance + totals.unreadable > 0)
-            return "Credentials are still sealed under the keyset: reseal first, or have the unreadable ones entered again.";
+            return $t("interface.credentials-are-still-sealed-under-the-keyset-reseal-first-or-have-the-unreadable-ones-ent");
         if (totals.undecodable > 0)
-            return "Some objects could not be looked at and may hold sealed credentials: repair or delete them first.";
+            return $t("interface.some-objects-could-not-be-looked-at-and-may-hold-sealed-credentials-repair-or-delete-them-");
         return undefined;
     });
 
     function droppedSafes(n: number) {
         toasts.addToast({
             type: "info",
-            message: `${n} user key${n === 1 ? "" : "s"} deleted. The keyset can now be removed from the configuration.`,
+            message: $t("interface.arg0-user-key-arg1-deleted-the-keyset-can-now-be-removed-from-the-configuration", { arg0: n }),
             timeout: 10000,
         });
         fetchStatus();
@@ -118,14 +119,14 @@
                 <div>
                     <h1 class="display-5">
                         <Icon name="shield-lock"></Icon>
-                        Secrets
+                        {$t("interface.secrets")}
                     </h1>
                     <p class="text-muted lead">
-                        Follow how credentials are stored, and migrate them
+                        {$t("interface.follow-how-credentials-are-stored-and-migrate-them")}
                     </p>
                 </div>
                 <Button size="sm" color="secondary" outline onclick={fetchStatus}>
-                    <Icon name="arrow-clockwise"></Icon> Refresh
+                    <Icon name="arrow-clockwise"></Icon> {$t("interface.refresh")}
                 </Button>
             </div>
         </Col>
@@ -141,7 +142,7 @@
     {#if loading}
         <div class="d-flex align-items-center gap-2">
             <Spinner size="sm" />
-            <span>Loading secrets status...</span>
+            <span>{$t("interface.loading-secrets-status")}</span>
         </div>
     {:else if status}
         <Row class="mb-4 g-4">
@@ -157,28 +158,26 @@
 
         <OwnerKeystoresCard class="mb-4" />
 
-        <h2 class="h4 mb-3">Migrations</h2>
+        <h2 class="h4 mb-3">{$t("interface.migrations")}</h2>
         <p class="text-muted">
-            Run them with a single HappyDomain process on the database. They can be interrupted:
-            running them again resumes the work.
+            {$t("interface.run-them-with-a-single-happydomain-process-on-the-database-they-can-be-interrupted-running")}
         </p>
         <Row class="g-4">
             <Col md={4}>
                 <SecretActionCard
-                    title="Reseal"
+                    title={$t("interface.reseal")}
                     icon="arrow-repeat"
                     color={resealNeeded ? "primary" : "secondary"}
-                    label="Reseal credentials"
+                    label={$t("interface.reseal-credentials")}
                     confirmText="Store every credential the way the current policy stores new ones? Make sure a single HappyDomain process is running."
                     run={postSecretsReseal}
                     onDone={fetchStatus}
                 >
-                    Stores every credential the way the current policy stores new ones: encrypted
-                    under
-                    <code>instance</code>, in clear under <code>plaintext</code>.
+                    {$t("interface.stores-every-credential-the-way-the-current-policy-stores-new-ones-encrypted-under")}
+                    <code>{$t("interface.instance-2")}</code>{$t("interface.in-clear-under")} <code>{$t("interface.plaintext")}</code>.
                     {#if resealNeeded}
                         <strong class="d-block mt-2 text-primary">
-                            Some credentials are not stored as the policy requires.
+                            {$t("interface.some-credentials-are-not-stored-as-the-policy-requires")}
                         </strong>
                     {/if}
                     {#snippet result(reports: SecretResealReport[])}
@@ -188,18 +187,16 @@
             </Col>
             <Col md={4}>
                 <SecretActionCard
-                    title="Rewrap"
+                    title={$t("interface.rewrap")}
                     icon="key"
-                    label="Rewrap users' keys"
+                    label={$t("interface.rewrap-users-keys")}
                     confirmText="Re-encrypt every user's key under the primary instance key?"
                     run={postSecretsRewrap}
                     disabled={!hasKeyset}
                     disabledReason="No instance keyset configured."
                     onDone={fetchStatus}
                 >
-                    After <code>happydomain secret-keyset rotate</code> and a restart, re-encrypts
-                    the users' keys under the new primary key. The credentials themselves are not
-                    rewritten.
+                    {$t("interface.after")} <code>happydomain secret-keyset rotate</code> {$t("interface.and-a-restart-re-encrypts-the-users-keys-under-the-new-primary-key-the-credentials-themsel")}
                     {#snippet result(report: SecretResealReport)}
                         <ResealReportTable reports={[report]} />
                     {/snippet}
@@ -207,18 +204,17 @@
             </Col>
             <Col md={4}>
                 <SecretActionCard
-                    title="Drop safes"
+                    title={$t("interface.drop-safes")}
                     icon="trash"
                     color="danger"
-                    label="Drop users' keys"
+                    label={$t("interface.drop-users-keys")}
                     confirmText="Delete every user's key and the keyset check record? Backups taken before still need the keyset."
                     run={postSecretsDropSafes}
                     disabled={dropSafesBlocker !== undefined}
                     disabledReason={dropSafesBlocker}
                     onDone={droppedSafes}
                 >
-                    Once back to clear, deletes the users' keys and the keyset check record: the
-                    keyset is then no longer needed at startup.
+                    {$t("interface.once-back-to-clear-deletes-the-users-keys-and-the-keyset-check-record-the-keyset-is-then-n")}
                 </SecretActionCard>
             </Col>
         </Row>

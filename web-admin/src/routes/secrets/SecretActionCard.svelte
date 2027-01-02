@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts" generics="T">
+    import { t } from "$lib/translations";
     import type { Snippet } from "svelte";
     import {
         Button,
@@ -86,7 +87,7 @@
         } catch (err) {
             toasts.addErrorToast({
                 title: `${title} failed`,
-                message: err instanceof Error ? err.message : "Unknown error occurred",
+                message: err instanceof Error ? err.message : $t("interface.unknown-error-occurred"),
                 timeout: 10000,
             });
         } finally {
@@ -107,8 +108,7 @@
         <div>
             <Button {color} disabled={disabled || isProcessing} onclick={execute}>
                 {#if isProcessing}
-                    <Spinner size="sm" class="me-1" /> Processing...
-                {:else}
+                    <Spinner size="sm" class="me-1" /> {$t("interface.processing")}{:else}
                     <Icon name={icon} class="me-1"></Icon> {label}
                 {/if}
             </Button>

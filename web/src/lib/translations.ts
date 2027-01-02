@@ -63,7 +63,7 @@ interface Params {
 // Locales the application offers. The language switcher is built from the
 // loaders below, so a service shipping a translation for a language absent
 // from this list stays dormant until the language is enabled here.
-const APP_LOCALES = ["de", "en", "es", "fr", "hi", "zh"];
+const APP_LOCALES = ["de", "en", "es", "fr", "hi", "sk", "zh"];
 
 // Each service folder owns its translations in `locales/<lang>.json`; they are
 // collected here so adding a service never means editing a shared file.
@@ -139,6 +139,11 @@ export const config: Config<Params> = {
             locale: "hi",
             key: "",
             loader: async () => withServices("hi", (await import("./locales/hi.json")).default),
+        },
+        {
+            locale: "sk",
+            key: "",
+            loader: async () => withServices("sk", (await import("./locales/sk.json")).default),
         },
         {
             locale: "zh",

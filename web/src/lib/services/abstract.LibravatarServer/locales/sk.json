@@ -1,0 +1,10 @@
+{
+    "svcinfo": {
+        "abstract": {
+            "LibravatarServer": {
+                "name": "Federovaný avatar",
+                "description": "Nastav server Libravatar pre túto subdoménu."
+            }
+        }
+    }
+}

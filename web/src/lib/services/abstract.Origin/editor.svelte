@@ -22,8 +22,10 @@
 -->
 
 <script lang="ts">
+    import { t } from "$lib/translations";
     import type { Domain } from "$lib/model/domain";
     import type { AbstractOriginBody } from "$lib/services_bodies";
+    import { getRrtype, newRR, type dnsTypeSOA } from "$lib/dns_rr";
     import SOA from "$lib/components/records/SOA.svelte";
     import TableRecords from "$lib/components/records/TableRecords.svelte";
     import DomainNameInput from "$lib/components/inputs/DomainName.svelte";
@@ -35,20 +37,23 @@
     }
 
     let { dn, origin, value = $bindable() }: Props = $props();
+
+    // A standalone generator starts with an empty body. Initialize only the
+    // missing records before binding them to children with default values.
+    if (!value.soa) value.soa = newRR("", getRrtype("SOA")) as dnsTypeSOA;
+    if (value.ns === undefined) value.ns = [];
 </script>
 
 <div>
-    <h4 class="text-primary pb-1 border-bottom border-1">Start Of Authority (SOA record)</h4>
+    <h4 class="text-primary pb-1 border-bottom border-1">{$t("interface.start-of-authority-soa-record")}</h4>
     <SOA class="mt-3" origin={origin.domain} bind:value={value["soa"]} />
 </div>
 <hr />
 <div>
-    <h4 class="text-primary pb-1 border-bottom border-1">Zone's Name Servers (NS records)</h4>
+    <h4 class="text-primary pb-1 border-bottom border-1">{$t("interface.zone-s-name-servers-ns-records")}</h4>
     <TableRecords class="mt-3" {dn} edit bind:rrs={value["ns"]} rrtype="NS">
         {#snippet header(field: string)}
-            {#if field == "Ns"}
-                Name Servers
-            {/if}
+            {#if field == "Ns"}{$t("interface.name-servers")}{/if}
         {/snippet}
         {#snippet field(idx: number, field: string)}
             {#if value["ns"] && value["ns"][idx]}

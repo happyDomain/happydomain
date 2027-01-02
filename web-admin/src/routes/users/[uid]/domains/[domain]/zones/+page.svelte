@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { t } from "$lib/translations";
     import { page } from "$app/state";
     import { Alert, Button, Container, Icon, Spinner } from "@sveltestrap/sveltestrap";
 
@@ -50,21 +51,21 @@
         <Button color="link" href="/users/{uid}/domains/{domainId}" class="text-body-emphasis">
             <Icon name="chevron-left"></Icon>
         </Button>
-        <h1 class="display-5 mb-0">Zone History</h1>
+        <h1 class="display-5 mb-0">{$t("interface.zone-history")}</h1>
     </div>
 
     {#await zonesQ}
         <div class="text-center my-5">
             <Spinner color="primary" />
-            <p class="mt-3">Loading zones...</p>
+            <p class="mt-3">{$t("interface.loading-zones")}</p>
         </div>
     {:then zonesR}
         {#if zonesR?.data}
             <ZoneHistoryCard {domainId} {uid} {zoneHistory} />
         {:else}
             <Alert color="warning">
-                <h4 class="alert-heading">No data available</h4>
-                <p>The zones response did not contain any data.</p>
+                <h4 class="alert-heading">{$t("interface.no-data-available")}</h4>
+                <p>{$t("interface.the-zones-response-did-not-contain-any-data")}</p>
                 <hr />
                 <Button
                     type="button"
@@ -73,18 +74,18 @@
                     href="/users/{uid}/domains/{domainId}"
                 >
                     <Icon name="arrow-left"></Icon>
-                    Back to Domain
+                    {$t("interface.back-to-domain")}
                 </Button>
             </Alert>
         {/if}
     {:catch error}
         <Alert color="danger">
-            <h4 class="alert-heading">Error loading zones</h4>
+            <h4 class="alert-heading">{$t("interface.error-loading-zones")}</h4>
             <p>{error}</p>
             <hr />
             <Button type="button" color="secondary" outline href="/users/{uid}/domains/{domainId}">
                 <Icon name="arrow-left"></Icon>
-                Back to Domain
+                {$t("interface.back-to-domain")}
             </Button>
         </Alert>
     {/await}

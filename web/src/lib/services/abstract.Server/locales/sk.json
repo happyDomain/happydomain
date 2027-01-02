@@ -1,0 +1,10 @@
+{
+    "svcinfo": {
+        "abstract": {
+            "Server": {
+                "name": "Server",
+                "description": "Systém, ktorý odpovedá na konkrétne požiadavky."
+            }
+        }
+    }
+}

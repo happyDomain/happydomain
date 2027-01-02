@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { locale, t } from "$lib/translations";
     import { onDestroy, onMount } from "svelte";
     import {
         Alert,
@@ -168,7 +169,7 @@
         <div>
             <h1 class="display-5 mb-1">
                 <Icon name="speedometer2" class="text-primary"></Icon>
-                Admin Dashboard
+                {$t("interface.admin-dashboard")}
             </h1>
             <ul class="list-inline text-muted small mb-0">
                 {#if buildVersion}
@@ -178,48 +179,48 @@
                     </li>
                 {/if}
                 <li class="list-inline-item">
-                    <i class="bi bi-clock me-1"></i>uptime {fmtSeconds(uptime)}
+                    <i class="bi bi-clock me-1"></i>{$t("interface.uptime")} {fmtSeconds(uptime)}
                 </li>
             </ul>
         </div>
         <Button type="button" color="secondary" outline disabled={isRefreshing} on:click={refresh}>
             <Icon name="arrow-repeat" class="me-1 {isRefreshing ? 'spin' : ''}"></Icon>
-            Refresh
+            {$t("interface.refresh")}
         </Button>
     </div>
 
     {#if metricsError}
         <Alert color="warning" class="d-flex align-items-center">
             <Icon name="exclamation-triangle" class="me-2"></Icon>
-            <div>Failed to load metrics: {metricsError}</div>
+            <div>{$t("interface.failed-to-load-metrics")} {metricsError}</div>
         </Alert>
     {/if}
 
     <div class="d-flex justify-content-between align-items-center gap-2 mt-4 mb-3 text-muted">
-        <h2 class="h5 text-uppercase small fw-bold mb-0">Inventory</h2>
+        <h2 class="h5 text-uppercase small fw-bold mb-0">{$t("interface.inventory")}</h2>
         <small>
-            {lastUpdated ? `updated ${lastUpdated.toLocaleTimeString()}` : "connecting…"}
+            {lastUpdated ? $t("interface.updated-arg0", { arg0: lastUpdated.toLocaleTimeString($locale) }) : $t("interface.connecting")}
         </small>
     </div>
     <div class="row row-cols-2 row-cols-lg-4 g-3 mb-4">
-        {@render tile("Users", fmt(totalUsers), "registered", "people-fill", "primary")}
-        {@render tile("Domains", fmt(totalDomains), "managed", "globe2", "primary")}
+        {@render tile($t("interface.users"), fmt(totalUsers), $t("interface.registered"), "people-fill", "primary")}
+        {@render tile($t("interface.domains"), fmt(totalDomains), $t("interface.managed"), "globe2", "primary")}
         {@render tile(
-            "Providers",
+            $t("interface.providers"),
             fmt(totalProviders),
-            "DNS backends",
+            $t("interface.dns-backends"),
             "hdd-network-fill",
             "primary",
         )}
-        {@render tile("Zone snapshots", fmt(totalZones), "stored", "clock-history", "primary")}
+        {@render tile($t("interface.zone-snapshots"), fmt(totalZones), $t("interface.stored"), "clock-history", "primary")}
     </div>
 
-    <h2 class="h5 text-muted text-uppercase small fw-bold mt-4 mb-3">Runtime</h2>
+    <h2 class="h5 text-muted text-uppercase small fw-bold mt-4 mb-3">{$t("interface.runtime")}</h2>
     <div class="row row-cols-2 row-cols-lg-4 g-3 mb-4">
-        {@render tile("Checker queue", fmt(schedulerQueue), "queued", "list-task", "info")}
-        {@render tile("Active workers", fmt(schedulerWorkers), "running", "cpu", "info")}
-        {@render tile("HTTP in flight", fmt(httpInFlight), "serving", "arrow-left-right", "info")}
-        {@render tile("Memory RSS", formatBytes(processRSS), "resident", "memory", "info")}
+        {@render tile($t("interface.checker-queue"), fmt(schedulerQueue), $t("interface.queued"), "list-task", "info")}
+        {@render tile($t("interface.active-workers"), fmt(schedulerWorkers), $t("interface.running"), "cpu", "info")}
+        {@render tile($t("interface.http-in-flight"), fmt(httpInFlight), $t("interface.serving"), "arrow-left-right", "info")}
+        {@render tile($t("interface.memory-rss"), formatBytes(processRSS), $t("interface.resident"), "memory", "info")}
     </div>
 
     <div class="text-center mb-3">
@@ -229,7 +230,7 @@
             onclick={() => (showMore = !showMore)}
             aria-expanded={showMore}
         >
-            {showMore ? "Hide" : "Show"} detailed metrics
+            {showMore ? $t("interface.hide") : $t("interface.show")} {$t("interface.detailed-metrics-2")}
             <i class="bi bi-chevron-{showMore ? 'up' : 'down'} ms-1"></i>
         </Button>
     </div>
@@ -237,26 +238,26 @@
     <Collapse isOpen={showMore}>
         <Card class="border-0 shadow-sm mb-4">
             <CardHeader class="bg-transparent">
-                <h3 class="h6 mb-0">Detailed metrics</h3>
+                <h3 class="h6 mb-0">{$t("interface.detailed-metrics")}</h3>
             </CardHeader>
             <Row class="g-0">
                 <Col md={6}>
                     <div class="px-3 pt-2 small text-uppercase text-muted fw-bold">
-                        Traffic &amp; work
+                        {$t("interface.traffic-work")}
                     </div>
                     <ListGroup flush>
-                        {@render row("HTTP requests served", fmt(httpRequestsTotal), null)}
+                        {@render row($t("interface.http-requests-served"), fmt(httpRequestsTotal), null)}
                         {@render row(
-                            "Checks executed",
+                            $t("interface.checks-executed"),
                             fmt(checksTotal),
                             checksFailed !== undefined && checksFailed > 0
-                                ? `${fmt(checksFailed)} failed`
+                                ? $t("interface.failed-count", { value: fmt(checksFailed) })
                                 : null,
                         )}
-                        {@render row("Provider API calls", fmt(providerCallsTotal), null)}
-                        {@render row("Storage operations", fmt(storageOpsTotal), null)}
+                        {@render row($t("interface.provider-api-calls"), fmt(providerCallsTotal), null)}
+                        {@render row($t("interface.storage-operations"), fmt(storageOpsTotal), null)}
                         {@render row(
-                            "Storage stats errors",
+                            $t("interface.storage-stats-errors"),
                             fmt(storageStatsErrors),
                             storageStatsErrors && storageStatsErrors > 0 ? "warn" : null,
                         )}
@@ -264,25 +265,25 @@
                 </Col>
                 <Col md={6}>
                     <div class="px-3 pt-2 small text-uppercase text-muted fw-bold">
-                        Runtime &amp; process
+                        {$t("interface.runtime-process")}
                     </div>
                     <ListGroup flush>
-                        {@render row("CPU time", fmtSeconds(processCPU), null)}
-                        {@render row("Heap allocated", formatBytes(goMemAlloc), null)}
+                        {@render row($t("interface.cpu-time"), fmtSeconds(processCPU), null)}
+                        {@render row($t("interface.heap-allocated"), formatBytes(goMemAlloc), null)}
                         {@render row("Goroutines", fmt(goRoutines), null)}
-                        {@render row("OS threads", fmt(goThreads), null)}
-                        {@render row("Open file descriptors", fmt(processOpenFDs), null)}
+                        {@render row($t("interface.os-threads"), fmt(goThreads), null)}
+                        {@render row($t("interface.open-file-descriptors"), fmt(processOpenFDs), null)}
                     </ListGroup>
                 </Col>
             </Row>
             <CardFooter class="bg-transparent text-muted small">
-                Source: <a href="/metrics" target="_blank" rel="external noopener">/metrics</a> (Prometheus).
+                {$t("interface.source")} <a href="/metrics" target="_blank" rel="external noopener">/metrics</a> (Prometheus).
             </CardFooter>
         </Card>
     </Collapse>
 
     <section class="my-4">
-        <h2 class="h4 mb-3">Database Management</h2>
+        <h2 class="h4 mb-3">{$t("interface.database-management")}</h2>
         <div class="row g-3">
             <div class="col-lg-6 d-flex flex-column gap-3">
                 <DatabaseBackupCard />

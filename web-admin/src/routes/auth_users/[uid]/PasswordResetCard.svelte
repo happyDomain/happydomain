@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { t } from "$lib/translations";
     import {
         Alert,
         Button,
@@ -49,7 +50,7 @@
     async function handleResetPassword() {
         if (
             !confirm(
-                "Are you sure you want to reset this user's password? A random password will be generated.",
+                $t("interface.are-you-sure-you-want-to-reset-this-user-s-password-a-random-password-will-be-generated"),
             )
         )
             return;
@@ -66,7 +67,7 @@
             await copyPassword();
         } catch (error) {
             toasts.addErrorToast({
-                message: "Failed to reset password: " + error,
+                message: $t("interface.failed-to-reset-password") + error,
                 timeout: 10000,
             });
         } finally {
@@ -78,13 +79,13 @@
         try {
             await navigator.clipboard.writeText(generatedPassword);
             toasts.addToast({
-                message: "Password reset successfully and copied to clipboard.",
+                message: $t("interface.password-reset-successfully-and-copied-to-clipboard"),
                 type: "success",
                 timeout: 5000,
             });
         } catch {
             toasts.addToast({
-                message: "Password reset successfully. Copy it manually below.",
+                message: $t("interface.password-reset-successfully-copy-it-manually-below"),
                 type: "success",
                 timeout: 5000,
             });
@@ -96,7 +97,7 @@
     <CardHeader>
         <h5 class="mb-0">
             <Icon name="shield-lock"></Icon>
-            Password Reset
+            {$t("interface.password-reset")}
         </h5>
     </CardHeader>
     <CardBody class="d-flex flex-column gap-2">
@@ -104,7 +105,7 @@
             <Alert color="success">
                 <p class="mb-2">
                     <Icon name="check-circle" class="me-1" />
-                    Password reset. Share this with the user — it won't be shown again.
+                    {$t("interface.password-reset-share-this-with-the-user-it-won-t-be-shown-again")}
                 </p>
                 <InputGroup>
                     <Input type="text" value={generatedPassword} readonly />
@@ -120,7 +121,7 @@
             {:else}
                 <Icon name="arrow-clockwise" class="me-2"></Icon>
             {/if}
-            Reset Password (Generate Random)
+            {$t("interface.reset-password-generate-random")}
         </Button>
     </CardBody>
 </Card>

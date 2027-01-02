@@ -166,7 +166,7 @@
                     </h3>
                     <Row class="align-items-center mb-2">
                         <label class="col-auto" for="locale-select">
-                            Choose HappyDomain language:
+                            {$t("interface.choose-happydomain-language")}
                         </label>
                         <Col>
                             <LocaleSelect size="sm" />

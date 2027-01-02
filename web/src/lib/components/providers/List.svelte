@@ -135,7 +135,7 @@
             if (related_domains.length > 0) {
                 if (
                     !confirm(
-                        `There are ${related_domains.length} domains related to this provider, are you sure you want to delete all those domains too?`,
+                        $t("interface.there-are-arg0-domains-related-to-this-provider-are-you-sure-you-want-to-delete-all-those-", { arg0: related_domains.length }),
                     )
                 )
                     return;

@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { t } from "$lib/translations";
     import { createEventDispatcher } from "svelte";
 
     import { Badge, Button, Icon, Input } from "@sveltestrap/sveltestrap";
@@ -55,15 +56,15 @@
             class="d-flex align-items-center gap-1"
             onsubmit={(e) => { e.preventDefault(); edit = false; }}
         >
-            <Input bsSize="sm" placeholder="key" bind:value={val.Tag} />
+            <Input bsSize="sm" placeholder={$t("interface.key")} bind:value={val.Tag} />
             =
-            <Input bsSize="sm" placeholder="value" bind:value={val.Value} />
+            <Input bsSize="sm" placeholder={$t("interface.value")} bind:value={val.Value} />
             <Button tabindex={0} type="submit" color="success" size="sm">
                 <Icon name="check" />
             </Button>
         </form>
     {:else}
-        <span role="button" tabindex="0" ondblclick={() => (edit = true)} aria-label="Double-click to edit">
+        <span role="button" tabindex="0" ondblclick={() => (edit = true)} aria-label={$t("interface.double-click-to-edit")}>
             {val.Tag}={val.Value}
         </span>
         <span

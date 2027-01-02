@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { t } from "$lib/translations";
     import type { Component } from "svelte";
 
     import type { Domain } from "$lib/model/domain";
@@ -90,7 +91,7 @@
 {#await componentPromise}
     <div class="text-center p-3">
         <div class="spinner-border spinner-border-sm text-primary" role="status">
-            <span class="visually-hidden">Loading editor...</span>
+            <span class="visually-hidden">{$t("interface.loading-editor")}</span>
         </div>
     </div>
 {:then EditorComponent}
@@ -107,8 +108,8 @@
     <EditorCompliance {dn} {origin} {type} {value} {serviceId} bind:issues />
 {:catch error}
     <div class="alert alert-warning">
-        <p>Failed to load editor for type: {type}</p>
-        <p class="small text-muted">Error: {error.message}</p>
+        <p>{$t("interface.failed-to-load-editor-for-type")} {type}</p>
+        <p class="small text-muted">{$t("interface.error-2")} {error.message}</p>
     </div>
     <FallbackEditor {dn} {origin} {type} bind:value={value} />
 {/await}

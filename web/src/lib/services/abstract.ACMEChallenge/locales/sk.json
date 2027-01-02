@@ -1,0 +1,10 @@
+{
+    "svcinfo": {
+        "abstract": {
+            "ACMEChallenge": {
+                "name": "Overenie ACME",
+                "description": "Dočasný záznam na overenie, že máš kontrolu nad subdoménou."
+            }
+        }
+    }
+}

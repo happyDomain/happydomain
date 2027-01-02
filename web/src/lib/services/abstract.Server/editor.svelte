@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { t } from "$lib/translations";
     import { Input } from "@sveltestrap/sveltestrap";
 
     import { getRrtype, newRR } from "$lib/dns_rr";
@@ -42,7 +43,7 @@
 </script>
 
 <div>
-    <h4 class="text-primary pb-1 border-bottom border-1">Server Connectivity (A/AAA records)</h4>
+    <h4 class="text-primary pb-1 border-bottom border-1">{$t("interface.server-connectivity-a-aaa-records")}</h4>
 
     {#if value["A"]}
         <BasicInput
@@ -83,8 +84,8 @@
 <hr />
 <div>
     <h4 class="text-primary pb-1 border-bottom border-1">
-        SSH Fingerprint
-        <small class="text-muted">Server's SSH fingerprint</small>
+        {$t("interface.ssh-fingerprint")}
+        <small class="text-muted">{$t("interface.server-s-ssh-fingerprint")}</small>
     </h4>
     <SSHFPEditor {dn} {origin} {readonly} bind:value />
 </div>

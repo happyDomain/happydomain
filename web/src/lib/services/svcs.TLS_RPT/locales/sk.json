@@ -1,0 +1,46 @@
+{
+    "compliance": {
+        "tlsrpt": {
+            "wrong-owner-name": {
+                "title": "Záznam TLS-RPT nie je na _smtp._tls.{{name}}",
+                "detail": "Záznamy TLS-RPT musia byť zverejnené na _smtp._tls.<domain>."
+            },
+            "parse-error": {
+                "title": "Záznam TLS-RPT sa nepodarilo spracovať",
+                "detail": "Hodnota TXT nezodpovedá záznamu TLS-RPT vo formáte kľúč=hodnota."
+            },
+            "missing-version": {
+                "title": "Chýba v=TLSRPTv1",
+                "detail": "Záznam TXT TLS-RPT musí začínať v=TLSRPTv1."
+            },
+            "invalid-version": {
+                "title": "Nepodporovaná verzia TLS-RPT „{{version}}“",
+                "detail": "RFC 8460 definuje iba „TLSRPTv1“."
+            },
+            "missing-rua": {
+                "title": "Chýba cieľ hlásení rua=",
+                "detail": "TLS-RPT vyžaduje aspoň jedno URI rua na príjem súhrnných hlásení."
+            },
+            "empty-rua": {
+                "title": "Prázdna položka rua",
+                "detail": "Odstráň prázdnu hodnotu alebo ju nahraď cieľovým URI."
+            },
+            "invalid-rua-scheme": {
+                "title": "URI rua „{{uri}}“ nie je mailto/http",
+                "detail": "URI hlásení TLS-RPT musia používať mailto: alebo http(s):."
+            },
+            "invalid-mailto": {
+                "title": "Nesprávne URI mailto v rua: „{{uri}}“",
+                "detail": "Očakáva sa mailto:user@example.com."
+            }
+        }
+    },
+    "svcinfo": {
+        "svcs": {
+            "TLS_RPT": {
+                "name": "TLS-RPT",
+                "description": "Hlásenia o prenose pošty SMTP cez TLS."
+            }
+        }
+    }
+}

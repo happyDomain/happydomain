@@ -1,0 +1,42 @@
+{
+    "compliance": {
+        "ptr": {
+            "empty-target": {
+                "title": "Ukazovateľ nemá cieľ",
+                "detail": "Zadaj názov hostiteľa, na ktorý sa má táto adresa spätne preložiť."
+            },
+            "invalid-target": {
+                "title": "Neplatný cieľ „{{target}}“",
+                "detail": "PTR musí smerovať na platný názov hostiteľa podľa RFC 1035."
+            },
+            "relative-target": {
+                "title": "Cieľ „{{target}}“ nemá koncovú bodku",
+                "detail": "Cieľ PTR má byť absolútny názov. Bez koncovej bodky niektorí poskytovatelia pripoja reverznú zónu, čím vznikne nesprávna odpoveď."
+            },
+            "target-is-cname": {
+                "title": "Cieľ „{{target}}“ je alias",
+                "detail": "PTR musí odpovedať názvom hostiteľa, nikdy záznamom CNAME (RFC 1034, časť 3.6.2)."
+            },
+            "not-alone": {
+                "title": "„{{subdomain}}“ obsahuje aj iné záznamy",
+                "detail": "Od reverzného názvu sa očakávajú iba ukazovatele. Viac záznamov PTR pre rovnakú adresu je povolených, ale mnohé programy použijú iba prvý."
+            },
+            "forward-zone": {
+                "title": "„{{subdomain}}“ nie je reverzný názov",
+                "detail": "Záznamy PTR zvyčajne patria pod in-addr.arpa alebo ip6.arpa. Mimo nich ich takmer nič nevyhľadáva."
+            },
+            "bad-reverse-label": {
+                "title": "„{{label}}“ nie je platná časť názvu pre túto reverznú zónu",
+                "detail": "„{{subdomain}}“ sa číta ako obrátená adresa: desiatkové čísla od 0 do 255 pod in-addr.arpa a jednotlivé hexadecimálne číslice pod ip6.arpa."
+            }
+        }
+    },
+    "svcinfo": {
+        "svcs": {
+            "PTR": {
+                "name": "Spätný ukazovateľ",
+                "description": "Ukazovateľ na inú doménu."
+            }
+        }
+    }
+}

@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { t } from "$lib/translations";
     import { page } from "$app/state";
     import { Button, Col, Container, Icon, Row } from "@sveltestrap/sveltestrap";
     import { getUsersByUidProviders } from "$lib/api-admin";
@@ -38,7 +39,7 @@
                 <Button color="link" href="/users/{userId}" class="text-body-emphasis">
                     <Icon name="chevron-left"></Icon>
                 </Button>
-                <h1 class="display-5 mb-0">User Providers</h1>
+                <h1 class="display-5 mb-0">{$t("interface.user-providers")}</h1>
             </div>
         </Col>
     </Row>

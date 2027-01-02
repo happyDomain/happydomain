@@ -1,0 +1,10 @@
+{
+    "svcinfo": {
+        "abstract": {
+            "RFC6186": {
+                "name": "Vyhľadávanie e-mailových služieb",
+                "description": "Základné záznamy SRV podľa RFC 6186. Väčšina používateľov by mala uprednostniť službu Automatické nastavenie e-mailu."
+            }
+        }
+    }
+}

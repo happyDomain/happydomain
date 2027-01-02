@@ -41,7 +41,7 @@
 
 <script lang="ts">
     import { goto } from "$app/navigation";
-    import { resolve } from "$app/paths";
+    import { domainLinks } from "$links";
     import {
         Button,
         Icon,
@@ -146,7 +146,7 @@
     // one they came to add.
     function onDomainAdded(dn: string): void {
         isOpen = false;
-        goto(resolve("/domains/[dn]", { dn }));
+        goto(domainLinks().overview(dn));
     }
 
     function previous(): void {

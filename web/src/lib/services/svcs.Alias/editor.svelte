@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { t } from "$lib/translations";
     import BasicInput from "$lib/components/inputs/basic.svelte";
     import DomainNameInput from "$lib/components/inputs/DomainName.svelte";
     import { getProviderSpec } from "$lib/api/provider_specs";
@@ -49,20 +50,20 @@
     // Beside CNAME and DNAME, they are what DNSControl calls pseudo-types: they
     // have no DNS wire format, so only the providers declaring they handle them
     // accept them.
-    const ALIAS_KINDS: Record<string, string> = {
-        CNAME: "Points a name at another one. That name cannot hold any other record.",
-        DNAME: "Points a whole subtree at another one.",
-        ALIAS: "Behaves like a CNAME, but can live at the root of your domain, next to your other records. Your provider resolves it for you.",
+    const ALIAS_KINDS: Record<string, string> = $derived({
+        CNAME: $t("interface.points-a-name-at-another-one-that-name-cannot-hold-any-other-record"),
+        DNAME: $t("interface.points-a-whole-subtree-at-another-one"),
+        ALIAS: $t("interface.behaves-like-a-cname-but-can-live-at-the-root-of-your-domain-next-to-your-other-records-yo"),
         // No provider ever advertises ANAME: it is the spelling some of them
         // give to an ALIAS on their own side, so it is only ever read back. It
         // stays listed here so that such a record keeps a name and a
         // description in the editor.
-        ANAME: "Behaves like a CNAME, but can live at the root of your domain. This is how your provider spells an ALIAS.",
-        R53_ALIAS: "Points at an AWS resource, resolved by Route 53.",
-        AZURE_ALIAS: "Points at an Azure resource, resolved by Azure DNS.",
-        AKAMAICDN: "Points at an Akamai EdgeDNS resource.",
-        AKAMAITLC: "Points at an Akamai traffic control resource.",
-    };
+        ANAME: $t("interface.behaves-like-a-cname-but-can-live-at-the-root-of-your-domain-this-is-how-your-provider-spe"),
+        R53_ALIAS: $t("interface.points-at-an-aws-resource-resolved-by-route-53"),
+        AZURE_ALIAS: $t("interface.points-at-an-azure-resource-resolved-by-azure-dns"),
+        AKAMAICDN: $t("interface.points-at-an-akamai-edgedns-resource"),
+        AKAMAITLC: $t("interface.points-at-an-akamai-traffic-control-resource"),
+    });
 
     // Beside the target, some kinds carry the type of the resource they point
     // at. The lists are the ones DNSControl validates against.
@@ -95,22 +96,22 @@
     // What the target of each kind actually is, as the standard types and the
     // Akamai ones point at a domain name where the two cloud ones point at a
     // resource of their provider.
-    const TARGET_HINTS: Record<string, { description: string; placeholder: string }> = {
+    const TARGET_HINTS: Record<string, { description: string; placeholder: string }> = $derived({
         R53_ALIAS: {
-            description: "The AWS resource this alias points to",
+            description: $t("interface.the-aws-resource-this-alias-points-to"),
             placeholder: "abcdef.cloudfront.net.",
         },
         AZURE_ALIAS: {
-            description: "The identifier of the Azure resource this alias points to",
+            description: $t("interface.the-identifier-of-the-azure-resource-this-alias-points-to"),
             placeholder:
                 "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/my-group/providers/Microsoft.Network/dnszones/example.com/A/www",
         },
-    };
+    });
 
-    const DEFAULT_TARGET_HINT = {
-        description: "The domain name this alias points to",
+    const DEFAULT_TARGET_HINT = $derived({
+        description: $t("interface.the-domain-name-this-alias-points-to"),
         placeholder: "example.com.",
-    };
+    });
 
     // The target lives directly on the record for the standard types, and under
     // Data for the pseudo-types, which travel as a private use record.
@@ -226,7 +227,7 @@
         index="kind"
         specs={{
             id: "kind",
-            label: "Kind of alias",
+            label: $t("interface.kind-of-alias"),
             description: ALIAS_KINDS[kind],
             type: "string",
             choices: availableKinds,
@@ -241,9 +242,9 @@
             index="atype"
             specs={{
                 id: "atype",
-                label: "Resource type",
+                label: $t("interface.resource-type"),
                 description:
-                    "The kind of record the aliased resource answers with, as your provider needs to know it beforehand",
+                    $t("interface.the-kind-of-record-the-aliased-resource-answers-with-as-your-provider-needs-to-know-it-bef"),
                 type: "string",
                 choices: atypeChoices,
             }}
@@ -259,7 +260,7 @@
             index="target"
             specs={{
                 id: "target",
-                label: "Target",
+                label: $t("interface.target-2"),
                 description: targetHint.description,
                 type: "string",
                 placeholder: targetHint.placeholder,
@@ -274,7 +275,7 @@
             index="target"
             specs={{
                 id: "target",
-                label: "Target",
+                label: $t("interface.target-2"),
                 description: targetHint.description,
                 type: "string",
                 placeholder: targetHint.placeholder,
@@ -298,8 +299,8 @@
             index="answertype"
             specs={{
                 id: "answertype",
-                label: "Answer type",
-                description: "The addresses the Akamai load balancer is allowed to answer with",
+                label: $t("interface.answer-type"),
+                description: $t("interface.the-addresses-the-akamai-load-balancer-is-allowed-to-answer-with"),
                 type: "string",
                 choices: ANSWER_TYPE_CHOICES,
             }}
@@ -314,9 +315,9 @@
             index="zoneid"
             specs={{
                 id: "zoneid",
-                label: "Hosted zone",
+                label: $t("interface.hosted-zone"),
                 description:
-                    "The identifier of the Route 53 hosted zone holding the target. Leave it empty to let Route 53 find it out itself.",
+                    $t("interface.the-identifier-of-the-route-53-hosted-zone-holding-the-target-leave-it-empty-to-let-route-"),
                 type: "string",
                 placeholder: "Z2FDTNDATAQYW2",
             }}
@@ -329,9 +330,9 @@
             index="evaluatetargethealth"
             specs={{
                 id: "evaluatetargethealth",
-                label: "Evaluate target health",
+                label: $t("interface.evaluate-target-health"),
                 description:
-                    "Whether Route 53 stops answering with this alias when the target is reported unhealthy",
+                    $t("interface.whether-route-53-stops-answering-with-this-alias-when-the-target-is-reported-unhealthy"),
                 type: "string",
                 choices: ["false", "true"],
             }}

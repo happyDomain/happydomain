@@ -100,7 +100,7 @@
         try {
             // navigator.clipboard is only exposed in a secure context, so it is
             // simply absent when happyDomain is served over plain HTTP.
-            if (!navigator.clipboard) throw new Error("clipboard unavailable");
+            if (!navigator.clipboard) throw new Error($t("interface.clipboard-unavailable"));
             await navigator.clipboard.writeText(newSessionSecret);
             secretCopiedToClipboard = true;
         } catch {
@@ -215,13 +215,13 @@
                     id="session-description"
                     autofocus
                     required
-                    placeholder={`${navigator.appName} on ${navigator.platform}`}
+                    placeholder={$t("interface.arg0-on-arg1", { arg0: navigator.appName, arg1: navigator.platform })}
                     bind:value={newSessionDescription}
                 />
             </form>
         {:else}
             <p>
-                API token created: {newSessionDescription}
+                {$t("interface.api-token-created")} {newSessionDescription}
             </p>
             <div>
                 <label for="session-secret">

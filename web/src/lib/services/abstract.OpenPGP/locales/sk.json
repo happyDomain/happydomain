@@ -1,0 +1,10 @@
+{
+    "svcinfo": {
+        "abstract": {
+            "OpenPGP": {
+                "name": "Kľúč PGP",
+                "description": "Umožni používateľom automaticky získať kľúč PGP."
+            }
+        }
+    }
+}

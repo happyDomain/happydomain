@@ -22,6 +22,7 @@
 -->
 
 <script lang="ts">
+    import { t } from "$lib/translations";
     import TableRecords from "$lib/components/records/TableRecords.svelte";
     import DomainNameInput from "$lib/components/inputs/DomainName.svelte";
     import RawInput from "$lib/components/inputs/raw.svelte";
@@ -39,7 +40,7 @@
 </script>
 
 <div class="mb-4">
-    <h5 class="pb-1 border-bottom border-1">Name Servers</h5>
+    <h5 class="pb-1 border-bottom border-1">{$t("interface.name-servers")}</h5>
     <TableRecords
         class="mt-3"
         {dn}
@@ -48,9 +49,7 @@
         rrtype="NS"
     >
         {#snippet header(field: string)}
-            {#if field == "Ns"}
-                Name Server
-            {/if}
+            {#if field == "Ns"}{$t("interface.name-server")}{/if}
         {/snippet}
         {#snippet field(idx: number, field: string)}
             {#if value["ns"] && Array.isArray(value["ns"]) && value["ns"][idx]}
@@ -67,7 +66,7 @@
 
 {#if value["ds"] && Array.isArray(value["ds"]) && value["ds"].length > 0}
     <div>
-        <h5 class="pb-1 border-bottom border-1">Delegation Signers (DNSSEC)</h5>
+        <h5 class="pb-1 border-bottom border-1">{$t("interface.delegation-signers-dnssec")}</h5>
         <TableRecords
             class="mt-3"
             {dn}
@@ -76,15 +75,7 @@
             rrtype="DS"
         >
             {#snippet header(field: string)}
-                {#if field == "KeyTag"}
-                    Key Tag
-                {:else if field == "Algorithm"}
-                    Algorithm
-                {:else if field == "DigestType"}
-                    Digest Type
-                {:else if field == "Digest"}
-                    Digest
-                {/if}
+                {#if field == "KeyTag"}{$t("interface.key-tag")}{:else if field == "Algorithm"}{$t("interface.algorithm")}{:else if field == "DigestType"}{$t("interface.digest-type")}{:else if field == "Digest"}{$t("interface.digest")}{/if}
             {/snippet}
             {#snippet field(idx: number, field: string)}
                 {#if value["ds"] && Array.isArray(value["ds"]) && value["ds"][idx]}
